@@ -123,6 +123,12 @@ backend. The Cloudflare API limits live AI requests to 100 per 24 hours.
 The public site's robots file and sitemap are in `client/public`. Update
 their production URLs if the site moves to a custom domain.
 
+The public address is `https://mokshayatra.pages.dev`. Its Pages Function
+forwards requests to the existing Worker using the `SITE` service binding.
+Normal site updates still deploy through the Worker's GitHub build. To change
+the address gateway, run `npx wrangler pages deploy --branch main` from
+`cloudflare/pages`. The older Worker address remains available for existing links.
+
 Use `/ready` to confirm the deployed Worker can query its D1 schema. Use
 `scripts/check-cloudflare.mjs` only against a disposable local Wrangler
 instance with the fixture admin. It creates test bookings and changes local

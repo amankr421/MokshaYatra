@@ -1,4 +1,4 @@
 User-agent: *
 Disallow: /api/
 
-Sitemap: https://mokshayatra.aman06052004.workers.dev/sitemap.xml
+Sitemap: https://mokshayatra.pages.dev/sitemap.xml

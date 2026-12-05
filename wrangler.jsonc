@@ -8,7 +8,7 @@
   "workers_dev": true,
   "vars": {
     "NODE_ENV": "production",
-    "CLIENT_URL": "https://mokshayatra.aman06052004.workers.dev",
+    "CLIENT_URL": "https://mokshayatra.pages.dev,https://mokshayatra.aman06052004.workers.dev",
     "PAYMENT_DEMO_DEFAULT": "true",
     "AI_ENABLED": "true"
   },
