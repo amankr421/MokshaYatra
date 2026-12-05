@@ -38,7 +38,7 @@ describe('AdminLogin page', () => {
     await userEvent.click(screen.getByRole('button', { name: /login/i }))
 
     await waitFor(() => {
-      expect(mockLogin).toHaveBeenCalledWith({ email: 'admin@test.com', password: 'password' })
+      expect(mockLogin).toHaveBeenCalledWith({ email: 'admin@test.com', password: 'password', rememberMe: false, trustDevice: false })
       expect(mockNavigate).toHaveBeenCalledWith('/admin/dashboard')
     })
   })

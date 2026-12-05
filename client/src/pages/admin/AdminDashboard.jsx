@@ -7,6 +7,7 @@ import StatsGrid from '../../components/admin/StatsGrid'
 import BookingsTable from '../../components/admin/BookingsTable'
 import BookingDetailModal from '../../components/admin/BookingDetailModal'
 import PaymentSettingsPanel from '../../components/admin/PaymentSettingsPanel'
+import AdminSecurityPanel from '../../components/admin/AdminSecurityPanel'
 import WebsitePanel from '../../components/admin/WebsitePanel'
 import ReviewModeration from '../../components/admin/ReviewModeration'
 import { downloadCSV, formatDate, generateBookingsCSV, whatsappLink } from '../../utils/adminHelpers'
@@ -73,7 +74,7 @@ export default function AdminDashboard() {
   const [reportDates, setReportDates] = useState({ from: '', to: '' })
 
   useEffect(() => {
-    if (['settings', 'reviews', 'website'].includes(section)) return
+    if (['settings', 'security', 'reviews', 'website'].includes(section)) return
     const abort = new AbortController()
     const timer = setTimeout(async () => {
       try {
@@ -185,7 +186,8 @@ export default function AdminDashboard() {
           )}
           {actionError && !selected && <p className="admin-error admin-inset" role="alert">{actionError}</p>}
           {notice && <p className="admin-inset" role="status">{notice}</p>}
-          {section === 'settings' ? <PaymentSettingsPanel sessionExpired={sessionExpired} />
+          {section === 'settings' ? <PaymentSettingsPanel sessionExpired={sessionExpired} twoFactorEnabled={currentAdmin.twoFactorEnabled} />
+            : section === 'security' ? <AdminSecurityPanel admin={currentAdmin} sessionExpired={sessionExpired} />
             : section === 'website' ? <WebsitePanel sessionExpired={sessionExpired} />
             : section === 'reviews' ? <ReviewModeration sessionExpired={sessionExpired} />
             : <section className="table-card">

@@ -45,6 +45,8 @@
 .admin-dashboard-page .admin-payment-settings form > p { grid-column: 1 / -1; }
 .admin-dashboard-page .admin-payment-settings label { display: grid; gap: .3rem; }
 .admin-dashboard-page .admin-payment-settings input, .admin-dashboard-page .admin-payment-settings select { width: 100%; border: 1px solid #baa68b; border-radius: 8px; background: #fff; padding: .55rem .65rem; font: inherit; }
+.admin-dashboard-page .admin-verification { grid-column: 1 / -1; min-width: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .8rem 1rem; padding: .8rem; border: 1px solid #baa68b; border-radius: 8px; }
+.admin-dashboard-page .admin-verification legend { padding: 0 .3rem; font-weight: 600; }
 .admin-dashboard-page .admin-report-dates { display: flex; flex-wrap: wrap; gap: .55rem; }
 .admin-dashboard-page .admin-report-dates input { border: 1px solid #baa68b; border-radius: 6px; padding: .35rem; }
 .admin-dashboard-page .admin-trip-fields { display: grid; gap: 1rem; margin-top: .75rem; }

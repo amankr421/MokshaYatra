@@ -2,8 +2,8 @@ const express = require('express');
 const router = express.Router();
 const asyncHandler = require('../middleware/asyncHandler');
 const { requireAuth, optionalAuth } = require('../middleware/auth');
-const { enquiryLimiter } = require('../middleware/rateLimiters');
-const { requireAdminSession } = require('../controllers/adminController');
+const { enquiryLimiter, adminFreshLimiter } = require('../middleware/rateLimiters');
+const { requireAdminSession, requireFreshAdmin } = require('../controllers/adminController');
 const {
   createBooking, getAllBookings, getBookingStats, getCustomers, getMyBookings, getBookingById, getBookingConfig,
   submitTransfer, getPaymentSummary, reviewTransfer, updateBookingStatus,
@@ -20,7 +20,7 @@ router.get('/stats', admin, asyncHandler(getBookingStats));
 router.get('/customers', admin, asyncHandler(getCustomers));
 router.get('/mine', requireAuth, asyncHandler(getMyBookings));
 router.get('/payment-settings', admin, asyncHandler(readSettings));
-router.put('/payment-settings', admin, asyncHandler(saveSettings));
+router.put('/payment-settings', admin, adminFreshLimiter, asyncHandler(requireFreshAdmin), asyncHandler(saveSettings));
 router.get('/:bookingId', requireAuth, asyncHandler(getBookingById));
 router.post('/:bookingId/transfers', enquiryLimiter, optionalAuth, asyncHandler(submitTransfer));
 router.get('/:bookingId/payment', enquiryLimiter, optionalAuth, asyncHandler(getPaymentSummary));

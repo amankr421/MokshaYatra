@@ -122,6 +122,13 @@ Use `/ready` to confirm the deployed Worker can query its D1 schema. Use
 instance with the fixture admin. It creates test bookings and changes local
 payment settings to exercise receipt generation and duplicate UTR protection.
 
+The administrator can choose a 24-hour session or a seven-day remembered
+session. A browser explicitly trusted during a successful TOTP sign-in can
+skip subsequent TOTP prompts for seven days. Signing in again replaces the
+previous session. Changing the password or revoking access clears both
+credentials on the server. Payment settings and admin security changes always
+require the current password and a fresh authenticator code in production.
+
 ## Earlier implementation history
 
 React + MERN + RAG + ML pilgrimage platform, migrated from the original

@@ -25,6 +25,9 @@ const adminSchema = new mongoose.Schema({
     },
     sessionHash: { type: String, select: false },
     sessionExpiresAt: Date,
+    trustedDeviceHash: { type: String, select: false },
+    trustedDeviceAgent: { type: String, select: false },
+    trustedDeviceExpiresAt: Date,
     lastTotpCounter: { type: Number, select: false },
     createdAt: {
         type: Date,
@@ -33,6 +36,7 @@ const adminSchema = new mongoose.Schema({
 });
 
 adminSchema.index({ sessionHash: 1 }, { unique: true, sparse: true });
+adminSchema.statics.hashPassword = (password) => bcrypt.hash(password, 10);
 
 // Hash password before saving
 adminSchema.pre('save', async function(next) {

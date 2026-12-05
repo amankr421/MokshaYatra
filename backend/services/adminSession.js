@@ -1,27 +1,40 @@
 const { createHash, createHmac, randomBytes, timingSafeEqual } = require('crypto');
 
 const COOKIE = 'mokshayatra_admin_session';
-const SESSION_MS = 4 * 60 * 60 * 1000;
+const DEVICE_COOKIE = 'mokshayatra_trusted_device';
+const DAY = 24 * 60 * 60 * 1000;
+const TRUST_MS = 7 * DAY;
 const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
 function sessionHash(token) {
   return createHash('sha256').update(token).digest('hex');
 }
 
-function newSession() {
+function newToken(duration) {
   const token = randomBytes(32).toString('base64url');
-  return { token, hash: sessionHash(token), expiresAt: new Date(Date.now() + SESSION_MS) };
+  return { token, hash: sessionHash(token), expiresAt: new Date(Date.now() + duration) };
 }
+
+const newSession = (remember) => newToken(remember ? TRUST_MS : DAY);
+const newTrustedDevice = () => newToken(TRUST_MS);
 
 function cookieOptions() {
-  return { path: '/api', httpOnly: true, sameSite: 'strict', secure: process.env.NODE_ENV === 'production' };
+  const onWorker = typeof MOKSHAYATRA_D1 !== 'undefined' && MOKSHAYATRA_D1;
+  return { path: '/api', httpOnly: true, sameSite: 'strict', secure: onWorker || process.env.NODE_ENV === 'production' };
 }
 
-function readSessionHash(req) {
-  const value = req.headers.cookie?.split(';').map((part) => part.trim()).find((part) => part.startsWith(COOKIE + '='));
-  const token = value?.slice(COOKIE.length + 1);
+function readTokenHash(req, name) {
+  const value = req.headers.cookie?.split(';').map((part) => part.trim()).find((part) => part.startsWith(name + '='));
+  const token = value?.slice(name.length + 1);
   return token && /^[A-Za-z0-9_-]{43}$/.test(token) ? sessionHash(token) : null;
 }
+
+const readSessionHash = (req) => readTokenHash(req, COOKIE);
+const readTrustedDeviceHash = (req) => readTokenHash(req, DEVICE_COOKIE);
+const deviceAgent = (req) => {
+  const agent = req.get('User-Agent');
+  return agent && agent.length <= 1024 ? sessionHash(agent) : null;
+};
 
 function totpSecret(value) {
   const clean = value?.trim().toUpperCase();
@@ -54,4 +67,7 @@ function verifiedCounter(secret, code, now = Date.now()) {
   return null;
 }
 
-module.exports = { COOKIE, newSession, cookieOptions, readSessionHash, totpSecret, verifiedCounter };
+module.exports = {
+  COOKIE, DEVICE_COOKIE, newSession, newTrustedDevice, cookieOptions, readSessionHash, readTrustedDeviceHash,
+  deviceAgent, totpSecret, verifiedCounter,
+};

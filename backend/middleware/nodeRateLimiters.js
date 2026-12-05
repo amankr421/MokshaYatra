@@ -49,4 +49,13 @@ const reviewLimiter = rateLimit({
   message: { success: false, message: 'Too many review attempts. Please try again shortly.' },
 });
 
-module.exports = { authLimiter, aiLimiter, aiDailyLimit, enquiryLimiter, reviewLimiter };
+const adminFreshLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  keyGenerator: (req) => req.admin.id,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: 'Too many verification attempts. Please try again in a few minutes.' },
+});
+
+module.exports = { authLimiter, adminFreshLimiter, aiLimiter, aiDailyLimit, enquiryLimiter, reviewLimiter };

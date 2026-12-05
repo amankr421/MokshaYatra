@@ -11,6 +11,7 @@ const ITEMS = [
   ['reviews', 'fa-comment', 'Pilgrim reviews'],
   ['website', 'fa-images', 'Website content'],
   ['settings', 'fa-sliders-h', 'Payment settings'],
+  ['security', 'fa-shield-alt', 'Security'],
 ]
 
 export default function Sidebar({ activeSection, onSelectSection, admin, onLogout }) {

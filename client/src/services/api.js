@@ -89,6 +89,14 @@ export function logoutAdmin() {
   return api.post('/api/admin/logout')
 }
 
+export function changeAdminPassword(newPassword, auth) {
+  return api.post('/api/admin/password', { newPassword, auth })
+}
+
+export function revokeAdminAccess(auth) {
+  return api.post('/api/admin/revoke-access', { auth })
+}
+
 export function fetchAllBookings(params, signal) {
   return api.get('/api/bookings/all', { params, signal }).then((res) => res.data)
 }
@@ -131,8 +139,8 @@ export function fetchPaymentSettings(signal) {
   return api.get('/api/bookings/payment-settings', { signal }).then((res) => res.data)
 }
 
-export function savePaymentSettings(settings) {
-  return api.put('/api/bookings/payment-settings', settings).then((res) => res.data)
+export function savePaymentSettings(settings, auth) {
+  return api.put('/api/bookings/payment-settings', { ...settings, auth }).then((res) => res.data)
 }
 
 export function updateBookingStatus(bookingId, status) {

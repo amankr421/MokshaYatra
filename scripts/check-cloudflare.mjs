@@ -7,23 +7,30 @@ const email = `${randomUUID()}@example.test`;
 const password = 'D1-fixture-only-password';
 let token;
 let cookie;
+let trustedCookie;
+let issuedCookies;
 
 async function request(method, path, expected, data, auth) {
-  const headers = { Origin: origin };
+  const headers = { Origin: origin, 'User-Agent': 'D1 fixture trusted browser/1.0' };
   if (data) headers['Content-Type'] = 'application/json';
   if (auth === 'user') headers.Authorization = `Bearer ${token}`;
   if (auth === 'admin') headers.Cookie = cookie;
+  if (auth === 'trusted') headers.Cookie = trustedCookie;
   const res = await fetch(base + path, { method, headers, body: data && JSON.stringify(data) });
   if (res.status !== expected) throw new Error(`${method} ${path}: expected ${expected}, got ${res.status} ${await res.text()}`);
   if (expected === 204) return null;
   if (res.headers.get('content-type')?.includes('application/pdf')) return Buffer.from(await res.arrayBuffer());
-  if (path === '/api/admin/login' && expected === 200) cookie = res.headers.get('set-cookie')?.split(';')[0];
+  if (path === '/api/admin/login' && expected === 200) {
+    issuedCookies = res.headers.getSetCookie();
+    cookie = issuedCookies.find((value) => value.startsWith('mokshayatra_admin_session='))?.split(';')[0];
+    trustedCookie = issuedCookies.find((value) => value.startsWith('mokshayatra_trusted_device='))?.split(';')[0] || trustedCookie;
+  }
   return res.json();
 }
 
-function code() {
+function code(offset = 0) {
   const counter = Buffer.alloc(8);
-  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000) + offset));
   const hash = createHmac('sha1', '12345678901234567890').update(counter).digest();
   return String((hash.readUInt32BE(hash.at(-1) & 15) & 0x7fffffff) % 1000000).padStart(6, '0');
 }
@@ -35,12 +42,21 @@ await request('POST', '/api/auth/register', 409, { firstName: 'Fixture', lastNam
 ({ token } = await request('POST', '/api/auth/login', 200, { email, password }));
 assert.equal((await request('GET', '/api/auth/me', 200, null, 'user')).user.email, email);
 await request('GET', '/api/admin/me', 401);
-await request('POST', '/api/admin/login', 200, { email: 'operator@example.test', password, code: code() });
+const firstCode = code(-1);
+await request('POST', '/api/admin/login', 200, { email: 'operator@example.test', password, code: firstCode, trustDevice: true });
 assert.ok(cookie);
+assert.ok(trustedCookie);
+assert.ok(issuedCookies.every((entry) => /HttpOnly/i.test(entry) && /Secure/i.test(entry) && /SameSite=Strict/i.test(entry)),
+  issuedCookies.map((entry) => entry.split(';').slice(1).join(';')).join('\n'));
 await request('GET', '/api/admin/me', 200, null, 'admin');
-await request('POST', '/api/admin/login', 401, { email: 'operator@example.test', password, code: code() });
+await request('POST', '/api/admin/login', 401, { email: 'operator@example.test', password, code: firstCode });
+await request('POST', '/api/admin/logout', 204, null, 'admin');
+await request('GET', '/api/admin/me', 401, null, 'admin');
+await request('POST', '/api/admin/login', 200, { email: 'operator@example.test', password, rememberMe: true }, 'trusted');
+assert.equal(issuedCookies.length, 1);
 
-await request('PUT', '/api/bookings/payment-settings', 200, { mode: 'demo' }, 'admin');
+await request('PUT', '/api/bookings/payment-settings', 403, { mode: 'demo' }, 'admin');
+await request('PUT', '/api/bookings/payment-settings', 200, { mode: 'demo', auth: { password, code: code() } }, 'admin');
 const details = { requestKey: randomUUID(), packageType: 'Gold', peopleCount: 1,
   travelDate: new Date(Date.now() + 604800000).toISOString().slice(0, 10), payByTransfer: true };
 await request('POST', '/api/bookings', 401, details);
@@ -83,7 +99,7 @@ assert.equal((await request('GET', '/api/bookings/trash', 200, null, 'admin')).d
 await request('PATCH', `${bookingPath}/restore`, 204, null, 'admin');
 assert.equal((await request('GET', bookingPath, 200, null, 'user')).data.bookingId, id);
 
-await request('PUT', '/api/bookings/payment-settings', 200, { mode: 'live', upiId: 'fixture@test' }, 'admin');
+await request('PUT', '/api/bookings/payment-settings', 200, { mode: 'live', upiId: 'fixture@test', auth: { password, code: code(1) } }, 'admin');
 const reference = 'TEST' + randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase();
 const transfers = [];
 for (let i = 0; i < 2; i++) {

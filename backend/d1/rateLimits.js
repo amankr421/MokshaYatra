@@ -22,6 +22,7 @@ function limitRequests(group, max, interval, message, key) {
 
 module.exports = {
   authLimiter: limitRequests('auth', 10, 900000, 'Too many attempts. Please try again in a few minutes.'),
+  adminFreshLimiter: limitRequests('adminVerification', 10, 900000, 'Too many verification attempts. Please try again in a few minutes.', (req) => req.admin.id),
   aiLimiter: limitRequests('chat', 20, 60000, 'Too many requests. Please slow down.'),
   aiDailyLimit: limitRequests('chatDaily', 100, 86400000, 'The assistant reached its daily limit. Use the contact form for help.', () => 'assistant'),
   enquiryLimiter: limitRequests('enquiry', 15, 600000, 'Too many submissions. Please try again shortly.'),

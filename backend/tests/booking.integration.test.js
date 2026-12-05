@@ -11,6 +11,14 @@ const port = Number(process.env.MOKSHAYATRA_TEST_MONGO_PORT);
 const integration = Number.isInteger(port) && port > 0 && port <= 65535 ? describe : describe.skip;
 const origin = 'http://localhost:5173';
 const date = new Date(Date.now() + 86400000 * 7).toISOString().slice(0, 10);
+const adminPassword = 'testing-admin-password';
+
+function authenticatorCode() {
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+  const digest = createHmac('sha1', '12345678901234567890').update(counter).digest();
+  return String((digest.readUInt32BE(digest.at(-1) & 15) & 0x7fffffff) % 1000000).padStart(6, '0');
+}
 
 function bookingInput(extra = {}) {
   return {
@@ -31,11 +39,8 @@ integration('launch workflows using isolated local MongoDB', () => {
     process.env.BOOKING_UPI_ID = 'testing@example';
     process.env.ADMIN_TOTP_SECRET = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
     await connectDB();
-    await Admin.create({ email: 'operator@example.test', name: 'Operator', password: 'testing-admin-password' });
-    const counter = Buffer.alloc(8);
-    counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
-    const digest = createHmac('sha1', '12345678901234567890').update(counter).digest();
-    const code = String((digest.readUInt32BE(digest.at(-1) & 15) & 0x7fffffff) % 1000000).padStart(6, '0');
+    await Admin.create({ email: 'operator@example.test', name: 'Operator', password: adminPassword });
+    const code = authenticatorCode();
     admin = request.agent(app);
     const res = await admin.post('/api/admin/login').set('Origin', origin)
       .send({ email: 'operator@example.test', password: 'testing-admin-password', code });
@@ -146,9 +151,20 @@ integration('launch workflows using isolated local MongoDB', () => {
   });
 
   test('demonstrates bank and QR checkout with fictional details and keeps demo amounts out of revenue', async () => {
-    const invalid = await admin.put('/api/bookings/payment-settings').set('Origin', origin).send({ mode: 'live' });
-    expect(invalid.status).toBe(400);
-    expect((await admin.put('/api/bookings/payment-settings').set('Origin', origin).send({ mode: 'demo' })).status).toBe(200);
+    const saveSettings = (data) => admin.put('/api/bookings/payment-settings').set('Origin', origin).send(data);
+    expect((await saveSettings({ mode: 'demo' })).status).toBe(403);
+    const now = Date.now();
+    const clock = jest.spyOn(Date, 'now');
+    try {
+      clock.mockReturnValue(now + 60000);
+      const authentication = { password: adminPassword, code: authenticatorCode() };
+      expect((await saveSettings({ mode: 'live', auth: authentication })).status).toBe(400);
+      expect((await saveSettings({ mode: 'demo', auth: authentication })).status).toBe(403);
+      clock.mockReturnValue(now + 90000);
+      expect((await saveSettings({ mode: 'demo', auth: { password: adminPassword, code: authenticatorCode() } })).status).toBe(200);
+    } finally {
+      clock.mockRestore();
+    }
     const checkout = await asCustomer(request(app).post('/api/bookings')).send(bookingInput({ payByTransfer: true }));
     expect(checkout.status).toBe(201);
     expect(checkout.body.payment).toMatchObject({ demo: true, paymentUrl: null, methods: ['upi', 'bank'] });

@@ -143,7 +143,7 @@ class Record {
     Object.assign(this, data);
     this._id ||= newId();
     Object.defineProperty(this, 'version', { value: version, writable: true });
-    dateFields(this, ['createdAt', 'travelDate', 'deletedAt', 'purgeAt', 'lastLogin', 'sessionExpiresAt']);
+    dateFields(this, ['createdAt', 'travelDate', 'deletedAt', 'purgeAt', 'lastLogin', 'sessionExpiresAt', 'trustedDeviceExpiresAt']);
   }
   get id() { return this._id; }
   set(key, value) { writePath(this, key, value); }
@@ -233,7 +233,10 @@ class User extends Account {
     return { id, firstName, lastName, email, phone, createdAt };
   }
 }
-class Admin extends Account { static table = 'admins'; }
+class Admin extends Account {
+  static table = 'admins';
+  static hashPassword(password) { return hashPassword(password); }
+}
 class Enquiry extends Record { static table = 'enquiries'; }
 class SiteContent extends Record { static table = 'site_content'; }
 class PaymentSettings extends Record { static table = 'payment_settings'; }
