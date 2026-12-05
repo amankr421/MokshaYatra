@@ -33,7 +33,8 @@ function SiteLayout({ children, showFooter = true }) {
       {showFooter && <Footer />}
       <BackToTop />
       <BookingFlow />
-      <ChatWidget liveEnabled={config?.aiEnabled === true} prices={config?.packages} onBookPackage={startBooking} />
+      <ChatWidget liveEnabled={config?.aiEnabled === true} localPackageGuide={config?.aiProvider === 'cloudflare'}
+        prices={config?.packages} onBookPackage={startBooking} />
     </>
   )
 }

@@ -1,0 +1,14 @@
+/login
+  X-Robots-Tag: noindex
+/register
+  X-Robots-Tag: noindex
+/book
+  X-Robots-Tag: noindex
+/payment
+  X-Robots-Tag: noindex
+/dashboard
+  X-Robots-Tag: noindex
+/dashboard/*
+  X-Robots-Tag: noindex
+/admin/*
+  X-Robots-Tag: noindex

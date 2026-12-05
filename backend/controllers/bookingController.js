@@ -5,6 +5,7 @@ const packages = require('../config/packages');
 const httpError = require('../services/httpError');
 const { getPaymentSettings, updatePaymentSettings, paymentMethods, instructions } = require('../services/paymentSettings');
 const { streamReceipt } = require('../services/paymentReceipt');
+const { workersAi } = require('../services/workersAi');
 
 const REQUEST_KEY = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const REFERENCE = /^[A-Z0-9]{8,35}$/;
@@ -122,6 +123,7 @@ async function getBookingConfig(req, res) {
     manualUpiEnabled: methods.includes('upi'),
     customerAccounts: process.env.PUBLIC_CUSTOMER_ACCOUNTS !== 'false',
     aiEnabled: process.env.AI_ENABLED === 'true',
+    ...(workersAi.getStore() && { aiProvider: 'cloudflare' }),
   });
 }
 

@@ -2,12 +2,15 @@ import { httpServerHandler } from 'cloudflare:node';
 import app from './server.js';
 import receipt from './services/paymentReceipt.js';
 import storage from './d1/context.js';
+import assistant from './services/workersAi.js';
+import knowledgeCsv from '../ai-service/data/raw/MokshaYatra_Gaya_Knowledge_Cleaned.csv';
 import { renderReceipt } from './d1/receipt.mjs';
 
 const port = 3000;
 receipt.configureReceipt(renderReceipt);
 app.listen(port);
 const handler = httpServerHandler({ port });
+const knowledge = assistant.indexKnowledge(knowledgeCsv);
 
 export default {
   fetch(request, env, context) {
@@ -19,7 +22,8 @@ export default {
       );
     }
     if (!/^\/api(?:\/|$)/.test(pathname) && pathname !== '/health') return env.ASSETS.fetch(request);
-    return storage.databaseContext.run(env.DB, () => handler.fetch(request, env, context));
+    return storage.databaseContext.run(env.DB, () =>
+      assistant.workersAi.run(env.AI && { binding: env.AI, knowledge }, () => handler.fetch(request, env, context)));
   },
   async scheduled(event, env) {
     const cutoff = new Date(event.scheduledTime).toISOString();

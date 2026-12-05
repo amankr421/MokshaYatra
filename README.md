@@ -114,8 +114,14 @@ of an empty deployment. The generated files are kept under `.local-demo/`.
 
 The Cloudflare configuration starts manual payment checkout in Demo mode.
 On the admin dashboard, set real payment details before enabling Live mode.
-Live Python AI is disabled in this deployment, so the public chatbot uses
-its built-in FAQ and package guide.
+The Cloudflare Worker uses the Workers AI binding for visitor questions about
+Gaya Ji and site services. Package suggestions use the current package prices
+in the browser. If live answers are unavailable, the chatbot uses the built-in
+FAQ. The existing Python service can still be used with the standalone Node
+backend. The Cloudflare API limits live AI requests to 100 per 24 hours.
+
+The public site's robots file and sitemap are in `client/public`. Update
+their production URLs if the site moves to a custom domain.
 
 Use `/ready` to confirm the deployed Worker can query its D1 schema. Use
 `scripts/check-cloudflare.mjs` only against a disposable local Wrangler

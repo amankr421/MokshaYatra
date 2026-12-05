@@ -27,7 +27,7 @@ function faqAnswer(question) {
   return 'Ask me about Pind Daan, packages, booking, payments or the location. The Contact section can help with other questions.'
 }
 
-export default function ChatWidget({ liveEnabled = true, prices = displayPrices, onBookPackage }) {
+export default function ChatWidget({ liveEnabled = true, localPackageGuide = false, prices = displayPrices, onBookPackage }) {
   const [open, setOpen] = useState(false)
   const [messages, setMessages] = useState([WELCOME_MESSAGE])
   const [input, setInput] = useState('')
@@ -35,6 +35,7 @@ export default function ChatWidget({ liveEnabled = true, prices = displayPrices,
   const [conversationState, setConversationState] = useState(null)
   const [packageState, setPackageState] = useState(null)
   const scrollRef = useRef(null)
+  const usePackageGuide = localPackageGuide || !liveEnabled
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -53,8 +54,8 @@ export default function ChatWidget({ liveEnabled = true, prices = displayPrices,
 
   async function doSend(text) {
     const userMsg = { id: nextId(), role: 'user', content: text }
-    if (!liveEnabled) {
-      const suggestion = guidePackage(packageState, text, prices)
+    const suggestion = usePackageGuide ? guidePackage(packageState, text, prices) : null
+    if (!liveEnabled || suggestion) {
       setPackageState(suggestion?.state ?? null)
       const reply = {
         id: nextId(), role: 'assistant',
@@ -89,7 +90,7 @@ export default function ChatWidget({ liveEnabled = true, prices = displayPrices,
           id: errorId,
           role: 'assistant',
           content:
-            err.response?.status === 503
+            err.response?.status === 503 || err.response?.status === 429 || localPackageGuide
               ? `The live AI assistant isn't available right now. ${faqAnswer(text)}`
               : "Sorry, something went wrong reaching the assistant. Please try again.",
           error: true,
@@ -169,16 +170,16 @@ export default function ChatWidget({ liveEnabled = true, prices = displayPrices,
             )}
           </div>
 
-          {!liveEnabled && (
+          {usePackageGuide && (
             <div className="chat-package-actions">
               {!packageState ? (
-                <button type="button" onClick={() => send(PACKAGE_PROMPT)}>{PACKAGE_PROMPT}</button>
+                <button type="button" disabled={loading} onClick={() => send(PACKAGE_PROMPT)}>{PACKAGE_PROMPT}</button>
               ) : (
                 <>
                   {packageState.step === 'preference' && PACKAGE_PREFERENCES.map((preference) => (
-                    <button type="button" key={preference} onClick={() => send(preference)}>{preference}</button>
+                    <button type="button" key={preference} disabled={loading} onClick={() => send(preference)}>{preference}</button>
                   ))}
-                  <button type="button" onClick={() => send('Cancel')}>Cancel suggestion</button>
+                  <button type="button" disabled={loading} onClick={() => send('Cancel')}>Cancel suggestion</button>
                 </>
               )}
             </div>

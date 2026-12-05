@@ -10,15 +10,19 @@
     "NODE_ENV": "production",
     "CLIENT_URL": "https://mokshayatra.aman06052004.workers.dev",
     "PAYMENT_DEMO_DEFAULT": "true",
-    "AI_ENABLED": "false"
+    "AI_ENABLED": "true"
   },
+  "ai": { "binding": "AI" },
   "d1_databases": [{
     "binding": "DB",
     "database_name": "mokshayatra",
     "database_id": "65558240-029d-42c0-9d70-ce4072574198",
     "migrations_dir": "backend/d1/migrations"
   }],
-  "rules": [{ "type": "Data", "globs": ["**/*.ttf"], "fallthrough": true }],
+  "rules": [
+    { "type": "Data", "globs": ["**/*.ttf"], "fallthrough": true },
+    { "type": "Text", "globs": ["**/MokshaYatra_Gaya_Knowledge_Cleaned.csv"], "fallthrough": true }
+  ],
   "triggers": { "crons": ["39 * * * *"] },
   "assets": {
     "directory": "./client/dist",

@@ -1,4 +1,5 @@
 const { aiClient } = require('../services/aiServiceClient');
+const { workersAi, answerWithWorkersAi } = require('../services/workersAi');
 
 // Forwards a request body to the Python AI service and relays its
 // response back, translating connection failures into a clean 503
@@ -20,7 +21,16 @@ async function proxyToAiService(path, req, res) {
 }
 
 async function chat(req, res) {
-  await proxyToAiService('/api/chat', req, res);
+  const binding = workersAi.getStore();
+  if (!binding) return proxyToAiService('/api/chat', req, res);
+  try {
+    const answer = await answerWithWorkersAi(binding, req.body);
+    if (!answer) return res.status(400).json({ success: false, message: 'Enter a question of up to 1,000 characters.' });
+    return res.json(answer);
+  } catch (error) {
+    console.error('Workers AI request failed', { requestId: req.id, code: error.code });
+    return res.status(503).json({ success: false, message: 'The live assistant is unavailable. Please try again shortly.' });
+  }
 }
 
 async function recommend(req, res) {

@@ -13,6 +13,15 @@ describe('ChatWidget', () => {
     mockSendChatMessage.mockReset()
   })
 
+  test('keeps the package guide available with Cloudflare AI enabled', async () => {
+    const user = userEvent.setup()
+    render(<ChatWidget liveEnabled localPackageGuide />)
+    await user.click(screen.getByRole('button', { name: /MokshaYatra AI/i }))
+    await user.click(screen.getByRole('button', { name: /Suggest me the best package/i }))
+    expect(screen.getByText(/How many people are travelling/i)).toBeInTheDocument()
+    expect(mockSendChatMessage).not.toHaveBeenCalled()
+  })
+
   test('answers booking FAQs without calling the live AI service', async () => {
     render(<ChatWidget liveEnabled={false} />)
     await userEvent.click(screen.getByRole('button', { name: /mokshayatra ai chat/i }))
