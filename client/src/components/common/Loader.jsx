@@ -6,7 +6,7 @@ export default function Loader() {
 
   useEffect(() => {
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    const timer = setTimeout(() => setVisible(false), reducedMotion ? 250 : 1150)
+    const timer = setTimeout(() => setVisible(false), reducedMotion ? 250 : 2150)
     return () => clearTimeout(timer)
   }, [])
 
