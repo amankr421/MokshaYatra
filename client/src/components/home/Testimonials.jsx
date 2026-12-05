@@ -33,6 +33,7 @@ export default function Testimonials() {
     const controller = new AbortController()
     fetchReviews(page, controller.signal).then(({ data, hasMore }) => {
       if (controller.signal.aborted) return
+      if (!Array.isArray(data)) throw new Error('Invalid reviews response.')
       setReviews((previous) => page === 1 ? data : [...previous, ...data])
       setMore(hasMore)
     }).catch(() => { if (!controller.signal.aborted) setError('Could not load reviews.') })

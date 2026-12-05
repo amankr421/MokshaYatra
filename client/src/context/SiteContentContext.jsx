@@ -10,7 +10,7 @@ export function SiteContentProvider({ children }) {
   useEffect(() => {
     const controller = new AbortController()
     fetchSiteContent(controller.signal).then((data) => {
-      if (!controller.signal.aborted) setRecords(data.data)
+      if (!controller.signal.aborted && Array.isArray(data?.data)) setRecords(data.data)
     }).catch(() => {}).finally(() => {
       if (!controller.signal.aborted) setLoaded(true)
     })

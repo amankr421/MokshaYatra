@@ -10,6 +10,14 @@ export const api = axios.create({
   withCredentials: true,
 })
 
+api.interceptors.response.use((response) => {
+  const contentType = response.headers['content-type'] || ''
+  if (/^(text\/html|application\/xhtml\+xml)\b/i.test(contentType)) {
+    throw new Error('The API returned a webpage instead of data.')
+  }
+  return response
+})
+
 function auth(token) {
   return token ? { Authorization: `Bearer ${token}` } : {}
 }

@@ -3,6 +3,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
 import App from './App'
+import { api } from './services/api'
 
 vi.mock('./services/api', async (importOriginal) => {
   const original = await importOriginal()
@@ -34,4 +35,27 @@ test('keeps public homepage features visible and redirects a guest to sign in be
   expect(await screen.findByText('Sign in to continue your booking.')).toBeInTheDocument()
   expect(window.history.state.usr.returnTo).toBe('/book?package=Gold&travellers=1')
   expect(screen.queryByRole('button', { name: 'Continue to payment' })).not.toBeInTheDocument()
+})
+
+test('keeps the homepage mounted when the host serves the app shell at API URLs', async () => {
+  const originalAdapter = api.defaults.adapter
+  api.defaults.adapter = async (config) => ({
+    config,
+    status: 200,
+    statusText: 'OK',
+    headers: { 'content-type': 'text/html; charset=utf-8' },
+    data: '<!doctype html><html><div id="root"></div></html>',
+  })
+  const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+  try {
+    window.history.replaceState(null, '', '/')
+    render(<App />)
+    expect(await screen.findByText('Could not load reviews.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Gaya Ji, the Land of Moksha' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Pilgrims Speak' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'MokshaYatra AI chat' })).toBeInTheDocument()
+  } finally {
+    play.mockRestore()
+    api.defaults.adapter = originalAdapter
+  }
 })
