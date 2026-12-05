@@ -1,7 +1,5 @@
 const express = require('express');
-const Booking = require('../models/Booking');
-const User = require('../models/User');
-const Review = require('../models/PilgrimReview');
+const { Booking, User, PilgrimReview: Review } = require('../persistence');
 const { requireAuth } = require('../middleware/auth');
 const { requireAdminSession } = require('../controllers/adminController');
 const { reviewLimiter } = require('../middleware/rateLimiters');

@@ -1,0 +1,31 @@
+import { httpServerHandler } from 'cloudflare:node';
+import app from './server.js';
+import receipt from './services/paymentReceipt.js';
+import storage from './d1/context.js';
+import { renderReceipt } from './d1/receipt.mjs';
+
+const port = 3000;
+receipt.configureReceipt(renderReceipt);
+app.listen(port);
+const handler = httpServerHandler({ port });
+
+export default {
+  fetch(request, env, context) {
+    const { pathname } = new URL(request.url);
+    if (pathname === '/ready') {
+      return env.DB.prepare('SELECT id FROM payment_settings LIMIT 1').all().then(
+        () => Response.json({ status: 'ready' }),
+        () => Response.json({ status: 'unavailable' }, { status: 503 }),
+      );
+    }
+    if (!/^\/api(?:\/|$)/.test(pathname) && pathname !== '/health') return env.ASSETS.fetch(request);
+    return storage.databaseContext.run(env.DB, () => handler.fetch(request, env, context));
+  },
+  async scheduled(event, env) {
+    const cutoff = new Date(event.scheduledTime).toISOString();
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM bookings WHERE json_extract(payload, '$.purgeAt') IS NOT NULL AND json_extract(payload, '$.purgeAt') <= ?").bind(cutoff),
+      env.DB.prepare('DELETE FROM request_limits WHERE expires <= ?').bind(event.scheduledTime),
+    ]);
+  },
+};

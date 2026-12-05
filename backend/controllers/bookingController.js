@@ -1,8 +1,6 @@
 const { createHash, randomUUID } = require('crypto');
 const jwt = require('jsonwebtoken');
-const Booking = require('../models/Booking');
-const RetiredPaymentReference = require('../models/RetiredPaymentReference');
-const User = require('../models/User');
+const { Booking, RetiredPaymentReference, User } = require('../persistence');
 const packages = require('../config/packages');
 const httpError = require('../services/httpError');
 const { getPaymentSettings, updatePaymentSettings, paymentMethods, instructions } = require('../services/paymentSettings');
@@ -256,8 +254,10 @@ async function restoreBooking(req, res) {
 }
 
 async function getBookingStats(req, res) {
+  const filter = { ...Booking.activeFilter(), ...dateFilter(req.query) };
+  if (Booking.stats) return res.json({ data: await Booking.stats(filter) });
   const [stats] = await Booking.aggregate([
-    { $match: { ...Booking.activeFilter(), ...dateFilter(req.query) } },
+    { $match: filter },
     { $group: {
       _id: null,
       totalBookings: { $sum: 1 },
@@ -281,8 +281,10 @@ async function getBookingStats(req, res) {
 
 async function getCustomers(req, res) {
   const { page, limit } = pagination(req);
+  const filter = { ...Booking.activeFilter(), ...searchFilter(req.query.search, ['name', 'email', 'mobile']) };
+  if (Booking.customers) return res.json({ success: true, ...await Booking.customers(filter, page, limit), page, limit });
   const [result] = await Booking.aggregate([
-    { $match: { ...Booking.activeFilter(), ...searchFilter(req.query.search, ['name', 'email', 'mobile']) } },
+    { $match: filter },
     { $sort: { createdAt: -1, _id: -1 } },
     { $group: {
       _id: '$email',

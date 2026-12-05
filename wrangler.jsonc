@@ -1,9 +1,29 @@
 {
   "name": "mokshayatra",
+  "main": "backend/worker.mjs",
   "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "define": { "MOKSHAYATRA_D1": "true" },
+  "alias": { "body-parser": "./backend/d1/requestBody.js" },
   "workers_dev": true,
+  "vars": {
+    "NODE_ENV": "production",
+    "CLIENT_URL": "https://mokshayatra.aman06052004.workers.dev",
+    "PAYMENT_DEMO_DEFAULT": "true",
+    "AI_ENABLED": "false"
+  },
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "mokshayatra",
+    "database_id": "65558240-029d-42c0-9d70-ce4072574198",
+    "migrations_dir": "backend/d1/migrations"
+  }],
+  "rules": [{ "type": "Data", "globs": ["**/*.ttf"], "fallthrough": true }],
+  "triggers": { "crons": ["39 * * * *"] },
   "assets": {
     "directory": "./client/dist",
-    "not_found_handling": "single-page-application"
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api", "/api/*", "/health", "/ready"]
   }
 }

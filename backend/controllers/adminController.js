@@ -1,4 +1,4 @@
-const Admin = require('../models/Admin');
+const { Admin } = require('../persistence');
 const { COOKIE, newSession, cookieOptions, readSessionHash, totpSecret, verifiedCounter } = require('../services/adminSession');
 const httpError = require('../services/httpError');
 

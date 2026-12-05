@@ -1,5 +1,5 @@
 const express = require('express');
-const Enquiry = require('../models/Enquiry');
+const { Enquiry } = require('../persistence');
 const { requireAdminSession } = require('../controllers/adminController');
 const { enquiryLimiter } = require('../middleware/rateLimiters');
 const asyncHandler = require('../middleware/asyncHandler');

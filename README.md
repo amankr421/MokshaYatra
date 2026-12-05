@@ -96,6 +96,32 @@ so the forms and admin session use the same browser origin.
   Live model calls also require `GEMINI_ENABLED=true` in Python. Booking and
   enquiries run without AI.
 
+## Cloudflare Workers deployment
+
+The Cloudflare build runs `npm run build` from the repository root. Wrangler
+serves the React assets and sends `/api/*`, `/health`, and `/ready` to Express.
+The Worker uses D1 through the `DB` binding. Local Node development can still
+use MongoDB with the existing launcher. The production D1 database starts
+empty, without copying local accounts, payments, or test bookings.
+
+Apply schema changes with `npx wrangler d1 migrations apply DB --remote`
+before deploying changes that use them. Configure the signing secret
+`JWT_SECRET`, the operator's `ADMIN_EMAIL`, and `ADMIN_TOTP_SECRET` as Worker
+secrets. The first operator uses a separately provisioned D1 admin record.
+`scripts/prepare-cloudflare-admin.mjs` generates that record, Worker secrets,
+and a local authenticator enrollment file. Run it only for initial provisioning
+of an empty deployment. The generated files are kept under `.local-demo/`.
+
+The Cloudflare configuration starts manual payment checkout in Demo mode.
+On the admin dashboard, set real payment details before enabling Live mode.
+Live Python AI is disabled in this deployment, so the public chatbot uses
+its built-in FAQ and package guide.
+
+Use `/ready` to confirm the deployed Worker can query its D1 schema. Use
+`scripts/check-cloudflare.mjs` only against a disposable local Wrangler
+instance with the fixture admin. It creates test bookings and changes local
+payment settings to exercise receipt generation and duplicate UTR protection.
+
 ## Earlier implementation history
 
 React + MERN + RAG + ML pilgrimage platform, migrated from the original

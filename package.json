@@ -2,6 +2,6 @@
   "name": "mokshayatra",
   "private": true,
   "scripts": {
-    "build": "npm --prefix client ci --include=dev && npm --prefix client run build"
+    "build": "npm --prefix client ci --include=dev && npm --prefix client run build && npm --prefix backend ci --omit=dev"
   }
 }

@@ -1,4 +1,7 @@
 .local-demo/
+.wrangler/
+.dev.vars
+.dev.vars.*
 /tmp/
 .env
 .env.*

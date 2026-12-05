@@ -1,6 +1,6 @@
 const express = require('express');
 const { randomUUID } = require('node:crypto');
-const SiteContent = require('../models/SiteContent');
+const { SiteContent } = require('../persistence');
 const { requireAdminSession } = require('../controllers/adminController');
 const asyncHandler = require('../middleware/asyncHandler');
 const httpError = require('../services/httpError');

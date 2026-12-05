@@ -1,0 +1,103 @@
+import assert from 'node:assert/strict';
+import { createHmac, randomUUID } from 'node:crypto';
+
+const origin = 'https://localhost';
+const base = 'http://127.0.0.1:4481';
+const email = `${randomUUID()}@example.test`;
+const password = 'D1-fixture-only-password';
+let token;
+let cookie;
+
+async function request(method, path, expected, data, auth) {
+  const headers = { Origin: origin };
+  if (data) headers['Content-Type'] = 'application/json';
+  if (auth === 'user') headers.Authorization = `Bearer ${token}`;
+  if (auth === 'admin') headers.Cookie = cookie;
+  const res = await fetch(base + path, { method, headers, body: data && JSON.stringify(data) });
+  if (res.status !== expected) throw new Error(`${method} ${path}: expected ${expected}, got ${res.status} ${await res.text()}`);
+  if (expected === 204) return null;
+  if (res.headers.get('content-type')?.includes('application/pdf')) return Buffer.from(await res.arrayBuffer());
+  if (path === '/api/admin/login' && expected === 200) cookie = res.headers.get('set-cookie')?.split(';')[0];
+  return res.json();
+}
+
+function code() {
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+  const hash = createHmac('sha1', '12345678901234567890').update(counter).digest();
+  return String((hash.readUInt32BE(hash.at(-1) & 15) & 0x7fffffff) % 1000000).padStart(6, '0');
+}
+
+await request('GET', '/ready', 200);
+assert.deepEqual(await request('GET', '/api/site-content', 200), { data: [] });
+await request('POST', '/api/auth/register', 201, { firstName: 'Fixture', lastName: 'Traveller', email, phone: '9999999999', password });
+await request('POST', '/api/auth/register', 409, { firstName: 'Fixture', lastName: 'Traveller', email, phone: '9999999999', password });
+({ token } = await request('POST', '/api/auth/login', 200, { email, password }));
+assert.equal((await request('GET', '/api/auth/me', 200, null, 'user')).user.email, email);
+await request('GET', '/api/admin/me', 401);
+await request('POST', '/api/admin/login', 200, { email: 'operator@example.test', password, code: code() });
+assert.ok(cookie);
+await request('GET', '/api/admin/me', 200, null, 'admin');
+await request('POST', '/api/admin/login', 401, { email: 'operator@example.test', password, code: code() });
+
+await request('PUT', '/api/bookings/payment-settings', 200, { mode: 'demo' }, 'admin');
+const details = { requestKey: randomUUID(), packageType: 'Gold', peopleCount: 1,
+  travelDate: new Date(Date.now() + 604800000).toISOString().slice(0, 10), payByTransfer: true };
+await request('POST', '/api/bookings', 401, details);
+const booking = await request('POST', '/api/bookings', 201, details, 'user');
+assert.equal(booking.data.status, 'pending');
+assert.match(booking.payment.qr, /^data:image\/svg\+xml;base64,/);
+const id = booking.data.bookingId;
+const bookingPath = `/api/bookings/${id}`;
+assert.equal((await request('POST', '/api/bookings', 200, details, 'user')).data.bookingId, id);
+await request('POST', `${bookingPath}/transfers`, 201, { reference: 'DEMOBANK123', amountPaise: 10000, method: 'bank' }, 'user');
+const row = (await request('GET', `/api/bookings/all?search=${id}`, 200, null, 'admin')).data[0];
+const trans = row.payment.transfers[0]._id;
+const reviewPath = `${bookingPath}/transfers/${trans}`;
+const reviewed = await request('PATCH', reviewPath, 200, { decision: 'approved' }, 'admin');
+assert.equal(reviewed.data.status, 'confirmed');
+assert.equal(reviewed.data.payment.paidAmount, 100);
+assert.equal((await request('GET', `${reviewPath}/receipt`, 200, null, 'admin')).subarray(0, 5).toString(), '%PDF-');
+assert.equal((await request('GET', `${bookingPath}/my-receipts/${trans}`, 200, null, 'user')).subarray(0, 5).toString(), '%PDF-');
+const customers = await request('GET', `/api/bookings/customers?search=${email}`, 200, null, 'admin');
+assert.equal(customers.data[0].bookings, 1);
+const totals = await request('GET', '/api/bookings/stats', 200, null, 'admin');
+assert.equal(totals.data.totalRevenue, 0);
+
+await request('PUT', `${bookingPath}/trip`, 200, { hotelName: 'Fixture Hotel', sightseeing: [{ name: 'Bodh Gaya' }] }, 'admin');
+assert.equal((await request('GET', bookingPath, 200, null, 'user')).data.trip.hotelName, 'Fixture Hotel');
+await request('POST', '/api/reviews', 201, { bookingId: id, rating: 5, message: 'Fixture review.' }, 'user');
+const pending = await request('GET', '/api/reviews/moderation', 200, null, 'admin');
+await request('PATCH', `/api/reviews/moderation/${pending.data[0]._id}`, 204, { status: 'published' }, 'admin');
+assert.equal((await request('GET', '/api/reviews', 200)).data[0].message, 'Fixture review.');
+await request('PUT', '/api/site-content/hero-video', 204, { video: 'https://example.test/gaya.mp4' }, 'admin');
+assert.equal((await request('GET', '/api/site-content', 200)).data[0].video, 'https://example.test/gaya.mp4');
+await request('PUT', '/api/site-content/hero-video', 204, { video: '' }, 'admin');
+await request('POST', '/api/enquiries', 201, { name: 'Fixture Traveller', email, message: 'Test enquiry.' });
+const enquiries = await request('GET', '/api/enquiries?open=true', 200, null, 'admin');
+await request('PATCH', `/api/enquiries/${enquiries.data[0]._id}/resolve`, 204, null, 'admin');
+
+await request('DELETE', bookingPath, 204, null, 'admin');
+await request('GET', bookingPath, 404, null, 'user');
+assert.equal((await request('GET', '/api/bookings/trash', 200, null, 'admin')).data[0].bookingId, id);
+await request('PATCH', `${bookingPath}/restore`, 204, null, 'admin');
+assert.equal((await request('GET', bookingPath, 200, null, 'user')).data.bookingId, id);
+
+await request('PUT', '/api/bookings/payment-settings', 200, { mode: 'live', upiId: 'fixture@test' }, 'admin');
+const reference = 'TEST' + randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase();
+const transfers = [];
+for (let i = 0; i < 2; i++) {
+  const draft = await request('POST', '/api/bookings', 201, { ...details, requestKey: randomUUID() }, 'user');
+  const path = `/api/bookings/${draft.data.bookingId}`;
+  await request('POST', `${path}/transfers`, 201, { reference, amountPaise: 50000 }, 'user');
+  const { data } = await request('GET', `/api/bookings/all?search=${draft.data.bookingId}`, 200, null, 'admin');
+  transfers.push(`${path}/transfers/${data[0].payment.transfers[0]._id}`);
+}
+const approvals = await Promise.all(transfers.map(async (path) => {
+  const response = await fetch(base + path, { method: 'PATCH', headers: { Origin: origin, Cookie: cookie, 'Content-Type': 'application/json' }, body: '{"decision":"approved"}' });
+  return response.status;
+}));
+assert.deepEqual(approvals.sort(), [200, 409]);
+await request('POST', '/api/admin/logout', 204, null, 'admin');
+await request('GET', '/api/admin/me', 401, null, 'admin');
+console.log('D1 workflows passed including signup, login, TOTP replay prevention, bookings, demo payment, concurrent UTR protection, PDF receipts, reviews, website content, enquiries and trash/restore.');

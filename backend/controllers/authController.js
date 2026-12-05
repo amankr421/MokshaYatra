@@ -1,4 +1,4 @@
-const User = require('../models/User');
+const { User } = require('../persistence');
 const { signToken } = require('../middleware/auth');
 const httpError = require('../services/httpError');
 

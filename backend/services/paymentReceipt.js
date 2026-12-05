@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
-const PDFDocument = require('pdfkit');
+const PDFDocument = typeof MOKSHAYATRA_D1 !== 'undefined' && MOKSHAYATRA_D1 ? null : require('pdfkit');
+let workerReceipt;
 
 const MAROON = '#682018';
 const INK = '#30241d';
@@ -80,6 +81,10 @@ function writeReceipt(doc, booking, transfer, demo) {
 }
 
 async function streamReceipt(res, booking, transfer, demo) {
+  if (workerReceipt) {
+    const buffer = await workerReceipt(booking, transfer, demo, receiptDetails(booking, transfer));
+    return res.attachment(receiptFilename(booking, transfer)).type('application/pdf').send(Buffer.from(buffer));
+  }
   const doc = new PDFDocument({ size: 'A4', margin: 48, info: { Title: 'MokshaYatra payment receipt', Author: 'MokshaYatra' } });
   const buffer = await new Promise((resolve, reject) => {
     const chunks = [];
@@ -92,4 +97,4 @@ async function streamReceipt(res, booking, transfer, demo) {
   res.attachment(receiptFilename(booking, transfer)).type('application/pdf').send(buffer);
 }
 
-module.exports = { streamReceipt };
+module.exports = { streamReceipt, configureReceipt: (render) => { workerReceipt = render; } };

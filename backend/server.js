@@ -1,22 +1,22 @@
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
-const dotenv = require('dotenv');
-const mongoose = require('mongoose');
 const { randomUUID } = require('crypto');
 const path = require('path');
 const fs = require('fs');
 
-dotenv.config();
+const onWorker = typeof MOKSHAYATRA_D1 !== 'undefined' && MOKSHAYATRA_D1;
+if (typeof MOKSHAYATRA_D1 === 'undefined' || !MOKSHAYATRA_D1) require('dotenv').config();
 
-const connectDB = require('./config/db');
+const mongoose = typeof MOKSHAYATRA_D1 !== 'undefined' && MOKSHAYATRA_D1 ? null : require('mongoose');
+const connectDB = typeof MOKSHAYATRA_D1 !== 'undefined' && MOKSHAYATRA_D1 ? null : require('./config/db');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 
 const app = express();
 const production = process.env.NODE_ENV === 'production';
-const dist = path.resolve(__dirname, '../client/dist');
+const dist = onWorker ? '' : path.resolve(__dirname, '../client/dist');
 const index = path.join(dist, 'index.html');
-const hasSite = fs.existsSync(index);
+const hasSite = !onWorker && fs.existsSync(index);
 let databaseInitialized = false;
 
 // --- Boot-time secret validation ---
@@ -80,8 +80,12 @@ app.use(cors({
     callback(null, Boolean(origin && allowedOrigins.includes(origin)));
   },
 }));
-app.use(express.json({ limit: '100kb' })); // generous for this API's payloads (booking/chat bodies), tight enough to blunt oversized-body DoS attempts
-app.use(express.urlencoded({ extended: true, limit: '100kb' }));
+if (onWorker) {
+  app.use(require('./d1/requestBody'));
+} else {
+  app.use(express.json({ limit: '100kb' }));
+  app.use(express.urlencoded({ extended: true, limit: '100kb' }));
+}
 
 // --- Routes ---
 app.get('/', (req, res, next) => {
@@ -155,7 +159,7 @@ app.use(notFound);
 app.use(errorHandler);
 
 const PORT = process.env.PORT || 3000;
-if (require.main === module) {
+if (!onWorker && require.main === module) {
   let retryTimer;
   let stopping = false;
   const server = app.listen(PORT, process.env.HOST || undefined, () => {

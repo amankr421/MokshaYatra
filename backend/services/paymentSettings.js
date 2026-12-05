@@ -1,5 +1,5 @@
 const QRCode = require('qrcode');
-const PaymentSettings = require('../models/PaymentSettings');
+const { PaymentSettings } = require('../persistence');
 const httpError = require('./httpError');
 
 const UPI = /^[a-z0-9._-]+@[a-z0-9.-]+$/i;
@@ -14,8 +14,9 @@ function inputText(value, length) {
 function defaults() {
   const upiId = inputText(process.env.BOOKING_UPI_ID, 100);
   const manualUpiEnabled = process.env.MANUAL_UPI_ENABLED === 'true' && UPI.test(upiId);
+  const demo = process.env.NODE_ENV === 'development' || process.env.PAYMENT_DEMO_DEFAULT === 'true';
   return {
-    mode: manualUpiEnabled ? 'live' : process.env.NODE_ENV === 'development' ? 'demo' : 'disabled',
+    mode: manualUpiEnabled ? 'live' : demo ? 'demo' : 'disabled',
     upiId: manualUpiEnabled ? upiId : '',
     accountName: '', bankName: '', accountNumber: '', ifsc: '',
   };
@@ -67,10 +68,15 @@ async function instructions(settings, booking) {
   const paymentUrl = upi && !demo ? 'upi://pay?' + new URLSearchParams({
     pa: upi, pn: settings.accountName || 'MokshaYatra', cu: 'INR', tn: booking.bookingId,
   }) : null;
-  return {
-    demo, methods, upi, bank, paymentUrl,
-    qr: upi ? await QRCode.toDataURL(paymentUrl || 'MokshaYatra demo QR - do not transfer money', { width: 260, margin: 2 }) : null,
-  };
+  let qr = null;
+  if (upi) {
+    const contents = paymentUrl || 'MokshaYatra demo QR - do not transfer money';
+    const options = { width: 260, margin: 2 };
+    qr = typeof MOKSHAYATRA_D1 !== 'undefined' && MOKSHAYATRA_D1
+      ? 'data:image/svg+xml;base64,' + Buffer.from(await QRCode.toString(contents, { ...options, type: 'svg' })).toString('base64')
+      : await QRCode.toDataURL(contents, options);
+  }
+  return { demo, methods, upi, bank, paymentUrl, qr };
 }
 
 module.exports = { getPaymentSettings, updatePaymentSettings, paymentMethods, instructions };
