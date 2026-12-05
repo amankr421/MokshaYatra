@@ -1,0 +1,36 @@
+const express = require('express');
+const router = express.Router();
+const asyncHandler = require('../middleware/asyncHandler');
+const { requireAuth, optionalAuth } = require('../middleware/auth');
+const { enquiryLimiter } = require('../middleware/rateLimiters');
+const { requireAdminSession } = require('../controllers/adminController');
+const {
+  createBooking, getAllBookings, getBookingStats, getCustomers, getMyBookings, getBookingById, getBookingConfig,
+  submitTransfer, getPaymentSummary, reviewTransfer, updateBookingStatus,
+  getPaymentLink, downloadReceipt, downloadOwnReceipt, readSettings, saveSettings, updateTripPlan,
+  getDeletedBookings, trashBooking, restoreBooking,
+} = require('../controllers/bookingController');
+
+const admin = asyncHandler(requireAdminSession);
+router.get('/config', asyncHandler(getBookingConfig));
+router.post('/', requireAuth, enquiryLimiter, asyncHandler(createBooking));
+router.get('/all', admin, asyncHandler(getAllBookings));
+router.get('/trash', admin, asyncHandler(getDeletedBookings));
+router.get('/stats', admin, asyncHandler(getBookingStats));
+router.get('/customers', admin, asyncHandler(getCustomers));
+router.get('/mine', requireAuth, asyncHandler(getMyBookings));
+router.get('/payment-settings', admin, asyncHandler(readSettings));
+router.put('/payment-settings', admin, asyncHandler(saveSettings));
+router.get('/:bookingId', requireAuth, asyncHandler(getBookingById));
+router.post('/:bookingId/transfers', enquiryLimiter, optionalAuth, asyncHandler(submitTransfer));
+router.get('/:bookingId/payment', enquiryLimiter, optionalAuth, asyncHandler(getPaymentSummary));
+router.get('/:bookingId/payment-link', admin, asyncHandler(getPaymentLink));
+router.get('/:bookingId/my-receipts/:transferId', requireAuth, asyncHandler(downloadOwnReceipt));
+router.get('/:bookingId/transfers/:transferId/receipt', admin, asyncHandler(downloadReceipt));
+router.patch('/:bookingId/transfers/:transferId', admin, asyncHandler(reviewTransfer));
+router.patch('/:bookingId/status', admin, asyncHandler(updateBookingStatus));
+router.put('/:bookingId/trip', admin, asyncHandler(updateTripPlan));
+router.delete('/:bookingId', admin, asyncHandler(trashBooking));
+router.patch('/:bookingId/restore', admin, asyncHandler(restoreBooking));
+
+module.exports = router;

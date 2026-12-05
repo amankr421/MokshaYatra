@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.env
+models/*.faiss
+models/*.json
+!models/.gitkeep
+venv/
+.venv/
+models/*.joblib
+!models/package_recommendation_model.joblib

@@ -1,0 +1,30 @@
+.ritual-importance { background: #fbf1db; }
+.ritual-layout { grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); align-items: stretch; }
+.ritual-photo img { object-position: center 57%; }
+.ritual-cards { display: grid; gap: .85rem; align-content: center; }
+.ritual-cards .ritual-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: .9rem;
+  align-items: start;
+  padding: clamp(.9rem, 2.6vw, 1.35rem);
+  border: 1px solid var(--pilgrim-line);
+  border-radius: 12px;
+  background: var(--pilgrim-card);
+}
+.ritual-card h3 { color: var(--pilgrim-accent); font-size: 1.1rem; margin-bottom: .23rem; }
+.ritual-cards .ritual-card p { color: var(--pilgrim-muted); }
+.ritual-icon {
+  display: grid;
+  place-items: center;
+  width: 2.65rem;
+  height: 2.65rem;
+  border-radius: 50%;
+  background: #f3e2bf;
+  color: #8b3925;
+}
+.ritual-cards .pilgrim-link { margin-top: .35rem; }
+
+@media (max-width: 760px) {
+  .ritual-layout { grid-template-columns: minmax(0, 1fr); }
+}

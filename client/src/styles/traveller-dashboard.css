@@ -1,0 +1,85 @@
+.traveller-dashboard { max-width: 1220px; margin-inline: auto; padding: 8rem clamp(1rem, 3vw, 2rem) 4rem; color: #452c22; }
+.traveller-page-heading { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: .8rem; margin-bottom: 1.4rem; }
+.traveller-page-heading h1 { color: #752319; font: clamp(1.9rem, 4vw, 2.8rem)/1.12 Georgia, serif; margin-block: .35rem; }
+.traveller-page-heading a, .traveller-card a { color: #802820; text-underline-offset: 3px; }
+.traveller-reference { overflow-wrap: anywhere; font-size: .85rem; }
+.traveller-booking-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr)); gap: 1rem; align-items: start; }
+.traveller-card { padding: clamp(.9rem, 2.3vw, 1.4rem); background: #fffaf0; border: 1px solid #e7d4b3; border-radius: 14px; min-width: 0; }
+.traveller-card h2, .traveller-card h3 { color: #702219; margin-block: .3rem .5rem; }
+.traveller-card p, .traveller-card ul, .traveller-card ol { margin-block: .5rem; }
+.traveller-card ul, .traveller-card ol { padding-inline-start: 1.25rem; }
+.traveller-card li { margin-bottom: .3rem; }
+.traveller-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
+.traveller-dashboard .traveller-button { display: inline-block; padding: .48rem .78rem; border: 1px solid #83251b; border-radius: 8px; background: #83251b; color: white; text-decoration: none; font: inherit; font-size: .85rem; cursor: pointer; }
+.traveller-dashboard .traveller-button-secondary { background: transparent; color: #83251b; }
+.traveller-amounts, .traveller-progress { display: grid; grid-template-columns: repeat(auto-fit, minmax(88px,1fr)); gap: .5rem; margin-block: .7rem; }
+.traveller-progress { padding: 0; list-style: none; }
+.traveller-amounts div, .traveller-progress li { background: #f3e6cf; padding: .55rem .65rem; border-radius: 8px; }
+.traveller-progress span { display: block; font-size: .88rem; }
+.traveller-amounts dt { font-size: .82rem; }
+.traveller-amounts dd { font-weight: 600; }
+.traveller-card progress { display: block; width: 100%; height: .9rem; margin-block: .7rem; accent-color: #83251b; }
+.traveller-details div { display: grid; grid-template-columns: minmax(95px, 1fr) minmax(0, 1.4fr); gap: .35rem; padding: .35rem 0; border-bottom: 1px solid #eadbc1; }
+.traveller-details dd, .traveller-transfers span { overflow-wrap: anywhere; }
+.traveller-details dt { font-weight: 600; }
+.traveller-dashboard .traveller-transfers { list-style: none; padding: 0; }
+.traveller-transfers li { display: grid; justify-items: start; gap: .2rem; border-top: 1px solid #eadbc1; padding-block: .55rem; }
+.traveller-note { white-space: pre-wrap; }
+.traveller-itinerary p { white-space: pre-line; }
+.traveller-hero {
+  min-height: 15rem;
+  padding: clamp(1.15rem, 4vw, 2.5rem);
+  border: 1px solid #684129;
+  border-radius: 20px;
+  background: linear-gradient(90deg, #291709f2, #412917be 53%, #38241652), var(--site-cover, url('/assets/images/temple.jpeg')) center 43% / cover;
+  color: #fff6e5;
+  box-shadow: 0 14px 28px #56301a18;
+}
+.traveller-hero-trip {
+  background-image: linear-gradient(90deg, #291709fa, #412917c7 55%, #3824165e), var(--site-cover, url('/assets/images/mahabodhi.png'));
+}
+.traveller-hero h1 { color: #fff3d7; }
+.traveller-hero a { color: #fff6e5; }
+.traveller-dashboard .traveller-hero .traveller-button { background: #fff0cd; color: #702219; border-color: #fff0cd; }
+.traveller-sections { display: flex; gap: .5rem; flex-wrap: wrap; margin: 1rem 0; }
+.traveller-sections button {
+  border: 1px solid #d6b992;
+  border-radius: 8px;
+  background: #fffaf0;
+  color: #702219;
+  font: inherit;
+  padding: .55rem .75rem;
+  cursor: pointer;
+  transition: none;
+}
+.traveller-sections button[aria-pressed="true"] { background: #752319; border-color: #752319; color: white; }
+.traveller-sections i { margin-inline-end: .2rem; }
+.traveller-booking-grid-single { grid-template-columns: minmax(0, 1fr); }
+.traveller-place-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: .8rem;
+  margin-block: .75rem;
+}
+.traveller-place-group h4 { margin-block: 1rem .25rem; }
+.traveller-place { background: #fffdfa; border: 1px solid #e7d4b3; border-radius: 12px; overflow: hidden; }
+.traveller-place-copy { padding: .75rem 1rem; overflow-wrap: anywhere; }
+.traveller-place small { display: block; margin-top: .35rem; font-size: .73rem; }
+.traveller-photo {
+  display: grid;
+  aspect-ratio: 16 / 9;
+  max-height: 19rem;
+  place-items: center;
+  background: radial-gradient(ellipse at top left, #f7e6b9, #d9b78b);
+  color: #762c21;
+  overflow: hidden;
+}
+.traveller-photo img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: cover; }
+.traveller-photo i { font-size: clamp(2rem, 6vw, 3.5rem); }
+.traveller-card > .traveller-photo { border-radius: 10px; margin-block: .75rem; }
+.traveller-cab-photo { margin: .75rem 0; max-width: 35rem; }
+.traveller-cab-photo .traveller-photo { border-radius: 10px; }
+.traveller-cab-photo img { object-fit: contain; }
+.traveller-cab-photo figcaption { padding-top: .35rem; font-size: .8rem; }
+.traveller-area { font-size: .8rem; color: #715240; font-weight: 600; }
+@media (max-width: 550px) { .traveller-dashboard { padding-top: 6rem; } .traveller-progress { grid-template-columns: 1fr 1fr; } }

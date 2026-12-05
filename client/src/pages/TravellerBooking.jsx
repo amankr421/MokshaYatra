@@ -1,0 +1,282 @@
+import React, { useEffect, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
+import { useBooking } from '../context/BookingContext'
+import { cssImage, useSiteContent } from '../context/SiteContentContext'
+import SiteImage from '../components/common/SiteImage'
+import { downloadMyReceipt, fetchMyBooking } from '../services/api'
+import { formatDate, formatINR, getBookingStatus, getPaymentStatus } from '../utils/adminHelpers'
+import { CAB_EXAMPLE, cabOptions, DEFAULT_PICKUP, findHotel, hotelOptions, PACKAGE_DETAILS, PLACES_TO_VISIT, TRANSPORT_GUIDE } from '../utils/travelGuide'
+import '../styles/traveller-dashboard.css'
+
+function DetailsList({ entries }) {
+  return (
+    <dl className="traveller-details">
+      {entries.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || 'To be confirmed'}</dd></div>)}
+    </dl>
+  )
+}
+
+const SECTIONS = [
+  ['overview', 'Overview', 'fa-compass'],
+  ['payment', 'Payments', 'fa-wallet'],
+  ['itinerary', 'Itinerary & Pind Daan', 'fa-calendar-alt'],
+  ['hotel', 'Hotel', 'fa-bed'],
+  ['cab', 'Cab & pickup', 'fa-car'],
+  ['sightseeing', 'Sightseeing', 'fa-map-marked-alt'],
+]
+
+function TripPhoto({ src, name, icon, imageKey }) {
+  const [failed, setFailed] = useState(false)
+  return <div className="traveller-photo">
+    {src && !failed
+      ? <SiteImage src={src} imageKey={imageKey} alt={name} loading="lazy" onError={() => setFailed(true)} />
+      : <i className={'fas ' + icon} aria-hidden="true" />}
+  </div>
+}
+
+function PlaceCard({ item, icon, linkLabel }) {
+  return (
+    <article className="traveller-place">
+      <TripPhoto key={item.photo} src={item.photo} imageKey={item.imageKey} name={item.name} icon={icon} />
+      <div className="traveller-place-copy">
+        {item.area && <span className="traveller-area">{item.area}</span>}
+        <h3>{item.name}</h3>
+        {(item.description || item.address) && <p>{item.description || item.address}</p>}
+        {item.note && <p className="traveller-note">{item.note}</p>}
+        {item.url && <a href={item.url} target="_blank" rel="noreferrer">{linkLabel}</a>}
+        {item.credit && <small><a href={item.photoSource || item.url} target="_blank" rel="noreferrer">Photo · {item.credit}</a></small>}
+      </div>
+    </article>
+  )
+}
+
+export default function TravellerBooking() {
+  const { bookingId } = useParams()
+  const { getToken, logout } = useAuth()
+  const { openPayment, bookingRevision } = useBooking()
+  const { imageFor } = useSiteContent()
+  const token = getToken()
+  const [booking, setBooking] = useState(null)
+  const [loadError, setLoadError] = useState('')
+  const [receiptError, setReceiptError] = useState('')
+  const [downloading, setDownloading] = useState(null)
+  const [retry, setRetry] = useState(0)
+  const [section, setSection] = useState('overview')
+
+  useEffect(() => {
+    const controller = new AbortController()
+    setLoadError('')
+    fetchMyBooking(bookingId, token, controller.signal).then(({ data }) => {
+      if (!controller.signal.aborted) setBooking(data)
+    }).catch((error) => {
+      if (controller.signal.aborted) return
+      if (error.response?.status === 401) logout()
+      else setLoadError(error.response?.status === 404 ? 'This booking is unavailable for your account.' : 'Could not load the trip details.')
+    })
+    return () => controller.abort()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bookingId, token, bookingRevision, retry])
+
+  async function download(transfer) {
+    setReceiptError('')
+    setDownloading(transfer.id)
+    try {
+      const pdf = await downloadMyReceipt(bookingId, transfer.id, token)
+      const url = URL.createObjectURL(pdf)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `${transfer.receiptNumber || 'MokshaYatra-receipt'}.pdf`
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+    } catch {
+      setReceiptError('Could not download this receipt. Please try again.')
+    } finally {
+      setDownloading(null)
+    }
+  }
+
+  if (loadError || booking?.bookingId !== bookingId) {
+    return <main className="traveller-dashboard">
+      <Link to="/dashboard">Back to My Bookings</Link>
+      {loadError
+        ? <p role="alert">{loadError} <button type="button" onClick={() => setRetry((value) => value + 1)}>Retry</button></p>
+        : <p role="status">Loading your trip…</p>}
+    </main>
+  }
+
+  const { trip = {}, payment, traveller } = booking
+  const plan = PACKAGE_DETAILS.find(({ key }) => key === booking.package.type)
+  const hotel = findHotel(trip.hotelName)
+  const savedStops = (trip.sightseeing || []).map((stop) => {
+    const place = PLACES_TO_VISIT.find(({ name }) => name.toLowerCase() === stop.name.trim().toLowerCase())
+    return { ...place, ...stop, photo: stop.photoUrl || place?.photo, imageKey: stop.photoUrl ? undefined : place?.imageKey, credit: stop.photoUrl ? undefined : place?.credit }
+  })
+  const suggestedPlaces = PLACES_TO_VISIT.filter(({ name }) => !savedStops.some((stop) => stop.name.toLowerCase() === name.toLowerCase()))
+  const payments = payment.transfers || []
+  const total = booking.package.price
+  const travelStatus = getBookingStatus(booking).text
+  const proposedDayTwo = new Date(Date.parse(booking.travelDate) + 86400000)
+  const steps = [
+    ['Booked', formatDate(booking.createdAt)],
+    ['First payment verified', payment.paidAmount > 0 ? 'Verified' : 'Pending'],
+    ['Trip', travelStatus],
+    ['Final balance', payment.remainingAmount === 0 ? 'Paid' : `${formatINR(payment.remainingAmount)} due`],
+  ]
+
+  return (
+    <main className="traveller-dashboard">
+      <div className="traveller-page-heading traveller-hero traveller-hero-trip motion-intro" style={{ '--site-cover': cssImage(imageFor('/assets/images/mahabodhi.png', 'trip-cover.jpg')) }}>
+        <div>
+          <Link to="/dashboard">← My Bookings</Link>
+          <h1>Gaya Ji · {booking.package.type} package</h1>
+          <p>{formatDate(booking.travelDate)} · {booking.peopleCount} traveller(s) · {travelStatus}</p>
+          <p className="traveller-reference">{bookingId}</p>
+        </div>
+        <button className="traveller-button traveller-button-secondary" type="button" onClick={() => setRetry((value) => value + 1)}>Refresh trip details</button>
+      </div>
+      <ol className="traveller-progress" aria-label="Booking progress">
+        {steps.map(([label, value]) => <li key={label}><strong>{label}</strong><span>{value}</span></li>)}
+      </ol>
+      <nav className="traveller-sections" aria-label="Trip categories">
+        {SECTIONS.map(([id, label, icon]) => <button key={id} type="button" aria-pressed={section === id}
+          onClick={() => setSection(id)}><i className={'fas ' + icon} aria-hidden="true" /> {label}</button>)}
+      </nav>
+
+      <div key={section} data-motion="focus" className={section === 'overview' ? 'traveller-booking-grid' : 'traveller-booking-grid traveller-booking-grid-single'}>
+        {(section === 'overview' || section === 'payment') && <section className="traveller-card">
+          <h2>Payment tracker</h2>
+          <p>{getPaymentStatus(booking).text}{payment.mode === 'demo' ? ' · Demo booking' : ''}</p>
+          <dl className="traveller-amounts">
+            <div><dt>Package total</dt><dd>{formatINR(total)}</dd></div>
+            <div><dt>Verified paid</dt><dd>{formatINR(payment.paidAmount)}</dd></div>
+            <div><dt>Balance due</dt><dd>{formatINR(payment.remainingAmount)}</dd></div>
+          </dl>
+          <progress aria-label="Verified payment progress" max={total || 1} value={payment.paidAmount} />
+          {payment.mode && booking.status !== 'cancelled' && payment.remainingAmount > 0 && (
+            <button className="traveller-button" type="button" onClick={() => openPayment(bookingId)}>
+              {payment.status === 'pending' ? 'Check pending payment' : 'Continue payment'}
+            </button>
+          )}
+          {receiptError && <p role="alert">{receiptError}</p>}
+          <h3>Transfer history</h3>
+          {!payments.length && <p>No transfer submitted yet.</p>}
+          {!!payments.length && <ul className="traveller-transfers">{payments.map((transfer) => (
+            <li key={transfer.id}>
+              <strong>{formatINR(transfer.amountPaise / 100)} · {transfer.method === 'bank' ? 'Bank transfer' : 'UPI'}</strong>
+              <span>{transfer.status === 'approved' ? 'Verified' : transfer.status === 'pending' ? 'Awaiting verification' : 'Rejected'} · {formatDate(transfer.reviewedAt || transfer.submittedAt)}</span>
+              <span>UTR {transfer.reference}</span>
+              {transfer.reason && <span>{transfer.reason}</span>}
+              {transfer.status === 'approved' && <button className="traveller-button traveller-button-secondary" type="button" disabled={downloading !== null} onClick={() => download(transfer)}>
+                {downloading === transfer.id ? 'Downloading…' : 'Download receipt'}
+              </button>}
+            </li>
+          ))}</ul>}
+        </section>}
+
+        {section === 'overview' && <section className="traveller-card">
+          <h2>Trip at a glance</h2>
+          <DetailsList entries={[
+            ['Arrival date', formatDate(booking.travelDate)], ['Destination', 'Gaya Ji, Bihar'],
+            [trip.pickupPoint ? 'Pickup point' : 'Proposed pickup point', trip.pickupPoint || DEFAULT_PICKUP],
+            ['Pickup time', trip.pickupTime], ['Booked by', traveller.name],
+            ['Mobile', traveller.mobile], ['Email', traveller.email],
+          ]} />
+          {trip.operatorNote && <p className="traveller-note">{trip.operatorNote}</p>}
+          <h3>What your package includes</h3>
+          <ul>{plan?.features.map(({ label }) => <li key={label}>{label}</li>)}</ul>
+        </section>}
+
+        {section === 'itinerary' && <section className="traveller-card">
+          <h2>Day-by-day itinerary</h2>
+          <ol className="traveller-itinerary">
+            <li><h3>Day 1 · {formatDate(booking.travelDate)}</h3>
+              {!trip.dayOne && <small className="traveller-area">Suggested plan</small>}
+              <p>{trip.dayOne || 'Arrive in Gaya, meet your coordinator at the agreed pickup point, and check in. Allow time for the Pind Daan briefing and a Vishnupad area visit if your arrival allows.'}</p></li>
+            <li><h3>Day 2 · {formatDate(proposedDayTwo)}</h3>
+              {!trip.dayTwo && <small className="traveller-area">Suggested plan</small>}
+              <p>{trip.dayTwo || 'Meet Panda Ji for Pind Daan at the confirmed time and location. If time permits, visit nearby sites in Gaya or Bodh Gaya before departure arrangements.'}</p></li>
+          </ol>
+          <TripPhoto src="/assets/images/gaya-falgu-river.jpg" imageKey="trip-ritual.jpg" name="Falgu River, Gaya" icon="fa-om" />
+          <h3>Pind Daan arrangements</h3>
+          <DetailsList entries={[[ 'Panda Ji', trip.priestName ], ['Meeting point', trip.ritualMeetingPoint], ['Ritual time', trip.ritualTime]]} />
+          <ol>
+            <li>Meet Panda Ji and confirm the details and samagri needed for your family’s rites.</li>
+            <li>Follow Panda Ji’s guidance for tarpan and the pind offerings. Falgu River, Vishnupad and Akshayavat are possible ritual stops.</li>
+            <li>Confirm the sequence, timings and any separate charges with Panda Ji before arrival.</li>
+          </ol>
+          <a href="https://tourism.bihar.gov.in/en/destinations/gaya/vishnupad-temple" target="_blank" rel="noreferrer">Vishnupad Temple guide</a>
+        </section>}
+
+        {section === 'hotel' && <section className="traveller-card">
+          <h2>Hotel stay</h2>
+          {trip.hotelName ? <>
+            <PlaceCard item={{ ...hotel, name: trip.hotelName, address: trip.hotelAddress, photo: trip.hotelPhotoUrl || hotel?.photo,
+              imageKey: trip.hotelPhotoUrl ? undefined : hotel?.imageKey,
+              credit: trip.hotelPhotoUrl ? undefined : hotel?.credit || (hotel && 'Hotel gallery'),
+              url: hotel?.url }} icon="fa-bed" linkLabel="View hotel gallery" />
+            <DetailsList entries={[[ 'Address', trip.hotelAddress ], ['Reservation reference', trip.hotelBookingRef]]} />
+          </> : <>
+            <p>Your hotel assignment is pending. These are options the team can discuss with you.</p>
+            <div className="traveller-place-grid">{hotelOptions(booking.package.type).map((item) =>
+              <PlaceCard key={item.name} item={{ ...item, credit: item.credit || 'Hotel gallery' }} icon="fa-bed" linkLabel="View hotel gallery" />)}</div>
+          </>}
+        </section>}
+
+        {section === 'cab' && <section className="traveller-card">
+          <h2>Cab &amp; pickup</h2>
+          <figure className="traveller-cab-photo">
+            <TripPhoto key={trip.cabPhotoUrl} src={trip.cabPhotoUrl || CAB_EXAMPLE.photo} imageKey={trip.cabPhotoUrl ? undefined : CAB_EXAMPLE.imageKey}
+              name={trip.cabPhotoUrl ? trip.cabType || 'Your assigned transport' : 'Toyota Innova Crysta, an example of an MPV'} icon="fa-car" />
+            {!trip.cabPhotoUrl && <figcaption>
+              Example vehicle · <a href={CAB_EXAMPLE.url} target="_blank" rel="noreferrer">Abhishekptlbbk</a>
+              {' · '}<a href={CAB_EXAMPLE.license} target="_blank" rel="noreferrer">CC BY-SA 4.0</a>
+            </figcaption>}
+          </figure>
+          <DetailsList entries={[
+            [trip.pickupPoint ? 'Pickup point' : 'Suggested pickup point', trip.pickupPoint || DEFAULT_PICKUP],
+            ['Pickup time (IST)', trip.pickupTime],
+            ['Cab type', trip.cabType], ['Driver', trip.driverName], ['Driver mobile', trip.driverPhone],
+            ['Vehicle number', trip.vehicleNumber],
+          ]} />
+          {!trip.cabType && <>
+            <h3>Vehicle options for your group</h3>
+            <ul>{cabOptions(booking.package.type, booking.peopleCount).map((type) => <li key={type}>{type}</li>)}</ul>
+          </>}
+          {!trip.pickupTime && <p>Share your arrival time and train details with the team to coordinate the pickup.</p>}
+          <a href={TRANSPORT_GUIDE} target="_blank" rel="noreferrer">Gaya Ji travel and transport guide</a>
+        </section>}
+
+        {section === 'sightseeing' && <section className="traveller-card">
+          <h2>Sightseeing</h2>
+          {savedStops.length > 0 && <>
+            <h3>Stops in your itinerary</h3>
+            <div className="traveller-place-grid">{savedStops.map((item, index) =>
+              <PlaceCard key={index} item={item} icon="fa-map-marker-alt" linkLabel="Destination guide" />)}</div>
+          </>}
+          <h3>Optional places to visit</h3>
+          <p>Confirm timings and any extra transport or entry costs with your coordinator.</p>
+          {['Gaya', 'Bodh Gaya'].map((area) => {
+            const places = suggestedPlaces.filter((place) => place.area === area)
+            return places.length > 0 && <div className="traveller-place-group" key={area}>
+              <h4>{area}</h4>
+              <div className="traveller-place-grid">{places.map((item) =>
+                <PlaceCard key={item.name} item={item} icon="fa-map-marker-alt" linkLabel="Destination guide" />)}</div>
+            </div>
+          })}
+        </section>}
+
+        {section === 'overview' && <section className="traveller-card">
+          <h2>Before you travel</h2>
+          <ul>
+            <li>Keep your booking reference, government ID and train ticket handy.</li>
+            <li>Confirm pickup time, hotel check-in and the Pind Daan meeting point.</li>
+            <li>Tell the team about mobility needs or dietary requirements.</li>
+            <li>Keep your UTR and verified payment receipt.</li>
+          </ul>
+          <Link to="/#contact">Contact MokshaYatra</Link>
+        </section>}
+      </div>
+    </main>
+  )
+}

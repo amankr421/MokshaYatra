@@ -1,0 +1,67 @@
+.map-section {
+  position: relative;
+  padding: clamp(3rem, 6vw, 6.25rem) 1rem;
+  background: linear-gradient(135deg, #f7e9c0 0%, #fff 100%);
+  overflow: hidden;
+}
+
+.map-section::before {
+  content: 'ॐ';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 18rem;
+  color: rgba(139, 0, 0, 0.03);
+  z-index: 0;
+  animation: mapFloatOm 10s ease-in-out infinite;
+}
+
+@keyframes mapFloatOm {
+  0%, 100% { transform: translate(-50%, -48%) rotate(0deg); }
+  50% { transform: translate(-50%, -52%) rotate(5deg); }
+}
+
+.map-heading {
+  text-align: center;
+  margin-bottom: 2rem;
+  position: relative;
+  z-index: 2;
+}
+
+.map-heading h2 {
+  font-size: 2rem;
+  color: #7a250b;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.map-heading p {
+  font-size: 1rem;
+  color: rgba(0, 0, 0, 0.6);
+  margin-top: 0.3rem;
+}
+
+.map-embed {
+  position: relative;
+  z-index: 1;
+  max-width: 1000px;
+  margin-inline: auto;
+  border-radius: 15px;
+  overflow: hidden;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+  border: 2px solid rgba(255, 215, 0, 0.5);
+  background: rgba(255, 255, 255, 0.4);
+}
+
+.map-embed iframe {
+  display: block;
+  width: 100%;
+  height: clamp(300px, 42vw, 420px);
+  border: none;
+}
+
+@media (max-width: 768px) {
+  .map-section::before { font-size: 9rem; }
+  .map-heading h2 { font-size: 1.6rem; }
+}

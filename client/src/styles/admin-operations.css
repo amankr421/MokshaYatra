@@ -1,0 +1,111 @@
+.admin-dashboard-page .menu-item { width: 100%; font: inherit; text-align: left; border: 0; background: transparent; }
+.admin-dashboard-page .admin-inset { padding: 1rem 1.25rem; }
+.admin-dashboard-page .admin-error { color: #9e2520; }
+.admin-dashboard-page .admin-pagination { display: flex; align-items: center; gap: 1rem; }
+.admin-dashboard-page .table-filters select { font: inherit; padding: .4rem; }
+.admin-dashboard-page .booking-id { overflow-wrap: anywhere; }
+.admin-dashboard-page .admin-enquiries { list-style: none; padding: 0 1.25rem; }
+.admin-dashboard-page .admin-enquiries li { padding: 1rem 0; border-bottom: 1px solid #ddd; }
+.admin-dashboard-page .admin-enquiries p { white-space: pre-wrap; overflow-wrap: anywhere; margin: .5rem 0; }
+.admin-dashboard-page .admin-booking-dialog {
+  margin: auto;
+  width: min(calc(100% - 2rem), 700px);
+  max-height: 90dvh;
+  color: #1a1a2e;
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 12px;
+}
+.admin-dashboard-page .admin-booking-dialog::backdrop { background: rgb(0 0 0 / 55%); }
+.admin-dashboard-page .admin-booking-summary { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: .5rem 1rem; }
+.admin-dashboard-page .admin-booking-summary dt { font-weight: 600; }
+.admin-dashboard-page .admin-booking-summary dd { overflow-wrap: anywhere; }
+.admin-dashboard-page .admin-transfer-list { display: grid; gap: .55rem; border-top: 1px solid #ddd; margin-top: 1rem; padding-top: 1rem; }
+.admin-dashboard-page .admin-transfer-list form { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem; margin: 0; }
+.admin-dashboard-page .admin-transfer-list label { flex: 1 1 230px; }
+.admin-dashboard-page .admin-transfer-list input:not([type=checkbox]) { width: 100%; border: 1px solid #999; padding: .4rem; border-radius: 4px; }
+.admin-dashboard-page .admin-booking-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+.admin-dashboard-page .admin-booking-actions a { text-decoration: none; }
+.admin-dashboard-page .sidebar { background: linear-gradient(165deg, #692016 0%, #351811 100%); }
+.admin-dashboard-page .sidebar-header { background: #512017; }
+.admin-dashboard-page .menu-item { color: #fff0da; }
+.admin-dashboard-page .menu-item.active { background: #7d3925; border-left: 3px solid #ecc27c; }
+.admin-dashboard-page .btn-view { width: auto; min-width: 3rem; padding: 0 .65rem; font-weight: 600; }
+.admin-dashboard-page .admin-wrapper { background: #f7f0e4; }
+.admin-dashboard-page .sidebar-logo > span { color: #f0c571; font-size: 1.65rem; }
+.admin-dashboard-page .top-bar, .admin-dashboard-page .table-card, .admin-dashboard-page .stat-card { border: 1px solid #eee0c9; }
+.admin-dashboard-page .page-title h1, .admin-dashboard-page .table-title { color: #702219; }
+.admin-dashboard-page .admin-quick-actions { margin: 0 0 1.1rem; }
+.admin-dashboard-page .admin-receipt-panel { margin-top: 1rem; background: #faf1dc; border: 1px solid #e2c68e; padding: .9rem 1rem; border-radius: 12px; }
+.admin-dashboard-page .admin-receipt-panel h3 { color: #702219; }
+.admin-dashboard-page .admin-receipt-panel p { margin: .3rem 0; }
+.admin-dashboard-page .admin-payment-settings { max-width: 760px; }
+.admin-dashboard-page .admin-payment-settings > h2 { margin-bottom: .6rem; color: #702219; }
+.admin-dashboard-page .admin-payment-settings form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem 1rem; }
+.admin-dashboard-page .admin-payment-settings form > p { grid-column: 1 / -1; }
+.admin-dashboard-page .admin-payment-settings label { display: grid; gap: .3rem; }
+.admin-dashboard-page .admin-payment-settings input, .admin-dashboard-page .admin-payment-settings select { width: 100%; border: 1px solid #baa68b; border-radius: 8px; background: #fff; padding: .55rem .65rem; font: inherit; }
+.admin-dashboard-page .admin-report-dates { display: flex; flex-wrap: wrap; gap: .55rem; }
+.admin-dashboard-page .admin-report-dates input { border: 1px solid #baa68b; border-radius: 6px; padding: .35rem; }
+.admin-dashboard-page .admin-trip-fields { display: grid; gap: 1rem; margin-top: .75rem; }
+.admin-dashboard-page .admin-trip-fields fieldset,
+.admin-dashboard-page .admin-trip-stop {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: .7rem;
+  min-width: 0;
+  align-items: start;
+  padding: .85rem;
+  border: 1px solid #e2ceb0;
+  border-radius: 8px;
+  background: #fffaf2;
+}
+.admin-dashboard-page .admin-trip-fields legend { color: #702219; font-weight: 650; padding-inline: .35rem; }
+.admin-dashboard-page .admin-trip-fields label { display: grid; min-width: 0; gap: .2rem; }
+.admin-dashboard-page .admin-trip-fields :is(input, select, textarea) {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #b6a48d;
+  border-radius: 6px;
+  padding: .45rem;
+  background: white;
+  font: inherit;
+}
+.admin-dashboard-page .admin-trip-preset select { background: #f8ebd3; }
+.admin-dashboard-page .admin-trip-stop { background: white; }
+.admin-dashboard-page .admin-trip-wide,
+.admin-dashboard-page .admin-trip-stop > :is(strong, button) { grid-column: 1 / -1; }
+.admin-dashboard-page .admin-trip-fields button { justify-self: start; }
+.admin-dashboard-page .admin-trip-wide.traveller-actions { display: flex; gap: .65rem; align-items: center; flex-wrap: wrap; }
+.website-panel > .admin-inset { display: grid; gap: .85rem; }
+.website-panel .admin-booking-actions { flex-wrap: wrap; }
+.website-panel :is(input:not([type='checkbox']), select, textarea) { width: 100%; min-width: 0; padding: .54rem; font: inherit; background: white; border: 1px solid #c3ac90; border-radius: 6px; }
+.website-panel > .admin-inset > label select { width: auto; }
+.website-editor { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; padding: .85rem; background: #fff9eb; border: 1px solid #e7d4b3; border-radius: 8px; }
+.website-editor label { display: grid; gap: .2rem; }
+.website-editor .website-check { display: flex; align-items: center; gap: .55rem; }
+.website-editor .website-wide, .website-editor .website-preview { grid-column: 1 / -1; }
+.website-preview { width: min(100%, 19rem); height: 8rem; object-fit: contain; object-position: left center; }
+.website-video-preview { width: min(100%, 640px); aspect-ratio: 16 / 9; background: #23150f; border-radius: 8px; }
+.website-card-row { border: 1px solid #e7d4b3; border-radius: 7px; padding: .65rem; }
+.website-card-row summary { color: #702219; font-weight: 600; cursor: pointer; }
+.website-card-row[open] summary { margin-bottom: .6rem; }
+.website-panel .admin-enquiries p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.admin-booking-row-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; }
+.admin-dashboard-page .btn-delete-booking { color: #a12c25; background: #fae9e6; }
+.admin-dashboard-page .btn-delete-booking:hover { color: #fff; background: #a12c25; }
+@media (max-width: 650px) { .website-editor { grid-template-columns: minmax(0, 1fr); } }
+
+@media (max-width: 768px) {
+  .admin-dashboard-page .admin-wrapper { display: block; }
+  .admin-dashboard-page .sidebar { position: static; display: block; width: 100%; height: auto; }
+  .admin-dashboard-page .sidebar-menu { display: flex; flex-wrap: wrap; padding: .25rem; }
+  .admin-dashboard-page .menu-item { width: auto; min-width: 0; padding: .65rem; }
+  .admin-dashboard-page .menu-item span { display: inline; }
+  .admin-dashboard-page .sidebar-footer { display: flex; justify-content: space-between; }
+  .admin-dashboard-page .main-content { margin-left: 0; padding: .75rem; }
+  .admin-dashboard-page .table-header { flex-wrap: wrap; gap: .5rem; }
+}
+@media (max-width: 550px) {
+  .admin-dashboard-page .admin-payment-settings form { grid-template-columns: 1fr; }
+}

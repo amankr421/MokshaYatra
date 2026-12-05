@@ -1,0 +1,42 @@
+[data-motion='from-left'] { --motion-x: -24px; --motion-y: 0px; }
+[data-motion='from-right'] { --motion-x: 24px; --motion-y: 0px; }
+[data-motion='focus'] { --motion-y: 10px; --motion-scale: .975; }
+
+@keyframes public-arrive {
+  from {
+    opacity: 0;
+    transform: translate(var(--motion-x, 0px), var(--motion-y, 24px)) scale(var(--motion-scale, 1));
+  }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal='pending']:not(:focus-within) { opacity: 0; }
+  [data-reveal='shown'] {
+    animation: public-arrive .67s cubic-bezier(.23, .78, .25, 1) var(--reveal-delay, 0ms) backwards;
+  }
+
+  .motion-page, .motion-intro, .access-page:not(.access-page-admin) .access-card {
+    animation: public-arrive .48s cubic-bezier(.22, .75, .2, 1) backwards;
+  }
+  .access-page:not(.access-page-admin) .access-photo {
+    animation: public-arrive .65s cubic-bezier(.22, .75, .2, 1) backwards;
+    --motion-x: -18px;
+    --motion-y: 0px;
+  }
+  .traveller-booking-grid[data-motion='focus'] {
+    animation: public-arrive .35s cubic-bezier(.22, .75, .2, 1) backwards;
+  }
+  .chat-panel, .review-form[open] > form { animation: public-arrive .28s ease-out backwards; --motion-y: 12px; }
+
+  :is(.hero-actions, .packages-grid, .contact-form, .traveller-dashboard, .site-info-page, .access-page:not(.access-page-admin), .review-form, .faq-section)
+    :is(button:not(:disabled), .hero-secondary, .traveller-button) {
+    transition: scale .17s ease, background-color .22s ease, box-shadow .22s ease;
+  }
+  :is(.hero-actions, .packages-grid, .contact-form, .traveller-dashboard, .site-info-page, .access-page:not(.access-page-admin), .review-form, .faq-section)
+    :is(button:not(:disabled), .hero-secondary, .traveller-button):active { scale: .97; }
+}
+
+@media (max-width: 760px) {
+  [data-motion='from-left'], [data-motion='from-right'] { --motion-x: 0px; --motion-y: 18px; }
+}

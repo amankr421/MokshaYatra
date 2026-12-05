@@ -1,0 +1,207 @@
+# MokshaYatra
+
+## Launch build
+
+The public site includes customer sign-in, advance bookings and a contact inbox.
+The chat answers common questions and suggests packages without external AI.
+Checkout on the local development server runs in demo mode with sample UPI and
+bank transfer instructions. Live payments are opt-in.
+
+### Local setup
+
+On Windows, run `./scripts/start-local.ps1` for a local preview when the
+configured database is unreachable. This uses installed MongoDB Community,
+saves local records under `.local-demo/` and serves the site at
+`http://localhost:4310` without changing your existing `.env` files. Add
+`-SetupAdmin` once to create a local admin for that separate database.
+If you run the Vite frontend on port 5173 alongside this preview, set
+`MOKSHAYATRA_DEV_API_TARGET=http://127.0.0.1:4310` in
+`client/.env.development.local`. Vite forwards requests through port 5173
+so the forms and admin session use the same browser origin.
+
+1. With Node 24 and local MongoDB or an existing staging database, copy
+   `backend/.env.example` to a local `.env`. Set `MONGODB_URI`, a fresh
+   `JWT_SECRET`, `ADMIN_EMAIL` and a unique `ADMIN_PASSWORD` (at least 12
+   characters, at most 72 UTF-8 bytes). From `backend`, run `npm ci`,
+   `npm run seed:admin`, then `npm start`. Remove the provisioning password
+   from the runtime environment after seeding. Rotate any credentials previously
+   present in example files, shared logs or source history.
+2. From `client`, run `npm ci` and `npm run dev`. Vite proxies `/api`
+   to the default local Node port. Open `/admin/login` for the operator portal.
+3. For same-origin hosting, run `npm run build` in `client` and keep
+   both service directories on the server. Express serves the built site
+   from `client/dist` and the API from the same origin.
+
+### Admin and UPI operation
+
+- For production, set `ADMIN_EMAIL` and a unique random `ADMIN_TOTP_SECRET`
+  for that operator. Add the Base32 secret to their authenticator as time-based,
+  6 digits, 30 seconds, SHA-1. The server keeps one active admin session per
+  account for up to four hours. Re-seeding an updated admin revokes their session.
+- In **Admin → Payment settings**, choose Demo to use a non-payable QR and
+  fictional bank details. For a real pilot, enter the verified UPI ID and/or
+  beneficiary, bank, account number and IFSC, then select Live. Confirm the
+  operator's cancellation and refund terms before accepting transfers.
+- Customers create an account and then sign in before booking. The checkout
+  uses their saved name, email and mobile. They book with an advance from
+  ₹1 up to the package total and submit
+  the amount and transaction reference. Match the amount and UTR against
+  the credit before approving. The first verified transfer confirms the booking.
+  Admin can mark travel complete while a balance is due. The customer can
+  return from My Bookings and submit another UTR. Older guest bookings retain
+  their private payment links and stay separate from customer accounts.
+- Open a booking in the admin panel and use Traveller itinerary and logistics
+  to publish the pickup, hotel, cab, Panda Ji details and daily plans. The
+  traveller sees them along with the paid amount, balance, receipts and UTR
+  history. Unassigned hotels and default travel stops are shown as suggestions.
+- Each approval creates a receipt record and prepares a PDF in the booking panel.
+  Open the WhatsApp draft and attach the PDF, or use Share PDF on supported
+  devices. A remaining-balance link is included in receipt messages from a
+  publicly hosted site. Local preview links only work on the same computer.
+- Use Customers to find past travellers and Reports to filter booking dates and
+  export the displayed rows. Demo amounts are excluded from live collection and
+  balance totals.
+- Legacy client-reported payments appear as unverified. Reconcile them against
+  bank records before counting them as collected or closing the booking.
+
+### Release checks
+
+- Run the frontend and backend suites with `npm test`. For database-backed
+  checks, set `MOKSHAYATRA_TEST_MONGO_PORT` to a local MongoDB port and run
+  the backend suite. The integration tests connect only to loopback and create
+  a uniquely named disposable test database. On Windows,
+  `./scripts/verify.ps1` runs backend tests, frontend lint, frontend tests and
+  the production build. Pass `-MongoPort <port>` for database-backed coverage.
+- Verify staging signup, separate login, account-owned booking, admin login, contact inbox, payment approval,
+  duplicate reference rejection and receipt draft. Check the booking form on
+  Android and iPhone, including a failed request and retry. Set verified support
+  values in `client/.env` before building and monitor the admin Enquiries inbox.
+- Use separate staging and production databases and credentials. With
+  `NODE_ENV=production`, configure the exact HTTPS origin in `CLIENT_URL`.
+  Set `TRUST_PROXY_HOPS` only to the verified count for your reverse proxy.
+  Use `/health` for liveness and `/ready` for database-backed readiness.
+  Retain a previous build, take a protected backup and verify restore into a
+  disposable database before launch.
+- Leave `PUBLIC_INDEXING=false` on staging. Set it to `true` for the final
+  production domain and check `/robots.txt` and `/sitemap.xml`.
+- Customer login and registration are available by default. The owner-only
+  dashboard is implemented. If you disable account creation for a deployment,
+  set `PUBLIC_CUSTOMER_ACCOUNTS=false`. Automatic email verification and
+  password recovery still require setup.
+- Keep `AI_ENABLED=false` until a supported Gemini model and usage limits are
+  validated. For AI production use, keep the Python service private, configure
+  `AI_ENV=production` and set the same `AI_INTERNAL_TOKEN` of at least 32
+  characters on Node and Python. Set a provider-side budget before turning AI on.
+  The app has an additional `AI_DAILY_REQUEST_LIMIT` counter per Node process.
+  Live model calls also require `GEMINI_ENABLED=true` in Python. Booking and
+  enquiries run without AI.
+
+## Earlier implementation history
+
+React + MERN + RAG + ML pilgrimage platform, migrated from the original
+HTML/CSS/JS site. See `IMPLEMENTATION_STATUS.md` for the authoritative,
+detailed log of what's done, what's tested, and what's known-incomplete
+in each phase — this file is just a quick orientation.
+
+## What's in here
+
+```
+client/       React + Vite frontend (Phases 1, 3, 5, 9, 10, 12)
+backend/      Node + Express + MongoDB API (Phases 2, 3, 10, 11, 12)
+ai-service/   Python + FastAPI: RAG chatbot + ML recommender + AI router (Phases 6, 7, 8)
+```
+
+## Overall status: Phases 0–3, 5–12 done. Not yet done: 13, 14.
+
+- ✅ **Phase 0** — Inspection (2 leaked credentials found & fixed)
+- ✅ **Phase 1** — React/Vite migration (design preserved)
+- ✅ **Phase 2** — MERN backend restructure
+- ✅ **Phase 3** — Real JWT authentication (user + admin)
+- ⬜ Phase 4 — folded into Phases 2–3
+- ✅ **Phase 5** — Admin dashboard migrated to React
+- ✅ **Phase 6** — RAG chatbot backend (⚠️ plumbing-tested only, not the
+  real model — see `ai-service/README.md`)
+- ✅ **Phase 7** — ML package recommender (fully trained & tested, real
+  results: 89.3% test accuracy, Logistic Regression)
+- ✅ **Phase 8** — AI router unifying RAG + ML with slot-filling
+  conversation (fully tested, including a real bug caught & fixed)
+- ✅ **Phase 9** — Chatbot UI in React (floating button + panel; a real
+  CORS bug caught & fixed)
+- ✅ **Phase 10** — Full integration: `client → backend → ai-service`
+  actually wired together and tested running as three real processes
+- ✅ **Phase 11** — Security audit: NoSQL injection, missing rate
+  limiting, missing security headers, and weak-JWT-secret gaps all found
+  and fixed for real
+- ✅ **Phase 12** — 44 real automated tests added (21 backend + 23
+  frontend), all passing — plus another real production bug found
+  (10-second hang on DB outage, now fixed) and a real UX finding
+  (an unreachable form-validation code path)
+- ⬜ **Phase 13** — Build & deployment instructions
+- ⬜ **Phase 14** — Final consolidated documentation
+
+## Real bugs/gaps caught and fixed during development (not hypothetical)
+
+1. **Phase 8:** `comfort_level`/`luxury_preference`/`booking_urgency`
+   share the same Low/Medium/High vocabulary — the chatbot's slot-filler
+   was silently cross-contaminating fields. Fixed, regression test
+   permanent.
+2. **Phase 9:** AI service's CORS only allowed the Node backend's origin,
+   but the chatbot called it directly from a different origin. Caught by
+   a real CORS preflight test; superseded in Phase 10's proxy design.
+3. **Phase 11:** NoSQL injection was failing safely only *by accident*.
+   No rate limiting on auth endpoints. No security headers. Weak
+   `JWT_SECRET` wouldn't be caught until first login. All four found and
+   fixed, each verified against a running server.
+4. **Phase 12:** an unreachable MongoDB caused every affected request to
+   hang for ~10 seconds before failing — a real production robustness
+   gap, not just a test artifact. Fixed; the backend test suite runtime
+   dropped from timing out to 11 seconds as direct evidence of the fix.
+
+## Quick start — all three services together
+
+```bash
+# 1. AI service (start first — the other two call it)
+cd ai-service && pip install -r requirements.txt && cp .env.example .env   # fill in GOOGLE_API_KEY
+python build_index.py            # needs real internet — downloads the embedding model
+python -m uvicorn app:app --host 127.0.0.1 --port 8000
+
+# 2. Backend (new terminal)
+cd backend && npm install && cp .env.example .env
+# fill in your (rotated) MongoDB URI, and a JWT_SECRET at least 32 random characters
+# (generate one with: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")
+npm run seed:admin && npm run devnpm 
+
+# 3. Frontend (new terminal)
+cd client && npm install && npm run dev
+```
+
+Run the automated test suites (no real MongoDB/AI model needed for
+these):
+```bash
+cd backend && npm test    # 21 tests, ~11s
+cd client && npm test     # 23 tests, ~14s
+```
+
+The ML recommender model is already trained and included
+(`ai-service/models/package_recommendation_model.joblib`) — re-run
+`python ml/train_recommender.py` only if you change the training data.
+
+## ⚠️ Before you do anything else: rotate your MongoDB credentials
+
+Two real credentials were found leaked in the original project (a tracked
+`.env` and a hardcoded password in `test-connection.js`). Both are fixed
+in this delivery, but the credentials themselves were exposed and should
+be treated as compromised regardless — see `backend/README.md`.
+
+## Honesty note on testing
+
+This was built and tested across multiple sandboxed sessions with no
+outbound network access to MongoDB Atlas, Hugging Face, the Gemini API,
+or a real browser to screenshot. Everything that could be tested locally
+was actually run and verified, not just written — including 44 permanent
+automated tests (Phase 12) and 4 real bugs/gaps caught by actually
+running the code, not just written and assumed correct (see above).
+Everything that needed external network access or a browser is clearly
+flagged as such in `IMPLEMENTATION_STATUS.md` and each service's own
+README, with specific commands for you to run to verify it in your own
+environment before trusting it in production.

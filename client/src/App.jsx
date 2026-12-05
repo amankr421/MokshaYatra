@@ -1,0 +1,87 @@
+import React, { useEffect } from 'react'
+import { BrowserRouter, Routes, Route, Link, Outlet, useLocation } from 'react-router-dom'
+import { AuthProvider } from './context/AuthContext'
+import { AdminAuthProvider } from './context/AdminAuthContext'
+import { ToastProvider } from './context/ToastContext'
+import { BookingProvider, useBooking } from './context/BookingContext'
+import { SiteContentProvider } from './context/SiteContentContext'
+import Navbar from './components/common/Navbar'
+import Footer from './components/common/Footer'
+import BackToTop from './components/common/BackToTop'
+import Loader from './components/common/Loader'
+import ProtectedRoute from './components/common/ProtectedRoute'
+import ProtectedAdminRoute from './components/common/ProtectedAdminRoute'
+import BookingFlow from './components/booking/BookingFlow'
+import ChatWidget from './components/chatbot/ChatWidget'
+import Home from './pages/Home'
+import Login from './pages/Login'
+import Register from './pages/Register'
+import Dashboard from './pages/Dashboard'
+import AdminLogin from './pages/admin/AdminLogin'
+import AdminDashboard from './pages/admin/AdminDashboard'
+import Policies from './pages/Policies'
+import PaymentPage from './pages/PaymentPage'
+import BookingEntry from './pages/BookingEntry'
+import TravellerBooking from './pages/TravellerBooking'
+
+function SiteLayout({ children, showFooter = true }) {
+  const { config, startBooking } = useBooking()
+  return (
+    <>
+      <Navbar />
+      {children}
+      {showFooter && <Footer />}
+      <BackToTop />
+      <BookingFlow />
+      <ChatWidget liveEnabled={config?.aiEnabled === true} prices={config?.packages} onBookPackage={startBooking} />
+    </>
+  )
+}
+
+function AppRoutes() {
+  const { pathname, hash, key } = useLocation()
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      if (!hash) window.scrollTo(0, 0)
+      else document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [pathname, hash, key])
+
+  return (
+    <>
+    {pathname === '/' && <Loader />}
+    <Routes>
+      <Route path="/" element={<SiteLayout><Home /></SiteLayout>} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+      <Route path="/book" element={<ProtectedRoute><SiteLayout><BookingEntry /></SiteLayout></ProtectedRoute>} />
+      <Route path="/dashboard" element={<ProtectedRoute><SiteLayout showFooter={false}><Dashboard /></SiteLayout></ProtectedRoute>} />
+      <Route path="/dashboard/bookings/:bookingId" element={<ProtectedRoute><SiteLayout showFooter={false}><TravellerBooking /></SiteLayout></ProtectedRoute>} />
+      <Route path="/payment" element={<SiteLayout><PaymentPage /></SiteLayout>} />
+      <Route path="/privacy" element={<SiteLayout><Policies kind="privacy" /></SiteLayout>} />
+      <Route path="/terms" element={<SiteLayout><Policies kind="terms" /></SiteLayout>} />
+      <Route path="/booking-policy" element={<SiteLayout><Policies kind="booking" /></SiteLayout>} />
+      <Route element={<AdminAuthProvider><Outlet /></AdminAuthProvider>}>
+        <Route path="/admin/login" element={<AdminLogin />} />
+        <Route path="/admin/dashboard" element={<ProtectedAdminRoute><AdminDashboard /></ProtectedAdminRoute>} />
+      </Route>
+      <Route path="*" element={<main className="site-info-page"><h1>Page not found</h1><Link to="/">Back to MokshaYatra</Link></main>} />
+    </Routes>
+    </>
+  )
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <ToastProvider>
+        <AuthProvider>
+          <BookingProvider>
+            <SiteContentProvider><AppRoutes /></SiteContentProvider>
+          </BookingProvider>
+        </AuthProvider>
+      </ToastProvider>
+    </BrowserRouter>
+  )
+}

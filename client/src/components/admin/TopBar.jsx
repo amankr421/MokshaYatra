@@ -1,0 +1,23 @@
+import React from 'react'
+
+const TITLES = {
+  dashboard: 'Overview', bookings: 'Bookings', payments: 'Payment review',
+  enquiries: 'Contact enquiries', customers: 'Customers', reports: 'Booking reports', settings: 'Payment settings',
+  reviews: 'Pilgrim reviews', website: 'Website content',
+  trash: 'Deleted bookings',
+}
+
+export default function TopBar({ section, searchQuery, onSearchChange }) {
+  return (
+    <div className="top-bar">
+      <div className="page-title"><h1>{TITLES[section]}</h1></div>
+      {!['enquiries', 'settings', 'reports', 'reviews', 'website'].includes(section) && (
+        <div className="search-bar">
+          <input type="search" aria-label={section === 'customers' ? 'Search customers' : 'Search bookings'}
+            placeholder={section === 'customers' ? 'Search name, email or mobile' : 'Search name, booking ID or UTR'} value={searchQuery}
+            onChange={(event) => onSearchChange(event.target.value)} />
+        </div>
+      )}
+    </div>
+  )
+}

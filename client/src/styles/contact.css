@@ -1,0 +1,38 @@
+.contact { background: #fff9ec; }
+.contact-content { align-items: start; }
+.contact-photo { min-height: clamp(205px, 24vw, 300px); }
+.contact-photo img { object-position: center 56%; }
+.contact-photo figcaption strong { font-size: 1.28rem; }
+.contact-photo figcaption span { font-size: .85rem; color: #f7dba9; }
+.contact-channels { list-style: none; margin-top: .85rem; }
+.contact-channels li { display: flex; align-items: baseline; gap: .75rem; border-bottom: 1px solid var(--pilgrim-line); padding: .65rem .1rem; }
+.contact-channels i, .contact-channels strong, .contact-channels a { color: var(--pilgrim-accent); }
+.contact-channels a { display: block; overflow-wrap: anywhere; text-underline-offset: .2em; }
+.contact .contact-form {
+  padding: clamp(1rem, 3vw, 2.25rem);
+  border: 1px solid var(--pilgrim-line);
+  border-radius: 16px;
+  background: var(--pilgrim-card);
+  box-shadow: 0 12px 28px #3b221115;
+}
+.contact-form h3 { color: var(--pilgrim-accent); font-size: 1.3rem; margin-bottom: 1rem; }
+.contact-form .form-group { display: grid; gap: .35rem; margin-bottom: .85rem; }
+.contact-form .form-group label { color: var(--pilgrim-ink); font-weight: 600; }
+.contact-form .form-group :is(input, textarea) {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--pilgrim-line);
+  border-radius: 8px;
+  padding: .72rem .8rem;
+  color: var(--pilgrim-ink);
+  background: var(--pilgrim-card);
+  font: inherit;
+}
+.contact-form textarea { resize: vertical; min-height: 7rem; }
+.contact-form .submit-btn { display: inline-flex; justify-content: center; align-items: center; gap: .55rem; border: 0; border-radius: 8px; padding: .78rem 1.25rem; background: #812b20; color: #fff8ec; font: inherit; font-weight: 650; cursor: pointer; }
+.contact-form .submit-btn:hover { background: #662117; }
+.contact-form .submit-btn:disabled { opacity: .68; cursor: wait; }
+.contact-feedback { margin-top: .65rem; color: #2d6940; }
+.contact-feedback-error { color: var(--pilgrim-accent); }
+body.dark-mode .contact-feedback:not(.contact-feedback-error) { color: #a6dfb1; }
+#location { scroll-margin-top: 5rem; }

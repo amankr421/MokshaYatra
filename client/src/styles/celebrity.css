@@ -1,0 +1,57 @@
+.celebrity.pilgrim-section { background: #f9efd9; }
+.celebrity-carousel { min-width: 0; }
+.celebrity .carousel-container {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 2 * var(--visitor-gap)) / 3);
+  --visitor-gap: clamp(.8rem, 2vw, 1.3rem);
+  gap: var(--visitor-gap);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  padding-bottom: .7rem;
+}
+.celebrity .carousel-container::-webkit-scrollbar { display: none; }
+.celebrity-image[src$='/g.jpg'] { object-position: center top; }
+.celebrity .carousel-container:focus-visible { outline: 2px solid var(--pilgrim-gold); outline-offset: 3px; }
+.celebrity-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  scroll-snap-align: start;
+  border: 1px solid var(--pilgrim-line);
+  border-radius: 14px;
+  background: var(--pilgrim-card);
+}
+.celebrity-image { display: block; width: 100%; aspect-ratio: 8 / 5; object-fit: cover; object-position: center 38%; }
+.celebrity-info { display: flex; flex-direction: column; flex: 1; align-items: start; padding: clamp(.9rem, 2vw, 1.4rem); }
+.celebrity-place { color: var(--pilgrim-muted); font-size: .77rem; font-weight: 650; }
+.celebrity-info h3 { color: var(--pilgrim-accent); font-size: clamp(1rem, 2vw, 1.25rem); line-height: 1.25; margin: .35rem 0 .6rem; }
+.celebrity-info p { color: var(--pilgrim-muted); margin-bottom: .9rem; }
+.celebrity-info .pilgrim-link { margin-top: auto; font-size: .85rem; }
+.celebrity .carousel-controls { display: flex; justify-content: center; gap: .75rem; margin-top: 1.3rem; }
+.celebrity .carousel-controls button {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid var(--pilgrim-line);
+  border-radius: 50%;
+  background: var(--pilgrim-card);
+  color: var(--pilgrim-accent);
+  cursor: pointer;
+  font-size: 1.45rem;
+}
+.celebrity .carousel-controls button:not(:disabled):hover { border-color: var(--pilgrim-gold); }
+.celebrity .carousel-controls button:disabled { opacity: .48; cursor: default; }
+
+@media (max-width: 900px) {
+  .celebrity .carousel-container { grid-auto-columns: calc((100% - var(--visitor-gap)) / 2); }
+}
+@media (max-width: 540px) {
+  .celebrity .carousel-container { grid-auto-columns: 88%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .celebrity .carousel-container { scroll-behavior: auto; }
+}

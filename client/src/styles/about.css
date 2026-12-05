@@ -1,0 +1,28 @@
+.about.pilgrim-section { background: #fff8ea; }
+.about-content { align-items: center; }
+.about .about-image { min-height: clamp(285px, 39vw, 485px); border: 1px solid var(--pilgrim-line); }
+.about-image img { object-position: 48% 44%; }
+.about-image figcaption strong { font-size: 1.2rem; }
+.about-image figcaption span { color: #f7dba9; font-size: .88rem; }
+.about-text .pilgrim-head { margin: 0 0 1rem; text-align: left; }
+.about-text .pilgrim-head h2::after { margin-inline: 0; }
+.about-text .pilgrim-head p { color: var(--pilgrim-ink); font-size: 1.05rem; }
+.about-story p { margin: 0 0 .75rem; max-width: 57ch; color: var(--pilgrim-muted); }
+.about-purpose {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: .8rem;
+  margin: 1.1rem 0;
+  padding: .95rem 1rem;
+  border: 1px solid var(--pilgrim-line);
+  border-radius: 10px;
+  background: var(--pilgrim-card);
+}
+.about-purpose i { color: var(--pilgrim-gold); margin-top: .3rem; }
+.about-purpose h3 { font-size: 1.04rem; color: var(--pilgrim-accent); }
+.about-purpose p { color: var(--pilgrim-muted); margin-top: .17rem; }
+
+@media (max-width: 760px) {
+  .about .about-image { min-height: clamp(220px, 65vw, 330px); }
+}
