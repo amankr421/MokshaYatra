@@ -82,6 +82,9 @@ const customers = await request('GET', `/api/bookings/customers?search=${email}`
 assert.equal(customers.data[0].bookings, 1);
 const totals = await request('GET', '/api/bookings/stats', 200, null, 'admin');
 assert.equal(totals.data.totalRevenue, 0);
+assert.equal(totals.data.outstandingBalance, 0);
+assert.equal(totals.data.demoRevenue, 100);
+assert.equal(totals.data.demoOutstandingBalance, travellerBooking.payment.remainingAmount);
 
 await request('PUT', `${bookingPath}/trip`, 200, { hotelName: 'Fixture Hotel', sightseeing: [{ name: 'Bodh Gaya' }] }, 'admin');
 assert.equal((await request('GET', bookingPath, 200, null, 'user')).data.trip.hotelName, 'Fixture Hotel');
@@ -117,6 +120,11 @@ const approvals = await Promise.all(transfers.map(async (path) => {
   return response.status;
 }));
 assert.deepEqual(approvals.sort(), [200, 409]);
+const mixedTotals = (await request('GET', '/api/bookings/stats', 200, null, 'admin')).data;
+assert.equal(mixedTotals.totalRevenue, 500);
+assert.equal(mixedTotals.demoRevenue, 100);
+assert.equal(mixedTotals.outstandingBalance, travellerBooking.package.price - 500);
+assert.equal(mixedTotals.demoOutstandingBalance, travellerBooking.payment.remainingAmount);
 await request('POST', '/api/admin/logout', 204, null, 'admin');
 await request('GET', '/api/admin/me', 401, null, 'admin');
 console.log('D1 workflows passed including signup, login, TOTP replay prevention, bookings, demo payment, concurrent UTR protection, PDF receipts, reviews, website content, enquiries and trash/restore.');

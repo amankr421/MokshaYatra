@@ -178,7 +178,12 @@ integration('launch workflows using isolated local MongoDB', () => {
     const id = queue.body.data[0].payment.transfers[0]._id;
     const approved = await admin.patch(`/api/bookings/${bookingId}/transfers/${id}`).set('Origin', origin).send({ decision: 'approved' });
     expect(approved.body.data).toMatchObject({ status: 'confirmed', payment: { mode: 'demo', paidAmount: 100 } });
-    expect((await admin.get('/api/bookings/stats')).body.data.totalRevenue).toBe(30000);
+    expect((await admin.get('/api/bookings/stats')).body.data).toMatchObject({
+      totalRevenue: 30000,
+      demoRevenue: 100,
+      outstandingBalance: 0,
+      demoOutstandingBalance: checkout.body.data.package.price - 100,
+    });
     const due = await admin.get('/api/bookings/all').query({ search: bookingId, paymentStatus: 'balance_due' });
     expect(due.body.total).toBe(1);
     const tripPath = `/api/bookings/${bookingId}/trip`;

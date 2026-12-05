@@ -13,7 +13,7 @@ export default function BookingsTable({ bookings, onView, onDelete, onRestore, b
       <table>
         <thead><tr><th>Reference</th><th>Customer</th><th>Package / date</th><th>Verified</th><th>Payment</th><th>Booking</th>
           {inTrash && <><th>Deleted (IST)</th><th>Expires (IST)</th></>}
-          <th>Actions</th></tr></thead>
+          <th className="admin-booking-actions-cell">Actions</th></tr></thead>
         <tbody>
           {bookings.map((booking) => {
             const status = getBookingStatus(booking)
@@ -23,11 +23,14 @@ export default function BookingsTable({ bookings, onView, onDelete, onRestore, b
                 <td><span className="booking-id">{booking.bookingId}</span></td>
                 <td>{booking.name}<br />{booking.mobile}</td>
                 <td>{booking.package.type}<br />{formatDate(booking.travelDate)}</td>
-                <td>{formatINR(booking.payment.paidAmount)}</td>
+                <td>
+                  {formatINR(booking.payment.paidAmount)}
+                  {booking.payment.mode === 'demo' && <span className="admin-demo-amount">Demo</span>}
+                </td>
                 <td><span className={`status-badge status-${payment.className}`}>{payment.text}</span></td>
                 <td><span className={`status-badge status-${status.className}`}>{status.text}</span></td>
                 {inTrash && <><td>{trashDate.format(new Date(booking.deletedAt))}</td><td>{trashDate.format(new Date(booking.purgeAt))}</td></>}
-                <td><div className="admin-booking-row-actions">
+                <td className="admin-booking-actions-cell"><div className="admin-booking-row-actions">
                   {inTrash ? <button type="button" className="action-btn btn-view" aria-label={`Restore booking ${booking.bookingId}`}
                     disabled={busy} onClick={() => onRestore(booking)}>Restore</button> : <>
                     <button type="button" className="action-btn btn-view" aria-label={`View booking ${booking.bookingId}`}

@@ -5,13 +5,13 @@ const ITEMS = [
   ['bookings', 'fa-book-open', 'Bookings'],
   ['trash', 'fa-trash-alt', 'Deleted bookings'],
   ['payments', 'fa-credit-card', 'Payments'],
+  ['security', 'fa-shield-alt', 'Security'],
   ['enquiries', 'fa-envelope', 'Enquiries'],
   ['customers', 'fa-users', 'Customers'],
   ['reports', 'fa-chart-bar', 'Reports'],
   ['reviews', 'fa-comment', 'Pilgrim reviews'],
   ['website', 'fa-images', 'Website content'],
   ['settings', 'fa-sliders-h', 'Payment settings'],
-  ['security', 'fa-shield-alt', 'Security'],
 ]
 
 export default function Sidebar({ activeSection, onSelectSection, admin, onLogout }) {

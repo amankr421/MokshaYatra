@@ -263,8 +263,10 @@ class Booking extends Record {
     const condition = where(filter, args);
     return statement(`SELECT count(*) AS totalBookings,
       coalesce(sum(CASE WHEN json_type(payload, '$.payment.transfers') = 'array' AND ${field('payment.mode')} IS NOT 'demo' THEN ${field('payment.paidAmount')} ELSE 0 END), 0) AS totalRevenue,
+      coalesce(sum(CASE WHEN json_type(payload, '$.payment.transfers') = 'array' AND ${field('payment.mode')} = 'demo' THEN ${field('payment.paidAmount')} ELSE 0 END), 0) AS demoRevenue,
       coalesce(sum(CASE WHEN json_type(payload, '$.payment.transfers') = 'array' AND ${field('payment.status')} = 'pending' THEN 1 ELSE 0 END), 0) AS pendingPayments,
-      coalesce(sum(CASE WHEN ${field('status')} IN ('confirmed', 'completed') AND ${field('payment.mode')} IS NOT 'demo' AND ${field('payment.remainingAmount')} > 0 THEN ${field('payment.remainingAmount')} ELSE 0 END), 0) AS outstandingBalance
+      coalesce(sum(CASE WHEN ${field('status')} IN ('confirmed', 'completed') AND ${field('payment.mode')} IS NOT 'demo' AND ${field('payment.remainingAmount')} > 0 THEN ${field('payment.remainingAmount')} ELSE 0 END), 0) AS outstandingBalance,
+      coalesce(sum(CASE WHEN ${field('status')} IN ('confirmed', 'completed') AND ${field('payment.mode')} = 'demo' AND ${field('payment.remainingAmount')} > 0 THEN ${field('payment.remainingAmount')} ELSE 0 END), 0) AS demoOutstandingBalance
       FROM bookings WHERE ${condition}`, args).first();
   }
   static async customers(filter, page, limit) {

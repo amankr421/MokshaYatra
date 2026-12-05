@@ -266,6 +266,9 @@ async function getBookingStats(req, res) {
       totalRevenue: { $sum: { $cond: [
         { $and: [{ $isArray: '$payment.transfers' }, { $ne: ['$payment.mode', 'demo'] }] }, '$payment.paidAmount', 0,
       ] } },
+      demoRevenue: { $sum: { $cond: [
+        { $and: [{ $isArray: '$payment.transfers' }, { $eq: ['$payment.mode', 'demo'] }] }, '$payment.paidAmount', 0,
+      ] } },
       pendingPayments: { $sum: { $cond: [
         { $and: [{ $isArray: '$payment.transfers' }, { $eq: ['$payment.status', 'pending'] }] }, 1, 0,
       ] } },
@@ -275,10 +278,19 @@ async function getBookingStats(req, res) {
           { $gt: ['$payment.remainingAmount', 0] },
         ] }, '$payment.remainingAmount', 0,
       ] } },
+      demoOutstandingBalance: { $sum: { $cond: [
+        { $and: [
+          { $in: ['$status', ['confirmed', 'completed']] }, { $eq: ['$payment.mode', 'demo'] },
+          { $gt: ['$payment.remainingAmount', 0] },
+        ] }, '$payment.remainingAmount', 0,
+      ] } },
     } },
     { $project: { _id: 0 } },
   ]);
-  res.json({ data: stats || { totalBookings: 0, totalRevenue: 0, pendingPayments: 0, outstandingBalance: 0 } });
+  res.json({ data: stats || {
+    totalBookings: 0, totalRevenue: 0, pendingPayments: 0, outstandingBalance: 0,
+    demoRevenue: 0, demoOutstandingBalance: 0,
+  } });
 }
 
 async function getCustomers(req, res) {
