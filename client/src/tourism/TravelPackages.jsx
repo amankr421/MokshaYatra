@@ -146,7 +146,7 @@ function PackageDetails({ item, catalog }) {
             ].filter(([, detail]) => detail).map(([label, detail]) => <div key={label}><dt>{label}</dt><dd>{detail}</dd></div>)}
           </dl>
         </div>
-        {photo && <PhotoAttribution photo={photo} destination={item.image} />}
+        <PhotoAttribution photo={photo} />
       </section>
       {stops.length > 0 && <section className="tour-section">
         <div className="tour-heading"><h2>Places on this itinerary</h2><p>Some stops are alternatives. Your quote confirms the route.</p></div>

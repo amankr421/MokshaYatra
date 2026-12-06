@@ -1,15 +1,17 @@
 import React, { useId, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { inlineAttribution, modificationNotice } from '../../../shared/tourism/attribution.mjs'
 import { destinationPath, findDestinations, mapLabel, mapsDirections, packagePath } from './catalog'
 import '../styles/tourism.css'
 
-export function PhotoCreditsLink({ destination }) {
-  return <Link className="tour-credit-link" to={`/destinations/photo-credits${destination ? `#${destination}` : ''}`}>Photo credits</Link>
-}
-
-export function PhotoAttribution({ photo, destination }) {
-  if (/^(CC BY(?:-SA)?\s|CC0|Public domain)/i.test(photo.license)) return <PhotoCreditsLink destination={destination} />
-  return <small><a href={photo.source}>{photo.author}</a> · <a href={photo.licenseUrl}>{photo.license}</a></small>
+export function PhotoAttribution({ photo }) {
+  if (!photo || !inlineAttribution(photo)) return null
+  return <small className="tour-inline-credit">
+    {photo.author && <span>{photo.author}</span>}
+    {photo.licenseUrl ? <a href={photo.licenseUrl}>{photo.license || 'License'}</a> : photo.license && <span>{photo.license}</span>}
+    {photo.source && <a href={photo.source}>Original source</a>}
+    {modificationNotice(photo) && <span>{modificationNotice(photo)}</span>}
+  </small>
 }
 
 export function TourPhoto({ photo, priority = false, sizes = '(max-width: 680px) 96vw, 40vw', ...props }) {
@@ -115,7 +117,7 @@ export function TourHero({ title, kicker, description, photo, trail, children, s
   </header>
 }
 
-export function TourGallery({ photos, title, destination }) {
+export function TourGallery({ photos, title }) {
   const dialog = useRef(null)
   const start = useRef(0)
   const [index, setIndex] = useState(0)
@@ -123,13 +125,13 @@ export function TourGallery({ photos, title, destination }) {
   if (!photos.length) return null
   const current = photos[index] || photos[0]
   return <section id="photos" className="tour-section">
-    <div className="tour-heading"><h2>Photo gallery</h2><PhotoCreditsLink destination={destination} /></div>
+    <div className="tour-heading"><h2>Photo gallery</h2></div>
     <div className="tour-masonry">
       {photos.map((photo, i) => <figure key={photo.src}>
         <button type="button" aria-label={`Enlarge ${photo.caption}`} onClick={() => { setIndex(i); dialog.current.showModal() }}>
           <TourPhoto photo={photo} />
         </button>
-        <figcaption>{photo.caption}{!/^(CC BY(?:-SA)?\s|CC0|Public domain)/i.test(photo.license) && <PhotoAttribution photo={photo} destination={destination} />}</figcaption>
+        <figcaption>{photo.caption}<PhotoAttribution photo={photo} /></figcaption>
       </figure>)}
     </div>
     <dialog className="tour-lightbox" ref={dialog} aria-label={`${title} photo gallery`} onKeyDown={(event) => {
@@ -145,7 +147,7 @@ export function TourGallery({ photos, title, destination }) {
         if (Math.abs(offset) > 45) move(offset < 0 ? 1 : -1)
       }}>
         <TourPhoto photo={current} sizes="90vw" />
-        <figcaption>{current.caption} · <PhotoAttribution photo={current} destination={destination} /></figcaption>
+        <figcaption>{current.caption}<PhotoAttribution photo={current} /></figcaption>
       </figure>
       {photos.length > 1 && <div className="tour-lightbox-controls">
         <button type="button" onClick={() => move(-1)} aria-label="Previous photo">←</button>

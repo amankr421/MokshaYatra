@@ -1,6 +1,6 @@
 const express = require('express');
-const { randomBytes, randomUUID } = require('node:crypto');
-const { Booking, TourismEnquiry, User } = require('../persistence');
+const { createHash, randomBytes, randomUUID } = require('node:crypto');
+const { Booking, SiteContent, TourismEnquiry, User } = require('../persistence');
 const { requireAdminSession } = require('../controllers/adminController');
 const { requireAuth } = require('../middleware/auth');
 const { tourismLimiter } = require('../middleware/rateLimiters');
@@ -72,8 +72,25 @@ async function list(req, res, filter, isAdmin = false) {
 }
 
 router.get('/catalog', asyncHandler(async (req, res) => {
-  res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
+  if (req.query.fresh !== '1') res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
   res.json(await catalog());
+}));
+router.post('/admin/photos', admin, asyncHandler(async (req, res) => {
+  const webp = req.body?.webp;
+  if (typeof webp !== 'string' || webp.length > 90_000 || !/^[\w+/]+={0,2}$/.test(webp)) throw httpError(400, 'Choose a WebP photo under 65 KB.');
+  const bytes = Buffer.from(webp, 'base64');
+  if (bytes.length < 20 || bytes.length > 65 * 1024 || bytes.toString('ascii', 0, 4) !== 'RIFF' || bytes.readUInt32LE(4) !== bytes.length - 8 ||
+      bytes.toString('ascii', 8, 12) !== 'WEBP' || !['VP8 ', 'VP8L', 'VP8X'].includes(bytes.toString('ascii', 12, 16))) throw httpError(400, 'Choose a valid WebP photo under 65 KB.');
+  const key = createHash('sha256').update(bytes).digest('hex');
+  await SiteContent.updateOne({ _id: `tourism-photo:${key}` }, { $set: { kind: 'tourism-photo', data: { webp } } }, { upsert: true });
+  res.status(201).json({ src: `/api/tourism/photos/${key}` });
+}));
+router.get('/photos/:key', asyncHandler(async (req, res) => {
+  if (!/^[a-f0-9]{64}$/.test(req.params.key)) return res.sendStatus(404);
+  const record = await SiteContent.findById(`tourism-photo:${req.params.key}`).select('data.webp').lean();
+  if (!record?.data?.webp) return res.sendStatus(404);
+  res.set({ 'Content-Type': 'image/webp', 'Cache-Control': 'public, max-age=86400, immutable', 'X-Content-Type-Options': 'nosniff' });
+  res.send(Buffer.from(record.data.webp, 'base64'));
 }));
 router.get('/admin/catalog', admin, asyncHandler(async (req, res) => res.json(await catalog(true))));
 router.put('/admin/catalog/:kind/:id', admin, asyncHandler(async (req, res) => {

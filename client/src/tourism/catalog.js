@@ -12,10 +12,17 @@ let latest = seed
 let fetchedAt = 0
 let pending
 
-export function useTourismCatalog(enabled = true) {
+export function useTourismCatalog(enabled = true, fresh = false) {
   const [data, setData] = useState(latest)
   useEffect(() => {
     if (!enabled) return
+    if (fresh) {
+      const controller = new AbortController()
+      api.get('/api/tourism/catalog?fresh=1', { signal: controller.signal }).then(({ data }) => {
+        if (!controller.signal.aborted) setData(data)
+      }).catch(() => {})
+      return () => controller.abort()
+    }
     if (Date.now() - fetchedAt < 60_000) { setData(latest); return }
     pending ||= api.get('/api/tourism/catalog').then(({ data }) => {
       latest = data
@@ -25,7 +32,7 @@ export function useTourismCatalog(enabled = true) {
     let active = true
     pending.then((data) => { if (active) setData(data) }).catch(() => {})
     return () => { active = false }
-  }, [enabled])
+  }, [enabled, fresh])
   return data
 }
 

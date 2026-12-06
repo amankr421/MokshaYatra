@@ -7,7 +7,7 @@ const packages = require('../shared/tourism/packages.json');
 const output = path.resolve(__dirname, '../client/dist');
 const template = readFileSync(path.join(output, 'index.html'), 'utf8');
 const catalog = seedCatalog(destinations, packages);
-const routes = ['/destinations', '/destinations/photo-credits', '/travel-packages',
+const routes = ['/destinations', '/licenses', '/travel-packages',
   ...catalog.destinations.map(({ id }) => '/destinations/' + id),
   ...catalog.packages.map(({ id }) => '/travel-packages/' + id),
   ...(catalog.customTour ? ['/travel-packages/' + catalog.customTour.id] : [])];

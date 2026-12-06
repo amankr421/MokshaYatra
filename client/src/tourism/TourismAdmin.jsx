@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react'
 import { formatDate, formatINR } from '../utils/adminHelpers'
 import { areas, categories, destinationPath, packagePath, tourStatuses, useTourismCatalog } from './catalog'
-import { convertTour, getTourAdminCatalog, saveTourCatalog, sendQuote, tourInbox, updateTourStage } from './api'
+import { convertTour, getTourAdminCatalog, saveTourCatalog, sendQuote, tourInbox, updateTourStage, uploadTourPhoto } from './api'
 import { QuoteSummary } from './MyTours'
 
 const emptyDestination = { id: '', area: areas[0], category: categories[0], photos: [], published: false, featured: false }
 const emptyPackage = { id: '', enabled: false, days: [{ title: '', text: '', stops: [] }] }
-const newPhoto = { src: '', caption: '', author: '', license: '', licenseUrl: '', source: '' }
+const newPhoto = { src: '', caption: '', author: '', source: '' }
 const errorText = (error) => error.response?.data?.message || 'Could not save. Please try again.'
 
 function Input({ label, value = '', onChange, required, type = 'text', multiline, maxLength, min, step, readOnly }) {
@@ -33,22 +33,63 @@ function Multi({ label, values = [], options, onChange }) {
   </label>
 }
 
-function EditPhoto({ photo, onChange }) {
+async function resizePhoto(file) {
+  if (file.size > 15 * 1024 * 1024) throw new Error('Choose a photo under 15 MB.')
+  const image = await createImageBitmap(file)
+  try {
+    const canvas = document.createElement('canvas')
+    for (const edge of [1440, 1040, 760, 520]) {
+      const scale = Math.min(1, edge / Math.max(image.width, image.height))
+      canvas.width = Math.max(1, Math.round(image.width * scale))
+      canvas.height = Math.max(1, Math.round(image.height * scale))
+      canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height)
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', 0.78))
+      if (blob?.type === 'image/webp' && blob.size <= 65 * 1024) {
+        return { webp: btoa(String.fromCharCode(...new Uint8Array(await blob.arrayBuffer()))), width: canvas.width, height: canvas.height }
+      }
+    }
+    throw new Error('This photo could not be resized. Use a smaller photo or an HTTPS image URL.')
+  } finally { image.close() }
+}
+
+function EditPhoto({ photo, onChange, setUploading }) {
+  const [error, setError] = useState('')
+  const [broken, setBroken] = useState('')
+  const replacePhoto = (fields) => onChange({ ...newPhoto, caption: photo.caption, ...fields })
+
+  async function upload(event) {
+    const file = event.target.files[0]
+    event.target.value = ''
+    if (!file) return
+    setError(''); setUploading(true)
+    try {
+      const { webp, width, height } = await resizePhoto(file)
+      const { src } = await uploadTourPhoto(webp)
+      replacePhoto({ src, width, height })
+    } catch (e) { setError(e.response?.data?.message || e.message || 'Could not upload this photo.') }
+    finally { setUploading(false) }
+  }
+
   return <div className="tour-form-grid">
-    {[
-      ['src', 'Photo URL or bundled asset'], ['srcSmall', 'Small photo URL (optional)'], ['caption', 'Caption'],
-      ['author', 'Photographer or credit'], ['license', 'Reuse licence'], ['licenseUrl', 'Licence link'], ['source', 'Original photo page'],
-    ].map(([key, label]) => <Input key={key} label={label} value={photo[key]} required={key !== 'srcSmall'}
-      onChange={(value) => onChange({ ...photo, [key]: value })} />)}
+    <Input label="Photo URL or bundled asset" value={photo.src} required onChange={(src) => replacePhoto({ src })} />
+    <label>Upload photo<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={upload} /></label>
+    <Input label="Photo Title / Caption" value={photo.caption} required maxLength={180} onChange={(caption) => onChange({ ...photo, caption })} />
+    <Input label="Photographer / Image Credit" value={photo.author} maxLength={180} onChange={(author) => onChange({ ...photo, author })} />
+    <Input label="Original Source URL" type="url" value={photo.source} onChange={(source) => onChange({ ...photo, source })} />
+    {photo.src && photo.src !== broken && /^(?:https:\/\/|\/assets\/tourism\/|\/api\/tourism\/photos\/)/.test(photo.src) &&
+      <img key={photo.src} className="tour-admin-photo-preview" src={photo.src} alt={photo.caption || 'Photo preview'} onError={() => setBroken(photo.src)} />}
+    {error && <p className="tour-error" role="alert">{error}</p>}
   </div>
 }
 
-function Rows({ label, items = [], onChange, make, render, max = 12 }) {
+function Rows({ label, items = [], onChange, make, render, max = 12, cover = false }) {
   return <fieldset className="tour-admin-stack">
     <legend>{label}</legend>
     {items.map((item, index) => <div className="tour-admin-stack" key={index}>
       {render(item, (next) => onChange(items.map((old, i) => i === index ? next : old)), index)}
       <div className="tour-actions">
+        {cover && (index === 0 ? <span>Cover photo</span> : <button className="tour-button tour-button-outline" type="button"
+          onClick={() => onChange([item, ...items.filter((_, i) => i !== index)])}>Set as cover</button>)}
         <button className="tour-button tour-button-outline" type="button" onClick={() => onChange(items.filter((_, i) => i !== index))}>Remove {index + 1}</button>
         {index > 0 && <button className="tour-button tour-button-outline" type="button" onClick={() => {
           const ordered = [...items]; [ordered[index - 1], ordered[index]] = [ordered[index], ordered[index - 1]]
@@ -63,6 +104,7 @@ function Rows({ label, items = [], onChange, make, render, max = 12 }) {
 function CatalogForm({ kind, current, destinations, save, busy }) {
   const isDestination = kind === 'destinations'
   const [draft, setDraft] = useState(current)
+  const [uploading, setUploading] = useState(false)
   const related = destinations.filter((entry) => entry.id !== draft.id).map(({ id, title }) => [id, title])
   const all = destinations.map(({ id, title, published }) => [id, title + (published ? '' : ' (draft)')])
   const update = (key, value) => setDraft((entry) => ({ ...entry, [key]: value }))
@@ -71,6 +113,7 @@ function CatalogForm({ kind, current, destinations, save, busy }) {
     value={typeof draft[key] === 'string' ? draft[key] : (draft[key] || []).join('\n')} onChange={(value) => update(key, value)} />
   function submit(event) {
     event.preventDefault()
+    if (uploading) return
     const fields = { ...draft }
     for (const key of ['aliases', 'activities', 'inclusions', 'extras', 'exclusions', 'travellers']) {
       if (typeof fields[key] === 'string') fields[key] = fields[key].split('\n').map((value) => value.trim()).filter(Boolean)
@@ -83,6 +126,8 @@ function CatalogForm({ kind, current, destinations, save, busy }) {
   }
 
   return <form className="tour-form tour-admin-editor" onSubmit={submit}>
+    {uploading && <p role="status">Uploading photo…</p>}
+    <fieldset className="tour-editor-fields tour-admin-stack" disabled={uploading}>
     <div className="tour-form-grid">
       {input('id', 'URL identifier (lowercase with hyphens)', { required: true, readOnly: !!current.id, maxLength: 64 })}
       {input('title', 'Title', { required: true, maxLength: 120 })}
@@ -114,8 +159,9 @@ function CatalogForm({ kind, current, destinations, save, busy }) {
         ].map(([key, label]) => <Input key={key} label={label} maxLength={290} value={draft.transport?.[key]}
           onChange={(value) => update('transport', { ...draft.transport, [key]: value })} />)}
       </fieldset>
-      <Rows label="Gallery photos (first image is the cover)" items={draft.photos} make={() => ({ ...newPhoto })}
-        onChange={(items) => update('photos', items)} render={(photo, change) => <EditPhoto photo={photo} onChange={change} />} />
+      <p>Only add photos you have permission to publish. Fill in credit and source information when the image terms require it.</p>
+      <Rows label="Gallery photos" items={draft.photos} make={() => ({ ...newPhoto })} cover
+        onChange={(items) => update('photos', items)} render={(photo, change) => <EditPhoto photo={photo} onChange={change} setUploading={setUploading} />} />
       <Rows label="Nearby stays" max={8} items={draft.hotels} make={() => ({ name: '', address: '' })}
         onChange={(items) => update('hotels', items)} render={(hotel, change) => <div className="tour-admin-stack">
           <div className="tour-form-grid">
@@ -126,7 +172,7 @@ function CatalogForm({ kind, current, destinations, save, busy }) {
               onChange={(value) => change({ ...hotel, [key]: value })} />)}
           </div>
           <Check label="Include a licensed hotel photo" checked={hotel.photo} onChange={(value) => change({ ...hotel, photo: value ? { ...newPhoto } : undefined })} />
-          {hotel.photo && <EditPhoto photo={hotel.photo} onChange={(value) => change({ ...hotel, photo: value })} />}
+          {hotel.photo && <EditPhoto photo={hotel.photo} onChange={(value) => change({ ...hotel, photo: value })} setUploading={setUploading} />}
         </div>} />
       <Multi label="Related destinations (Ctrl/Cmd to select multiple)" values={draft.related} options={related}
         onChange={(value) => update('related', value)} />
@@ -159,6 +205,7 @@ function CatalogForm({ kind, current, destinations, save, busy }) {
       ].map(([key, label]) => input(key, label, { multiline: true, maxLength: 1100 }))}
     </>}
     <div className="tour-actions"><button className="tour-button" type="submit" disabled={busy}>Save {isDestination ? 'destination' : 'package'}</button></div>
+    </fieldset>
   </form>
 }
 

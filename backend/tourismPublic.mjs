@@ -3,15 +3,16 @@ import database from './d1/context.js';
 import seo from '../shared/tourism/seo.cjs';
 
 export function isTourismPublicPath(path) {
-  return path === '/sitemap.xml' || /^\/(?:destinations|travel-packages)(?:\/[a-z0-9-]{1,64})?\/?$/.test(path);
+  return path === '/sitemap.xml' || /^\/licenses\/?$/.test(path) || /^\/(?:destinations|travel-packages)(?:\/[a-z0-9-]{1,64})?\/?$/.test(path);
 }
 
 export async function tourismPublic(request, env, context) {
   const url = new URL(request.url);
   const path = url.pathname === '/sitemap.xml' ? url.pathname : url.pathname.replace(/\/$/, '');
+  if (path === '/destinations/photo-credits') return Response.redirect(new URL('/licenses', url), 301);
   const key = new Request(new URL(path, url));
   const head = request.method === 'HEAD';
-  const cache = globalThis.caches?.default;
+  const cache = path === '/licenses' ? null : globalThis.caches?.default;
   try {
     const cached = await cache?.match(key);
     if (cached) return head ? new Response(null, cached) : cached;
@@ -30,7 +31,7 @@ export async function tourismPublic(request, env, context) {
       status: details?.missing ? 404 : 200,
       headers: {
         'Content-Type': details ? 'text/html; charset=utf-8' : 'application/xml; charset=utf-8',
-        'Cache-Control': 'public, max-age=60',
+        'Cache-Control': cache ? 'public, max-age=60' : 'no-store',
         'X-Content-Type-Options': 'nosniff',
       },
     });

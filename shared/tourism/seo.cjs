@@ -1,5 +1,6 @@
 const origin = 'https://mokshayatra.pages.dev';
-const creditsPath = '/destinations/photo-credits';
+const { creditGroups, inlineAttribution, modificationNotice } = require('./attribution.mjs');
+const creditsPath = '/licenses';
 const basePages = ['/', '/privacy', '/terms', '/booking-policy', '/destinations', '/travel-packages', creditsPath];
 const escape = (value = '') => String(value).replace(/[&<>"']/g, (char) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -30,17 +31,20 @@ function sitemap(catalog) {
 
 function imageCredit(photo) {
   if (!photo) return '';
-  const credit = /^(CC BY(?:-SA)?\s|CC0|Public domain)/i.test(photo.license)
-    ? `<a href="${creditsPath}">Photo credits</a>`
-    : `<a href="${escape(absolute(photo.source))}">${escape(photo.author)}</a> · <a href="${escape(absolute(photo.licenseUrl))}">${escape(photo.license)}</a>`;
-  return `<figure><img src="${escape(absolute(photo.src))}" alt="${escape(photo.caption)}"><figcaption>${escape(photo.caption)} · ${credit}</figcaption></figure>`;
+  const credit = inlineAttribution(photo) ? ` · ${creditLine(photo)}` : '';
+  return `<figure><img src="${escape(absolute(photo.src))}" alt="${escape(photo.caption)}"><figcaption>${escape(photo.caption)}${credit}</figcaption></figure>`;
+}
+
+function creditLine(photo) {
+  return [escape(photo.author), photo.licenseUrl ? `<a href="${escape(absolute(photo.licenseUrl))}">${escape(photo.license || 'License')}</a>` : escape(photo.license),
+    photo.source && `<a href="${escape(absolute(photo.source))}">Original source</a>`, escape(modificationNotice(photo))].filter(Boolean).join(' · ');
 }
 
 function tourPage(catalog, pathname) {
   if (pathname === creditsPath) return {
-    path: creditsPath, title: 'Photo credits', summary: 'Photography and licenses for the MokshaYatra tourism galleries.',
-    content: catalog.destinations.map((item) => `<section id="${escape(item.id)}"><h2>${escape(item.title)}</h2><ul>${[...item.photos, ...(item.hotels || []).flatMap((stay) => stay.photo ? [stay.photo] : [])].map((photo) =>
-      `<li>${escape(photo.caption)} · ${escape(photo.author)} · <a href="${escape(absolute(photo.licenseUrl))}">${escape(photo.license)}</a> · <a href="${escape(absolute(photo.source))}">Original photograph</a>${photo.src.startsWith('/assets/tourism/') ? ' · Display copies may be resized and cropped to fit.' : ''}</li>`).join('')}</ul></section>`).join(''),
+    path: creditsPath, title: 'Licenses', summary: 'Image credits, source links and reuse terms for MokshaYatra.',
+    content: creditGroups(catalog).map((group) => `<section id="${escape(group.id)}"><h2>${escape(group.title)}</h2><ul>${group.photos.map((photo) =>
+      `<li>${escape(photo.caption)} · ${creditLine(photo)}${photo.uses.length ? ` · Used in ${escape(photo.uses.join(', '))}.` : ''}</li>`).join('')}</ul></section>`).join(''),
   };
   const [, group, slug] = pathname.replace(/\/$/, '').split('/');
   const isPlace = group === 'destinations';
@@ -116,7 +120,7 @@ function documentFor(template, details) {
   return template.replace(/<title>[\s\S]*?<\/title>/, () => `<title>${title}</title>`)
     .replace(knownMeta, '')
     .replace('</head>', () => metadata + '\n</head>')
-    .replace('<div id="root"></div>', () => `<div id="root"><main class="site-info-page"><h1>${escape(details.title)}</h1><p>${summary}</p>${details.content}</main></div>`);
+    .replace('<div id="root"></div>', () => `<div id="root"><main class="site-info-page"><h1>${escape(details.title)}</h1><p>${summary}</p>${details.content}</main>${details.path === creditsPath ? '' : '<footer><a href="/licenses">Licenses</a></footer>'}</div>`);
 }
 
 module.exports = { seedCatalog, sitemap, tourPage, documentFor, origin };

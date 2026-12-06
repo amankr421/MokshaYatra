@@ -2,7 +2,7 @@ const mongoose = require('mongoose');
 
 const siteContentSchema = new mongoose.Schema({
   _id: String,
-  kind: { type: String, enum: ['image', 'video', 'visitor', 'gallery'], required: true },
+  kind: { type: String, enum: ['image', 'video', 'visitor', 'gallery', 'tourism-photo'], required: true },
   data: {
     title: String,
     description: String,
@@ -11,6 +11,7 @@ const siteContentSchema = new mongoose.Schema({
     place: String,
     source: String,
     hidden: Boolean,
+    webp: String,
   },
 }, { timestamps: true });
 

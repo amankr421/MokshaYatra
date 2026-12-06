@@ -40,6 +40,7 @@ export default function Footer() {
               <li><Link to="/privacy">Privacy</Link></li>
               <li><Link to="/terms">Terms of use</Link></li>
               <li><Link to="/booking-policy">Booking and cancellation</Link></li>
+              <li><Link to="/licenses">Licenses</Link></li>
             </ul>
           </SectionReveal>
         </div>

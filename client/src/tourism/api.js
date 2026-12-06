@@ -9,6 +9,7 @@ export const myTours = (token, page, signal) => api.get(path + '/enquiries/mine'
 export const answerQuote = (reference, decision, revision, token) => api.post(`${path}/enquiries/${encodeURIComponent(reference)}/decision`, { decision, revision }, { headers: auth(token) })
 export const getTourAdminCatalog = (signal) => api.get(path + '/admin/catalog', { signal }).then(data)
 export const saveTourCatalog = (kind, id, fields) => api.put(`${path}/admin/catalog/${kind}/${encodeURIComponent(id)}`, fields).then(data)
+export const uploadTourPhoto = (webp) => api.post(path + '/admin/photos', { webp }).then(data)
 export const tourInbox = (params, signal) => api.get(path + '/admin/enquiries', { params, signal }).then(data)
 export const updateTourStage = (reference, stage) => api.patch(`${path}/admin/enquiries/${encodeURIComponent(reference)}/stage`, { stage })
 export const sendQuote = (reference, quote) => api.put(`${path}/admin/enquiries/${encodeURIComponent(reference)}/quotation`, quote)

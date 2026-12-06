@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { areas, categories, destinationPath, findDestinations, useTourismCatalog } from './catalog'
-import { DestinationCard, DestinationMap, DestinationSearch, PackageCard, PhotoAttribution, PhotoCreditsLink, ShareDestination, TourGallery, TourHero, TourPhoto } from './visuals'
+import { DestinationCard, DestinationMap, DestinationSearch, PackageCard, PhotoAttribution, ShareDestination, TourGallery, TourHero, TourPhoto } from './visuals'
 import { useTourismSeo } from './seo'
 
 const title = 'Explore Gaya Ji & Bodh Gaya'
@@ -64,18 +64,16 @@ function Directory({ catalog }) {
       <section className="tour-section">
         <div className="tour-heading"><h2>Travel experiences</h2><Link className="tour-arrow" to={tourismPath}>All travel packages ↗</Link></div>
         <PackageLinks destinations={destinations} packages={packages.slice(0, 3)} />
-        <PhotoCreditsLink />
       </section>
     </div>
   </main>
 }
-
 function NearbyStays({ item }) {
   const stays = item.hotels?.length ? item.hotels : hotels[item.area] || []
   return <section className="tour-section" id="stays">
     <div className="tour-heading"><h2>Nearby stays</h2><p>Contact each property to check availability.</p></div>
     <div className="tour-grid">{stays.map((stay) => <article className="tour-hotel" key={stay.name}>
-      {stay.photo && <><TourPhoto photo={stay.photo} /><PhotoAttribution photo={stay.photo} destination={item.id} /></>}
+      {stay.photo && <><TourPhoto photo={stay.photo} /><PhotoAttribution photo={stay.photo} /></>}
       <p className="tour-kicker">{stay.category}</p><h3>{stay.name}</h3><p>{stay.address}</p>
       {stay.distance && <p>{stay.distance}</p>}
       {stay.detail && <p>{stay.detail}</p>}
@@ -146,7 +144,7 @@ function Destination({ item, catalog }) {
           <dl className="tour-facts">{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
         </div>
       </section>
-      <TourGallery key={item.id} photos={item.photos} title={item.title} destination={item.id} />
+      <TourGallery key={item.id} photos={item.photos} title={item.title} />
       <HowToReach item={item} />
       <NearbyStays item={item} />
       <section id="nearby" className="tour-section">
@@ -166,25 +164,8 @@ export default function Destinations() {
   const { slug } = useParams()
   const [params] = useSearchParams()
   if (!slug) return <Directory key={params.toString()} catalog={catalog} />
-  if (slug === 'photo-credits') return <PhotoCredits destinations={catalog.destinations} />
   const item = catalog.destinations.find((entry) => entry.id === slug)
   return item ? <Destination item={item} catalog={catalog} /> : <main className="site-info-page">
     <h1>Destination unavailable</h1><Link to="/destinations">Return to destinations</Link>
   </main>
-}
-
-function PhotoCredits({ destinations }) {
-  useTourismSeo({ title: 'Photo credits', description: 'Photographers, source files and licenses for the MokshaYatra tourism galleries.', path: '/destinations/photo-credits' })
-  return <main className="tourism-page tour-credits"><div className="tour-width">
-    <Link className="tour-arrow" to="/destinations">← Explore destinations</Link>
-    <h1>Photo credits</h1>
-    {destinations.map((item) => <section key={item.id} id={item.id} className="tour-section">
-      <h2>{item.title}</h2><ul>
-        {[...item.photos, ...(item.hotels || []).flatMap((stay) => stay.photo ? [stay.photo] : [])].map((photo, i) => <li key={`${photo.src}-${i}`}>
-          <strong>{photo.caption}</strong> · {photo.author} · <a href={photo.licenseUrl}>{photo.license}</a> · <a href={photo.source}>Original photograph</a>
-          {photo.src.startsWith('/assets/tourism/') && <small> Display copies may be resized and cropped to fit.</small>}
-        </li>)}
-      </ul>
-    </section>)}
-  </div></main>
 }

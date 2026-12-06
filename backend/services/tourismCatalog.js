@@ -32,7 +32,7 @@ function array(value, max, map) {
 function url(value, { local = false, optional = false } = {}) {
   const address = text(value, 650, !optional);
   if (!address) return '';
-  if (local && /^\/assets\/tourism\/[a-z0-9/_-]+\.webp$/.test(address)) return address;
+  if (local && /^(?:\/assets\/tourism\/[a-z0-9/_-]+\.webp|\/api\/tourism\/photos\/[a-f0-9]{64})$/.test(address)) return address;
   let parsed;
   try { parsed = new URL(address); } catch { throw httpError(400, 'Enter a valid HTTPS link.'); }
   if (parsed.protocol !== 'https:' || parsed.username || parsed.password) throw httpError(400, 'Enter a public HTTPS link.');
@@ -83,21 +83,29 @@ async function catalog(includeDrafts = false) {
   };
 }
 
-function photo(input) {
+function photo(input, existing) {
   const dimension = (value) => Number.isInteger(value) && value > 0 && value <= 20000 ? value : undefined;
+  const src = url(input?.src, { local: true });
+  const prior = existing.get(src);
+  const license = prior?.license ?? text(input?.license, 90);
+  const licensedCredit = license && !/^(CC0|Public domain)/i.test(license);
+  const credit = (key) => licensedCredit && !input?.[key]?.trim?.() ? prior?.[key] : input?.[key] ?? prior?.[key];
   return {
-    src: url(input?.src, { local: true }), srcSmall: url(input?.srcSmall, { local: true, optional: true }),
-    width: dimension(input?.width), height: dimension(input?.height), smallWidth: dimension(input?.smallWidth),
-    caption: text(input?.caption, 180, true), author: text(input?.author, 180, true),
-    license: text(input?.license, 90, true), licenseUrl: url(input?.licenseUrl),
-    source: url(input?.source),
+    ...prior,
+    src, srcSmall: url(input?.srcSmall ?? prior?.srcSmall, { local: true, optional: true }),
+    width: dimension(input?.width ?? prior?.width), height: dimension(input?.height ?? prior?.height), smallWidth: dimension(input?.smallWidth ?? prior?.smallWidth),
+    caption: text(input?.caption, 180, true), author: text(credit('author'), 180),
+    license, licenseUrl: url(prior?.licenseUrl ?? input?.licenseUrl, { optional: true }),
+    source: url(credit('source'), { optional: true }),
+    modifications: text(prior?.modifications ?? input?.modifications, 400),
+    inlineAttribution: prior?.inlineAttribution === true || input?.inlineAttribution === true,
   };
 }
 
-function destination(id, input, known) {
-  const photos = array(input.photos, 12, photo);
+function destination(id, input, known, existing) {
+  const photos = array(input.photos, 12, (entry) => photo(entry, existing));
   const published = input.published === true;
-  if (published && !photos.length) throw httpError(400, 'Add a credited destination photo before publishing.');
+  if (published && !photos.length) throw httpError(400, 'Add a destination photo before publishing.');
   const coordinates = input.coordinates;
   if (coordinates && (!Array.isArray(coordinates) || coordinates.length !== 2 ||
     coordinates.some((value) => !Number.isFinite(value)) || coordinates[0] < 24.4 || coordinates[0] > 24.95 ||
@@ -116,7 +124,7 @@ function destination(id, input, known) {
     hotels: array(input.hotels, 8, (hotel) => ({
       name: text(hotel?.name, 130, true), address: text(hotel?.address, 230, true),
       category: text(hotel?.category, 80), distance: text(hotel?.distance, 120),
-      website: url(hotel?.website, { optional: true }), photo: hotel?.photo ? photo(hotel.photo) : undefined,
+      website: url(hotel?.website, { optional: true }), photo: hotel?.photo ? photo(hotel.photo, existing) : undefined,
     })),
     source: url(input.source), verifiedOn: dateOnly(input.verifiedOn), transport, coordinates: coordinates ?? null,
     featured: input.featured === true, published, photos,
@@ -152,7 +160,9 @@ async function saveCatalog(kind, id, body) {
   const current = await catalog(true);
   const known = new Set(current.destinations.map((item) => item.id));
   known.add(id);
-  const content = kind === 'destinations' ? destination(id, body || {}, known)
+  const photoEntries = (items) => items.flatMap((item) => [...item.photos, ...(item.hotels || []).flatMap((hotel) => hotel.photo ? [hotel.photo] : [])]);
+  const existing = kind === 'destinations' ? new Map(photoEntries([...seedDestinations, ...current.destinations]).map((entry) => [entry.src, entry])) : null;
+  const content = kind === 'destinations' ? destination(id, body || {}, known, existing)
     : travelPackage(id, body || {}, new Set(current.destinations.map((item) => item.id)), seedPackages.find((item) => item.id === id));
   const { model } = kinds[kind];
   await model.findByIdAndUpdate(id, { $set: { content } }, { upsert: true, new: true, runValidators: true }).lean();

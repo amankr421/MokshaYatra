@@ -28,6 +28,6 @@
     "directory": "./client/dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api", "/api/*", "/health", "/ready", "/sitemap.xml", "/destinations", "/destinations/*", "/travel-packages", "/travel-packages/*"]
+    "run_worker_first": ["/api", "/api/*", "/health", "/ready", "/sitemap.xml", "/licenses", "/licenses/", "/destinations", "/destinations/*", "/travel-packages", "/travel-packages/*"]
   }
 }

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHmac, randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 
 const origin = 'https://localhost';
 const base = process.env.MOKSHAYATRA_FIXTURE_URL || 'http://127.0.0.1:4481';
@@ -141,6 +142,28 @@ assert.equal(adminCatalog.packages.find(({ id }) => id === 'buddhist-spiritual-j
 assert.equal(adminCatalog.packages.find(({ id }) => id === 'gaya-ji-darshan').pricePaise, 249900);
 const metta = adminCatalog.destinations.find(({ id }) => id === 'metta-buddharam-temple');
 const destinationEditor = '/api/tourism/admin/catalog/destinations/' + metta.id;
+const smallPhoto = readFileSync(new URL('../client/public/assets/tourism/great-buddha-statue-1-small.webp', import.meta.url));
+await request('POST', '/api/tourism/admin/photos', 401, { webp: smallPhoto.toString('base64') });
+await request('POST', '/api/tourism/admin/photos', 400, { webp: 'bm90IGFuIGltYWdl' }, 'admin');
+const { src: uploadedSrc } = await request('POST', '/api/tourism/admin/photos', 201, { webp: smallPhoto.toString('base64') }, 'admin');
+const uploaded = await fetch(base + uploadedSrc);
+assert.match(uploaded.headers.get('content-type'), /image\/webp/);
+assert.deepEqual(Buffer.from(await uploaded.arrayBuffer()), smallPhoto);
+assert.ok(!(await request('GET', '/api/site-content', 200)).data.some(({ kind }) => kind === 'tourism-photo'));
+await request('PUT', destinationEditor, 400, { ...metta, photos: [{ src: uploadedSrc }] }, 'admin');
+const licensed = metta.photos[0];
+const { data: withoutCredits } = await request('PUT', destinationEditor, 200, { ...metta, photos: [
+  { src: licensed.src, caption: licensed.caption }, { src: uploadedSrc, caption: 'Original fixture photo' },
+] }, 'admin');
+assert.equal(withoutCredits.photos[0].license, licensed.license);
+assert.equal(withoutCredits.photos[0].author, licensed.author);
+assert.equal(withoutCredits.photos[1].author, '');
+assert.doesNotMatch(await fetch(base + '/licenses').then((res) => res.text()), /Original fixture photo/);
+const hotel = { name: 'Fixture Inn', address: 'Fixture address', photo: { src: uploadedSrc, caption: 'Fixture hotel photo', author: 'Fixture credit', source: 'https://example.test/photo' } };
+await request('PUT', destinationEditor, 200, { ...metta, hotels: [hotel] }, 'admin');
+assert.match(await fetch(base + '/licenses').then((res) => res.text()), /Fixture credit/);
+await request('PUT', destinationEditor, 200, { ...metta, hotels: [{ ...hotel, photo: null }] }, 'admin');
+assert.doesNotMatch(await fetch(base + '/licenses').then((res) => res.text()), /Fixture credit/);
 await request('PUT', destinationEditor, 400, { ...metta, photos: [{ ...metta.photos[0], src: 'javascript:void(0)' }] }, 'admin');
 await request('PUT', destinationEditor, 200, { ...metta, published: false }, 'admin');
 assert.equal((await request('GET', '/api/tourism/catalog', 200)).destinations.some(({ id }) => id === metta.id), false);

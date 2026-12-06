@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useEffect } from 'react'
-import { BrowserRouter, Routes, Route, Link, Outlet, useLocation } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Link, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { AdminAuthProvider } from './context/AdminAuthContext'
 import { ToastProvider } from './context/ToastContext'
@@ -26,6 +26,7 @@ import TravellerBooking from './pages/TravellerBooking'
 
 const Destinations = lazy(() => import('./tourism/Destinations'))
 const TravelPackages = lazy(() => import('./tourism/TravelPackages'))
+const Licenses = lazy(() => import('./tourism/Licenses'))
 
 function SiteLayout({ children, showFooter = true }) {
   const { config, startBooking } = useBooking()
@@ -57,6 +58,8 @@ function AppRoutes() {
     {pathname === '/' && <Loader />}
     <Routes>
       <Route path="/" element={<SiteLayout><Home /></SiteLayout>} />
+      <Route path="/licenses" element={<SiteLayout><Suspense fallback={<main className="site-info-page" role="status">Loading licenses…</main>}><Licenses /></Suspense></SiteLayout>} />
+      <Route path="/destinations/photo-credits" element={<Navigate to={`/licenses${hash}`} replace />} />
       <Route path="/destinations/:slug?" element={<SiteLayout><Suspense fallback={<main className="site-info-page" role="status">Loading destinations…</main>}><Destinations /></Suspense></SiteLayout>} />
       <Route path="/travel-packages/:slug?" element={<SiteLayout><Suspense fallback={<main className="site-info-page" role="status">Loading travel packages…</main>}><TravelPackages /></Suspense></SiteLayout>} />
       <Route path="/login" element={<Login />} />

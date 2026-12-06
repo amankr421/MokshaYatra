@@ -216,8 +216,8 @@ html:has(.tour-lightbox[open]) { overflow: hidden; }
 .tourism-page .tour-masonry img[src*="great-buddha-statue-exterior"] { object-fit: contain; background: #244d7f; }
 .tourism-page .tour-hotel { border: 1px solid #deccb0; border-top: 3px solid var(--tour-gold); border-radius: 12px; padding: 1.35rem; }
 .tourism-page .tour-hotel .tour-actions { margin-top: 1rem; }
-.tour-credit-link { display: inline-block; margin-block: .5rem; color: var(--tour-wine); font-size: .85rem; text-underline-offset: .2em; }
-.tour-lightbox .tour-credit-link { color: #ffe3a7; }
+.tour-inline-credit { display: flex; flex-wrap: wrap; gap: .2rem .6rem; }
+.tour-inline-credit > * + * { margin-inline-start: .45rem; }
 .tour-credits { padding-block: 7rem 3rem; }
 .tour-credits h1 { margin-top: 1rem; color: var(--tour-wine); font: 400 clamp(3rem, 7vw, 6rem)/1 var(--tour-title); }
 .tour-credits li { margin-block: .65rem; margin-inline-start: 1.5rem; }
@@ -232,6 +232,9 @@ html:has(.tour-lightbox[open]) { overflow: hidden; }
 .tour-editor-bar select { width: 100%; min-height: 44px; padding: .5rem; background: #fffdf8; border: 1px solid var(--tour-edge); border-radius: 7px; }
 .tour-admin-catalog .tour-admin-editor { background: #fffdf8; border-radius: 12px; }
 .tour-admin-catalog fieldset { background: #faf4e7; border-radius: 9px; padding: 1rem; }
+.tour-admin-catalog .tour-editor-fields { padding: 0; border: 0; background: none; }
+.tour-admin-catalog .tour-editor-fields > .tour-actions { padding: 0; margin: 0; }
+.tour-admin-photo-preview { display: block; max-width: 100%; max-height: 8rem; border-radius: 5px; object-fit: contain; }
 .tour-admin-catalog legend { color: var(--tour-wine); font-weight: 700; }
 .tour-admin-catalog fieldset > .tour-admin-stack { background: #fffdf8; padding: .85rem; margin-bottom: .65rem; border: 1px solid #eadac2; border-radius: 8px; }
 .tour-admin-list .tour-selectors { align-items: end; }
