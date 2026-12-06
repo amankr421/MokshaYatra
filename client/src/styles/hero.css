@@ -21,7 +21,7 @@
 }
 
 .hero-content {
-  max-width: 940px;
+  max-width: 100%;
   text-align: center;
   color: #fff5e4;
 }
@@ -39,11 +39,10 @@
   font-size: clamp(1.85rem, 4vw, 2.45rem);
 }
 .hero .hero-title {
-  font: 400 clamp(3.05rem, 8vw, 7rem)/.99 'Great Vibes', Georgia, serif;
+  font: 400 min(7.1vw, 5.6rem)/1.08 'Great Vibes', Georgia, serif;
   color: #fff0d5;
   margin: .32em auto .25em;
-  max-width: 14ch;
-  text-wrap: balance;
+  white-space: nowrap;
   text-shadow: 0 4px 20px #1d110ce6;
 }
 .hero .hero-subtitle {
