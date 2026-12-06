@@ -73,7 +73,7 @@
   font-weight: 500;
 }
 .site-menu-links a { min-height: 37px; border-bottom: 1px solid #f0cc982d; font-size: 1rem; line-height: 1.25; }
-.site-menu-links a[aria-current='location'] {
+.site-menu-links a[aria-current] {
   color: #fff1d9;
   font-size: 1.35rem;
   font-weight: 700;
@@ -84,6 +84,9 @@
 .site-menu-account { margin-top: auto; padding-top: .55rem; border-top: 1px solid #f0cc982d; }
 .site-menu-account button { cursor: pointer; background: transparent; border: 0; font: inherit; }
 .site-menu-user { margin-bottom: .15rem; font-size: .82rem; overflow-wrap: anywhere; color: #dbb98e; }
+.site-menu-more { color: #ecd2b8; font-size: .86rem; margin-block: .4rem .6rem; }
+.site-menu-more summary { cursor: pointer; padding: .25rem .2rem; }
+.site-menu-more a { padding-left: .75rem; font-size: .85rem; }
 html:has(.site-menu-drawer[open]) { overflow: hidden; }
 
 @media (max-width: 768px) {

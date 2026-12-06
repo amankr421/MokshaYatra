@@ -5,13 +5,14 @@ const TITLES = {
   enquiries: 'Contact enquiries', customers: 'Customers', reports: 'Booking reports', settings: 'Payment settings',
   reviews: 'Pilgrim reviews', website: 'Website content',
   trash: 'Deleted bookings', security: 'Security',
+  tourismInbox: 'Tourism enquiries & quotations', tourismDestinations: 'Destination management', tourismPackages: 'Tourism package management',
 }
 
 export default function TopBar({ section, searchQuery, onSearchChange }) {
   return (
     <div className="top-bar">
       <div className="page-title"><h1>{TITLES[section]}</h1></div>
-      {!['enquiries', 'settings', 'security', 'reports', 'reviews', 'website'].includes(section) && (
+      {!section.startsWith('tourism') && !['enquiries', 'settings', 'security', 'reports', 'reviews', 'website'].includes(section) && (
         <div className="search-bar">
           <input type="search" aria-label={section === 'customers' ? 'Search customers' : 'Search bookings'}
             placeholder={section === 'customers' ? 'Search name, email or mobile' : 'Search name, booking ID or UTR'} value={searchQuery}

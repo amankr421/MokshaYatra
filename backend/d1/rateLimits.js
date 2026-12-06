@@ -26,5 +26,6 @@ module.exports = {
   aiLimiter: limitRequests('chat', 20, 60000, 'Too many requests. Please slow down.'),
   aiDailyLimit: limitRequests('chatDaily', 100, 86400000, 'The assistant reached its daily limit. Use the contact form for help.', () => 'assistant'),
   enquiryLimiter: limitRequests('enquiry', 15, 600000, 'Too many submissions. Please try again shortly.'),
+  tourismLimiter: limitRequests('tourism', 15, 600000, 'Too many tourism requests. Please try again shortly.', (req) => req.user.id),
   reviewLimiter: limitRequests('review', 10, 900000, 'Too many review attempts. Please try again shortly.', (req) => req.user.id),
 };

@@ -23,7 +23,7 @@ test('keeps public homepage features visible and redirects a guest to sign in be
   expect(screen.queryByRole('link', { name: 'Sign In' })).not.toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Open navigation' }))
   const menu = within(screen.getByRole('dialog', { name: 'Menu' }))
-  expect(menu.getByRole('link', { name: 'Sign In' })).toHaveAttribute('href', '/login')
+  expect(menu.getByRole('link', { name: 'My Account · Sign In' })).toHaveAttribute('href', '/login')
   expect(menu.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'location')
   await user.click(menu.getByRole('button', { name: 'Close navigation' }))
   expect(screen.getByRole('link', { name: 'Admin Login' })).toHaveAttribute('href', '/admin/login')

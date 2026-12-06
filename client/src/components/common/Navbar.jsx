@@ -2,12 +2,22 @@ import React, { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import SiteImage from './SiteImage'
+import { useTourismCatalog } from '../../tourism/catalog'
+import { DestinationSearch } from '../../tourism/visuals'
 
 const NAV_LINKS = [
-  ['home', 'Home'], ['about', 'About'], ['packages', 'Packages'],
-  ['ritual', 'Rituals'], ['history', 'History'], ['celebrity', 'Notable visitors'],
-  ['gallery', 'Gallery'], ['testimonials', 'Testimonials'], ['faq', 'FAQs'], ['contact', 'Contact'],
+  ['home', 'Home'], ['ritual', 'Pind Daan & Rituals'], ['/destinations', 'Explore Destinations'],
+  ['/travel-packages', 'Travel Packages'], ['about', 'About Us'], ['contact', 'Contact Us'],
 ]
+const MORE_LINKS = [
+  ['packages', 'Pind Daan packages'], ['history', 'History'], ['celebrity', 'Notable visitors'],
+  ['gallery', 'Gallery'], ['testimonials', 'Testimonials'], ['faq', 'FAQs'],
+]
+
+function MenuSearch({ onNavigate }) {
+  const { destinations } = useTourismCatalog()
+  return <DestinationSearch items={destinations} compact onNavigate={onNavigate} />
+}
 
 export default function Navbar() {
   const dialogRef = useRef(null)
@@ -26,7 +36,7 @@ export default function Navbar() {
 
   useEffect(() => {
     if (!onHome) return
-    const sections = NAV_LINKS.map(([id]) => document.getElementById(id)).filter(Boolean)
+    const sections = [...NAV_LINKS, ...MORE_LINKS].map(([id]) => document.getElementById(id)).filter(Boolean)
     let frame
     function sync() {
       const current = window.scrollY > 0 ? sections.findLast((section) => section.getBoundingClientRect().top <= 180) : null
@@ -86,19 +96,25 @@ export default function Navbar() {
             <h2 id="site-menu-heading">Menu</h2>
             <button type="button" className="site-menu-close" aria-label="Close navigation" autoFocus onClick={closeMenu}>×</button>
           </div>
+          {menuOpen && <MenuSearch onNavigate={closeMenu} />}
           <nav className="site-menu-links" aria-label="Main navigation">
-            {NAV_LINKS.map(([id, label], index) => <Link key={id} to={'/#' + id}
-              aria-current={onHome && active === id ? 'location' : undefined}
+            {NAV_LINKS.map(([id, label], index) => <Link key={id} to={id.startsWith('/') ? id : '/#' + id}
+              aria-current={onHome && active === id ? 'location' : id.startsWith('/') && pathname.startsWith(id) ? 'page' : undefined}
               style={{ '--menu-index': index }} onClick={closeOnNavigate}>
               {label}<span aria-hidden="true">{onHome && active === id ? '↘' : '↗'}</span>
             </Link>)}
+            <details className="site-menu-more">
+              <summary>More from MokshaYatra</summary>
+              {MORE_LINKS.map(([id, label], index) => <Link key={id} to={'/#' + id}
+                style={{ '--menu-index': NAV_LINKS.length + index }} onClick={closeOnNavigate}>{label}</Link>)}
+            </details>
           </nav>
           <div className="site-menu-account">
             {currentUser ? <>
               <p className="site-menu-user">{currentUser.firstName} {currentUser.lastName}</p>
-              <Link to="/dashboard" aria-current={onDashboard ? 'page' : undefined} onClick={closeOnNavigate}>Dashboard<span aria-hidden="true">↗</span></Link>
+              <Link to="/dashboard" aria-current={onDashboard ? 'page' : undefined} onClick={closeOnNavigate}>My Account<span aria-hidden="true">↗</span></Link>
               <button type="button" onClick={handleLogout}>Sign out<span aria-hidden="true">↗</span></button>
-            </> : <Link to="/login" onClick={closeOnNavigate}>Sign In<span aria-hidden="true">↗</span></Link>}
+            </> : <Link to="/login" onClick={closeOnNavigate}>My Account · Sign In<span aria-hidden="true">↗</span></Link>}
           </div>
         </div>
       </dialog>

@@ -47,6 +47,7 @@ async function paymentInstructions(booking, settings) {
 function publicBooking(booking) {
   return {
     bookingId: booking.bookingId,
+    ...(booking.service === 'tourism' && { service: booking.service, tourismReference: booking.tourismReference }),
     travelDate: booking.travelDate,
     peopleCount: booking.peopleCount,
     package: booking.package,
@@ -199,6 +200,7 @@ async function getAllBookings(req, res) {
   const { search, status, paymentStatus } = req.query;
   const filter = {
     ...Booking.activeFilter(),
+    service: req.query.service === 'tourism' ? 'tourism' : { $ne: 'tourism' },
     ...dateFilter(req.query),
     ...searchFilter(search, ['bookingId', 'name', 'mobile', 'email', 'payment.transfers.reference']),
   };
@@ -256,7 +258,7 @@ async function restoreBooking(req, res) {
 }
 
 async function getBookingStats(req, res) {
-  const filter = { ...Booking.activeFilter(), ...dateFilter(req.query) };
+  const filter = { ...Booking.activeFilter(), service: { $ne: 'tourism' }, ...dateFilter(req.query) };
   if (Booking.stats) return res.json({ data: await Booking.stats(filter) });
   const [stats] = await Booking.aggregate([
     { $match: filter },
@@ -312,7 +314,7 @@ async function getCustomers(req, res) {
 }
 
 async function getMyBookings(req, res) {
-  await listBookings(req, res, { userId: req.user.id, ...Booking.activeFilter() }, publicBooking);
+  await listBookings(req, res, { userId: req.user.id, service: { $ne: 'tourism' }, ...Booking.activeFilter() }, publicBooking);
 }
 
 async function getBookingById(req, res) {

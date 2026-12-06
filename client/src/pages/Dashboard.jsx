@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext'
 import { useBooking } from '../context/BookingContext'
 import SectionReveal from '../components/common/SectionReveal'
 import MyEnquiries from '../components/booking/MyEnquiries'
+import MyTours from '../tourism/MyTours'
 import { cssImage, useSiteContent } from '../context/SiteContentContext'
 import { fetchMyBookings } from '../services/api'
 import { formatDate, formatINR, getBookingStatus, getPaymentStatus } from '../utils/adminHelpers'
@@ -45,6 +46,7 @@ export default function Dashboard() {
         <div><h1>My bookings</h1><p>Namaste, {currentUser.firstName}. Track your payments and Gaya Ji travel plans here.</p></div>
         <div className="traveller-actions">
           <Link className="traveller-button" to="#my-enquiries">My enquiries</Link>
+          <Link className="traveller-button" to="#my-tours">Tourism & quotes</Link>
           <Link className="traveller-button" to="/#packages">Browse packages</Link>
         </div>
       </div>
@@ -85,6 +87,7 @@ export default function Dashboard() {
         </nav>
       )}
       <MyEnquiries token={token} onSessionExpired={logout} />
+      <MyTours token={token} openPayment={openPayment} bookingRevision={bookingRevision} logout={logout} />
     </main>
   )
 }

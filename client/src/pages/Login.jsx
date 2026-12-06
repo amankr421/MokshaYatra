@@ -9,7 +9,7 @@ export default function Login() {
   const { showToast } = useToast()
   const navigate = useNavigate()
   const { state } = useLocation()
-  const next = typeof state?.returnTo === 'string' && (['/#testimonials', '/#contact'].includes(state.returnTo) || /^\/(?:book|dashboard|payment)(?:[/?#]|$)/.test(state.returnTo))
+  const next = typeof state?.returnTo === 'string' && (['/#testimonials', '/#contact'].includes(state.returnTo) || /^\/(?:book|dashboard|payment|travel-packages)(?:[/?#]|$)/.test(state.returnTo))
     ? state.returnTo : '/dashboard'
   const [email, setEmail] = useState(state?.email || '')
   const [password, setPassword] = useState('')

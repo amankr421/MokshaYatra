@@ -25,6 +25,8 @@ const bookingSchema = new mongoose.Schema({
   name: { type: String, required: true },
   mobile: { type: String, required: true },
   email: { type: String, required: true },
+  service: { type: String, enum: ['tourism'] },
+  tourismReference: String,
   address: String,
   travelDate: { type: Date, required: true },
   peopleCount: { type: Number, required: true },
@@ -52,7 +54,9 @@ const bookingSchema = new mongoose.Schema({
     },
   },
   package: {
-    type: { type: String, enum: Object.keys(packages), required: true },
+    type: { type: String, required: true, validate(value) {
+      return this.service === 'tourism' ? value.length <= 120 : Object.hasOwn(packages, value);
+    } },
     price: { type: Number, required: true },
   },
   payment: {

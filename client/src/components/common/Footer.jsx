@@ -27,6 +27,8 @@ export default function Footer() {
             <h4>Quick Links</h4>
             <ul>
               <li><Link to="/#packages">Packages</Link></li>
+              <li><Link to="/destinations">Explore destinations</Link></li>
+              <li><Link to="/travel-packages">Travel packages</Link></li>
               <li><Link to="/#ritual">Pind Daan</Link></li>
               <li><Link to="/dashboard">My bookings</Link></li>
               <li><Link to="/#faq">FAQs</Link></li>

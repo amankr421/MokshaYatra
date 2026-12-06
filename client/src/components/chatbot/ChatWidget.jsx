@@ -3,6 +3,8 @@ import MessageBubble from './MessageBubble'
 import { sendChatMessage } from '../../services/aiService'
 import { displayPrices } from '../../utils/packagePrices'
 import { guidePackage, PACKAGE_PREFERENCES, PACKAGE_PROMPT } from './packageGuide'
+import { useTourismCatalog } from '../../tourism/catalog'
+import { tourismAnswer } from '../../tourism/guide'
 import '../../styles/chatbot.css'
 
 const WELCOME_MESSAGE = {
@@ -29,6 +31,7 @@ function faqAnswer(question) {
 
 export default function ChatWidget({ liveEnabled = true, localPackageGuide = false, prices = displayPrices, onBookPackage }) {
   const [open, setOpen] = useState(false)
+  const tourism = useTourismCatalog(open)
   const [messages, setMessages] = useState([WELCOME_MESSAGE])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
@@ -54,6 +57,11 @@ export default function ChatWidget({ liveEnabled = true, localPackageGuide = fal
 
   async function doSend(text) {
     const userMsg = { id: nextId(), role: 'user', content: text }
+    const travel = !packageState && tourismAnswer(text, tourism)
+    if (travel) {
+      setMessages((previous) => [...previous, userMsg, { id: nextId(), role: 'assistant', ...travel }])
+      return
+    }
     const suggestion = usePackageGuide ? guidePackage(packageState, text, prices) : null
     if (!liveEnabled || suggestion) {
       setPackageState(suggestion?.state ?? null)
@@ -158,7 +166,7 @@ export default function ChatWidget({ liveEnabled = true, localPackageGuide = fal
 
           <div className="chat-panel-messages" ref={scrollRef}>
             {messages.map((m) => (
-              <MessageBubble key={m.id} message={m} onBookPackage={onBookPackage ? bookPackage : undefined} />
+              <MessageBubble key={m.id} message={m} onBookPackage={onBookPackage ? bookPackage : undefined} onTourLink={() => setOpen(false)} />
             ))}
             {loading && (
               <div className="chat-msg-row chat-msg-bot">

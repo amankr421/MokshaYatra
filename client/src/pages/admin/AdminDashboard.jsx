@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { lazy, Suspense, useEffect, useState } from 'react'
 import { useAdminAuth } from '../../context/AdminAuthContext'
 import { fetchAllBookings, fetchBookingCustomers, fetchBookingStats, fetchDeletedBookings, fetchEnquiries, replyToEnquiry, resolveEnquiry, restoreBooking, reviewTransfer, saveTripPlan, trashBooking, updateBookingStatus } from '../../services/api'
 import Sidebar from '../../components/admin/Sidebar'
@@ -14,6 +14,9 @@ import EnquiryThread from '../../components/common/EnquiryThread'
 import { downloadCSV, formatDate, generateBookingsCSV, whatsappLink } from '../../utils/adminHelpers'
 import '../../styles/admin-dashboard.css'
 import '../../styles/admin-operations.css'
+
+const TourismInbox = lazy(() => import('../../tourism/TourismAdmin').then((module) => ({ default: module.TourismInbox })))
+const TourismCatalogAdmin = lazy(() => import('../../tourism/TourismAdmin').then((module) => ({ default: module.TourismCatalogAdmin })))
 
 const OPTIONS = {
   bookings: [['pending', 'Requested'], ['contacted', 'Contacted'], ['confirmed', 'Confirmed'], ['completed', 'Completed'], ['cancelled', 'Cancelled']],
@@ -59,7 +62,7 @@ export default function AdminDashboard() {
   const [reportDates, setReportDates] = useState({ from: '', to: '' })
 
   useEffect(() => {
-    if (['settings', 'security', 'reviews', 'website'].includes(section)) return
+    if (section.startsWith('tourism') || ['settings', 'security', 'reviews', 'website'].includes(section)) return
     const abort = new AbortController()
     const timer = setTimeout(async () => {
       try {
@@ -151,6 +154,13 @@ export default function AdminDashboard() {
     }
   }
 
+  async function openTourismBooking(id) {
+    const { data } = await fetchAllBookings({ service: 'tourism', search: id })
+    const booking = data.find((item) => item.bookingId === id)
+    if (!booking) throw new Error('This tourism booking is unavailable.')
+    setSelected(booking)
+  }
+
   const pages = result ? Math.max(1, Math.ceil(result.total / result.limit)) : 1
 
   return (
@@ -176,6 +186,10 @@ export default function AdminDashboard() {
             : section === 'security' ? <AdminSecurityPanel admin={currentAdmin} sessionExpired={sessionExpired} />
             : section === 'website' ? <WebsitePanel sessionExpired={sessionExpired} />
             : section === 'reviews' ? <ReviewModeration sessionExpired={sessionExpired} />
+            : section.startsWith('tourism') ? <Suspense fallback={<p className="admin-inset" role="status">Loading…</p>}>
+              {section === 'tourismInbox' ? <TourismInbox sessionExpired={sessionExpired} onOpenBooking={openTourismBooking} bookingRevision={revision} />
+                : <TourismCatalogAdmin key={section} sessionExpired={sessionExpired} kind={section === 'tourismDestinations' ? 'destinations' : 'packages'} />}
+            </Suspense>
             : <section className="table-card">
             <div className="table-header">
               <h2 className="table-title">{section === 'enquiries' ? 'Inbox' : section === 'customers' ? 'Customer directory' : section === 'trash' ? 'Trash' : 'Bookings'}</h2>

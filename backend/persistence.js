@@ -8,4 +8,5 @@ module.exports = typeof MOKSHAYATRA_D1 !== 'undefined' && MOKSHAYATRA_D1 ? requi
   RetiredPaymentReference: require('./models/RetiredPaymentReference'),
   SiteContent: require('./models/SiteContent'),
   User: require('./models/User'),
+  ...require('./models/tourism'),
 };

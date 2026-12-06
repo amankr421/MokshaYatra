@@ -12,3 +12,5 @@
   X-Robots-Tag: noindex
 /admin/*
   X-Robots-Tag: noindex
+/assets/tourism/*
+  Cache-Control: public, max-age=86400

@@ -120,6 +120,8 @@
   flex-direction: column;
   gap: 14px;
 }
+.chat-tour-links { display: flex; flex-wrap: wrap; gap: .3rem .65rem; margin: .35rem 0; }
+.chat-tour-links a { color: #702219; font-size: .8rem; font-weight: 650; }
 
 .chat-msg-row {
   display: flex;

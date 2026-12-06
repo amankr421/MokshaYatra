@@ -56,7 +56,8 @@ export default function TravellerBooking() {
   const [downloading, setDownloading] = useState(null)
   const [retry, setRetry] = useState(0)
   const [searchParams, setSearchParams] = useSearchParams()
-  const section = TRIP_SECTIONS.find(([id]) => id === searchParams.get('section'))?.[0] ?? 'overview'
+  const tourism = booking?.service === 'tourism'
+  const section = tourism ? 'payment' : TRIP_SECTIONS.find(([id]) => id === searchParams.get('section'))?.[0] ?? 'overview'
 
   useEffect(() => {
     const controller = new AbortController()
@@ -122,17 +123,17 @@ export default function TravellerBooking() {
     <main className="traveller-dashboard">
       <div className="traveller-page-heading traveller-hero traveller-hero-trip motion-intro" style={{ '--site-cover': cssImage(imageFor('/assets/images/mahabodhi.png', 'trip-cover.jpg')) }}>
         <div>
-          <Link to="/dashboard">← My Bookings</Link>
-          <h1>Gaya Ji · {booking.package.type} package</h1>
+          <Link to={tourism ? '/dashboard#my-tours' : '/dashboard'}>← {tourism ? 'My tourism enquiries' : 'My Bookings'}</Link>
+          <h1>{tourism ? booking.package.type : `Gaya Ji · ${booking.package.type} package`}</h1>
           <p>{formatDate(booking.travelDate)} · {booking.peopleCount} traveller(s) · {travelStatus}</p>
           <p className="traveller-reference">{bookingId}</p>
         </div>
         <button className="traveller-button traveller-button-secondary" type="button" onClick={() => setRetry((value) => value + 1)}>Refresh trip details</button>
       </div>
-      <nav className="traveller-sections" aria-label="Trip categories">
+      {!tourism && <nav className="traveller-sections" aria-label="Trip categories">
         {TRIP_SECTIONS.map(([id, label, icon]) => <button key={id} type="button" aria-pressed={section === id}
           onClick={() => setSearchParams(id === 'overview' ? {} : { section: id }, { replace: true })}><i className={'fas ' + icon} aria-hidden="true" /> {label}</button>)}
-      </nav>
+      </nav>}
       <ol className="traveller-progress" aria-label="Booking progress">
         {steps.map(([label, value]) => <li key={label}><strong>{label}</strong><span>{value}</span></li>)}
       </ol>

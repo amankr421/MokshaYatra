@@ -1,4 +1,5 @@
 import React from 'react'
+import { Link } from 'react-router-dom'
 import MarkdownLite from './MarkdownLite'
 import RecommendationCard from './RecommendationCard'
 
@@ -7,7 +8,7 @@ const SOURCE_LABELS = {
   research_paper: 'Research Paper',
 }
 
-export default function MessageBubble({ message, onBookPackage }) {
+export default function MessageBubble({ message, onBookPackage, onTourLink }) {
   const isUser = message.role === 'user'
 
   return (
@@ -23,6 +24,11 @@ export default function MessageBubble({ message, onBookPackage }) {
         </div>
 
         {message.recommendation && <RecommendationCard recommendation={message.recommendation} onBookPackage={onBookPackage} />}
+        {message.links?.length > 0 && <div className="chat-tour-links">
+          {message.links.map(({ to, label }) => to.startsWith('/')
+            ? <Link key={to} to={to} onClick={onTourLink}>{label} ↗</Link>
+            : <a key={to} href={to} target="_blank" rel="noreferrer">{label} ↗</a>)}
+        </div>}
 
         {message.sources && message.sources.length > 0 && (
           <div className="chat-sources">

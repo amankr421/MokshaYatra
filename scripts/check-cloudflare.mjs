@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { createHmac, randomUUID } from 'node:crypto';
 
 const origin = 'https://localhost';
-const base = 'http://127.0.0.1:4481';
+const base = process.env.MOKSHAYATRA_FIXTURE_URL || 'http://127.0.0.1:4481';
+assert.equal(new URL(base).hostname, '127.0.0.1', 'Use this fixture only with a loopback Worker.');
 const email = `${randomUUID()}@example.test`;
 const password = 'D1-fixture-only-password';
 let token;
@@ -107,6 +108,7 @@ const ownerToken = token;
 const secondEmail = `${randomUUID()}@example.test`;
 await request('POST', '/api/auth/register', 201, { firstName: 'Other', lastName: 'Traveller', email: secondEmail, phone: '9999999999', password });
 ({ token } = await request('POST', '/api/auth/login', 200, { email: secondEmail, password }));
+const secondToken = token;
 assert.equal((await request('GET', '/api/enquiries/mine', 200, null, 'user')).total, 0);
 await request('POST', `/api/enquiries/mine/${enquiry._id}/replies`, 404, { message: 'Other customer.' }, 'user');
 const otherEnquiry = (await request('POST', '/api/enquiries', 201, { message: 'What packages are available?' }, 'user')).data;
@@ -127,6 +129,37 @@ const followUp = await request('POST', `/api/enquiries/mine/${enquiry._id}/repli
 assert.equal(followUp.data.resolvedAt, undefined);
 assert.deepEqual(followUp.data.replies.map(({ author }) => author), ['admin', 'customer']);
 assert.equal((await request('GET', '/api/enquiries?open=true&category=booked', 200, null, 'admin')).total, 1);
+
+const tourCatalog = await request('GET', '/api/tourism/catalog', 200);
+assert.equal(tourCatalog.packages.length, 5);
+assert.ok(tourCatalog.destinations.length >= 12);
+await request('GET', '/api/tourism/admin/catalog', 401);
+await request('POST', '/api/tourism/enquiries', 401, {});
+const { reference: tourRef } = await request('POST', '/api/tourism/enquiries', 201, {
+  packageId: 'gaya-ji-darshan', date: details.travelDate, adults: 2, children: 1, duration: 1,
+  pickup: 'Gaya Junction', drop: 'Hotel', transport: 'Sedan', accommodation: 'No hotel required', guide: 'Requested',
+}, 'user');
+const tour = '/api/tourism/admin/enquiries/' + tourRef;
+await request('PATCH', tour + '/stage', 204, { stage: 'under_review' }, 'admin');
+await request('PUT', tour + '/quotation', 400, {}, 'admin');
+await request('PUT', tour + '/quotation', 204, {
+  items: [{ label: 'Transport', amountPaise: 250000 }, { label: 'Guide', amountPaise: 150000 }],
+  journey: 'Gaya Junction pickup and Gaya Ji circuit.', terms: 'Fixture terms.', validUntil: details.travelDate, servicesConfirmed: true,
+}, 'admin');
+const ownTour = (await request('GET', '/api/tourism/enquiries/mine', 200, null, 'user')).data[0];
+assert.equal(ownTour.reference, tourRef);
+assert.equal(ownTour.quote.totalPaise, 400000);
+const decisionPath = `/api/tourism/enquiries/${tourRef}/decision`;
+token = secondToken;
+assert.equal((await request('GET', '/api/tourism/enquiries/mine', 200, null, 'user')).total, 0);
+await request('POST', decisionPath, 409, { decision: 'accepted', revision: ownTour.quote.revision }, 'user');
+await request('PUT', tour + '/quotation', 401, {}, 'user');
+token = ownerToken;
+await request('POST', decisionPath, 409, { decision: 'accepted', revision: 'old quote' }, 'user');
+await request('POST', decisionPath, 204, {
+  decision: 'accepted', revision: ownTour.quote.revision,
+}, 'user');
+await request('POST', tour + '/convert', 409, null, 'admin');
 
 await request('DELETE', bookingPath, 204, null, 'admin');
 await request('GET', bookingPath, 404, null, 'user');
@@ -154,6 +187,19 @@ assert.equal(mixedTotals.totalRevenue, 500);
 assert.equal(mixedTotals.demoRevenue, 100);
 assert.equal(mixedTotals.outstandingBalance, travellerBooking.package.price - 500);
 assert.equal(mixedTotals.demoOutstandingBalance, travellerBooking.payment.remainingAmount);
+const { bookingId: tourBooking } = await request('POST', tour + '/convert', 201, null, 'admin');
+assert.equal((await request('POST', tour + '/convert', 200, null, 'admin')).bookingId, tourBooking);
+const tourPayment = '/api/bookings/' + tourBooking;
+await request('POST', tourPayment + '/transfers', 201, { reference: 'TOUR' + randomUUID().replaceAll('-', '').slice(0, 12), amountPaise: 10000 }, 'user');
+const tourRow = (await request('GET', '/api/bookings/all?service=tourism', 200, null, 'admin')).data[0];
+assert.equal(tourRow.bookingId, tourBooking);
+assert.equal((await request('GET', '/api/tourism/enquiries/mine', 200, null, 'user')).data[0].status, 'payment_verification');
+const tourTransfer = tourPayment + '/transfers/' + tourRow.payment.transfers[0]._id;
+await request('PATCH', tourTransfer, 200, { decision: 'approved' }, 'admin');
+assert.equal((await request('GET', '/api/tourism/enquiries/mine', 200, null, 'user')).data[0].status, 'confirmed');
+assert.equal((await request('GET', tourTransfer + '/receipt', 200, null, 'admin')).subarray(0, 5).toString(), '%PDF-');
+assert.equal((await request('GET', '/api/bookings/stats', 200, null, 'admin')).data.totalRevenue, mixedTotals.totalRevenue);
+assert.ok(!(await request('GET', '/api/bookings/mine', 200, null, 'user')).data.some((item) => item.bookingId === tourBooking));
 await request('POST', '/api/admin/logout', 204, null, 'admin');
 await request('GET', '/api/admin/me', 401, null, 'admin');
-console.log('D1 workflows passed including signup, login, TOTP replay prevention, bookings, demo payment, concurrent UTR protection, PDF receipts, reviews, website content, enquiries and trash/restore.');
+console.log('D1 workflows passed: signup, TOTP, pilgrimage bookings, tourism enquiry and quote, customer isolation, Demo protection, UTR, receipts, reviews, site content, enquiries and trash/restore.');

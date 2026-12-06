@@ -10,11 +10,13 @@ import Testimonials from '../components/home/Testimonials'
 import Contact from '../components/home/Contact'
 import MapSection from '../components/home/MapSection'
 import FAQ from '../components/home/FAQ'
+import HomeTourism from '../tourism/HomeTourism'
 
 export default function Home() {
   return (
     <>
       <Hero />
+      <HomeTourism />
       <About />
       <Packages />
       <RitualImportance />

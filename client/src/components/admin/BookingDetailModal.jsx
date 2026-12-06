@@ -80,7 +80,7 @@ export default function BookingDetailModal({ booking, busy, error, onClose, onRe
           </section>
         )}
         {receipt && <ReceiptActions key={receipt._id} booking={booking} transfer={receipt} />}
-        <TripPlanEditor key={booking.bookingId} booking={booking} busy={busy} onSave={onTripSave} />
+        {booking.service !== 'tourism' && <TripPlanEditor key={booking.bookingId} booking={booking} busy={busy} onSave={onTripSave} />}
         <div className="admin-booking-actions">
           {(NEXT_STATUSES[booking.status] || []).map(([status, label]) => (
             <button key={status} type="button" className="modal-btn btn-secondary" disabled={busy ||
@@ -90,7 +90,7 @@ export default function BookingDetailModal({ booking, busy, error, onClose, onRe
           ))}
           {['confirmed', 'completed'].includes(booking.status) && <a className="modal-btn btn-secondary" target="_blank" rel="noopener noreferrer"
             href={whatsappLink(booking.mobile, confirmationMessage(booking))}>Open WhatsApp confirmation</a>}
-          <button type="button" className="modal-btn btn-danger" disabled={busy} onClick={() => onDelete(booking)}>Delete booking</button>
+          {booking.service !== 'tourism' && <button type="button" className="modal-btn btn-danger" disabled={busy} onClick={() => onDelete(booking)}>Delete booking</button>}
         </div>
       </div>
     </dialog>

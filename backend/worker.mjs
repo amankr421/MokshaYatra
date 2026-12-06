@@ -5,6 +5,7 @@ import storage from './d1/context.js';
 import assistant from './services/workersAi.js';
 import knowledgeCsv from '../ai-service/data/raw/MokshaYatra_Gaya_Knowledge_Cleaned.csv';
 import { renderReceipt } from './d1/receipt.mjs';
+import { isTourismPublicPath, tourismPublic } from './tourismPublic.mjs';
 
 const port = 3000;
 receipt.configureReceipt(renderReceipt);
@@ -15,6 +16,7 @@ const knowledge = assistant.indexKnowledge(knowledgeCsv);
 export default {
   fetch(request, env, context) {
     const { pathname } = new URL(request.url);
+    if (['GET', 'HEAD'].includes(request.method) && isTourismPublicPath(pathname)) return tourismPublic(request, env, context);
     if (pathname === '/ready') {
       return env.DB.prepare('SELECT id FROM payment_settings LIMIT 1').all().then(
         () => Response.json({ status: 'ready' }),

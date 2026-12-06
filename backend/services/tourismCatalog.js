@@ -1,0 +1,148 @@
+const seedDestinations = require('../../shared/tourism/destinations.json');
+const seedPackages = require('../../shared/tourism/packages.json');
+const { TourismDestination, TourismPackage } = require('../persistence');
+const httpError = require('./httpError');
+
+const areas = ['Gaya Ji', 'Bodh Gaya'];
+const categories = ['Hindu Temples', 'Buddhist Temples', 'Monasteries', 'Hills and Mountains', 'Historical Attractions', 'Museums', 'Parks and Sacred Water Bodies', 'Sacred Rivers and Ghats'];
+const slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const kinds = {
+  destinations: { model: TourismDestination, seed: seedDestinations },
+  packages: { model: TourismPackage, seed: seedPackages },
+};
+
+function text(value, max, required = false) {
+  const result = typeof value === 'string' ? value.trim() : '';
+  if (result.length > max || (!result && required)) throw httpError(400, 'Fill in the required fields and check their length.');
+  return result;
+}
+
+function choice(value, options, fallback) {
+  if ((value === undefined || value === '') && fallback !== undefined) return fallback;
+  if (!options.includes(value)) throw httpError(400, 'Choose one of the listed options.');
+  return value;
+}
+
+function array(value, max, map) {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > max) throw httpError(400, 'Check the number of items in this list.');
+  return value.map(map);
+}
+
+function url(value, { local = false, optional = false } = {}) {
+  const address = text(value, 650, !optional);
+  if (!address) return '';
+  if (local && /^\/assets\/tourism\/[a-z0-9/_-]+\.webp$/.test(address)) return address;
+  let parsed;
+  try { parsed = new URL(address); } catch { throw httpError(400, 'Enter a valid HTTPS link.'); }
+  if (parsed.protocol !== 'https:' || parsed.username || parsed.password) throw httpError(400, 'Enter a public HTTPS link.');
+  return parsed.href;
+}
+
+function catalogId(value, known) {
+  if (typeof value !== 'string' || value.length > 64 || !slug.test(value) || (known && !known.has(value))) {
+    throw httpError(400, 'Choose a valid destination or package identifier.');
+  }
+  return value;
+}
+
+function dateOnly(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) throw httpError(400, 'Enter a valid date.');
+  const date = new Date(value);
+  if (Number.isNaN(+date) || date.toISOString().slice(0, 10) !== value) throw httpError(400, 'Enter a valid date.');
+  return value;
+}
+
+function merge(seed, updates) {
+  const entries = new Map(seed.map((item) => [item.id, item]));
+  for (const item of updates) entries.set(item._id, item.content);
+  return [...entries.values()];
+}
+
+async function catalog(includeDrafts = false) {
+  const [destinationUpdates, packageUpdates] = await Promise.all([
+    TourismDestination.find().limit(200).lean(), TourismPackage.find().limit(200).lean(),
+  ]);
+  const destinations = merge(seedDestinations, destinationUpdates);
+  const packages = merge(seedPackages, packageUpdates);
+  if (includeDrafts) return { destinations, packages };
+  const published = destinations.filter((item) => item.published && item.photos.length);
+  const visible = new Set(published.map((item) => item.id));
+  return {
+    destinations: published,
+    packages: packages.filter((item) => item.enabled && visible.has(item.image)),
+  };
+}
+
+function photo(input) {
+  const dimension = (value) => Number.isInteger(value) && value > 0 && value <= 20000 ? value : undefined;
+  return {
+    src: url(input?.src, { local: true }), srcSmall: url(input?.srcSmall, { local: true, optional: true }),
+    width: dimension(input?.width), height: dimension(input?.height), smallWidth: dimension(input?.smallWidth),
+    caption: text(input?.caption, 180, true), author: text(input?.author, 180, true),
+    license: text(input?.license, 90, true), licenseUrl: url(input?.licenseUrl),
+    source: url(input?.source),
+  };
+}
+
+function destination(id, input, known) {
+  const photos = array(input.photos, 12, photo);
+  const published = input.published === true;
+  if (published && !photos.length) throw httpError(400, 'Add a credited destination photo before publishing.');
+  const coordinates = input.coordinates;
+  if (coordinates && (!Array.isArray(coordinates) || coordinates.length !== 2 ||
+    coordinates.some((value) => !Number.isFinite(value)) || coordinates[0] < 24.4 || coordinates[0] > 24.95 ||
+    coordinates[1] < 84.7 || coordinates[1] > 85.25)) throw httpError(400, 'Enter coordinates within the Gaya and Bodh Gaya area.');
+  const shortFields = ['hours', 'fee', 'accessibility', 'bestTime', 'visitDuration', 'photography'];
+  const transport = Object.fromEntries(['airport', 'rail', 'bus', 'local', 'road', 'parking'].map((key) => [key, text(input.transport?.[key], 290)]));
+  return {
+    id, title: text(input.title, 120, true), summary: text(input.summary, 240, true),
+    history: text(input.history, 4000, true), address: text(input.address, 230, true),
+    guidelines: text(input.guidelines, 1000),
+    area: choice(input.area, areas), category: choice(input.category, categories),
+    ...Object.fromEntries(shortFields.map((key) => [key, text(input[key], 250)])),
+    activities: array(input.activities, 15, (value) => text(value, 180, true)),
+    aliases: array(input.aliases, 20, (value) => text(value, 90, true)),
+    related: array(input.related, 8, (value) => catalogId(value, known)).filter((related) => related !== id),
+    hotels: array(input.hotels, 8, (hotel) => ({
+      name: text(hotel?.name, 130, true), address: text(hotel?.address, 230, true),
+      category: text(hotel?.category, 80), distance: text(hotel?.distance, 120),
+      website: url(hotel?.website, { optional: true }), photo: hotel?.photo ? photo(hotel.photo) : undefined,
+    })),
+    source: url(input.source), verifiedOn: dateOnly(input.verifiedOn), transport, coordinates,
+    featured: input.featured === true, published, photos,
+  };
+}
+
+function travelPackage(id, input, known) {
+  const days = array(input.days, 14, (day) => ({
+    title: text(day?.title, 120, true), text: text(day?.text, 1500, true),
+    stops: array(day?.stops, 12, (value) => catalogId(value, known)),
+  }));
+  if (!days.length) throw httpError(400, 'Add at least one itinerary day.');
+  const pricePaise = input.pricePaise ?? null;
+  if (pricePaise !== null && (!Number.isSafeInteger(pricePaise) || pricePaise < 100 || pricePaise > 100000000)) {
+    throw httpError(400, 'Enter a valid optional package price.');
+  }
+  return {
+    id, title: text(input.title, 120, true), duration: text(input.duration, 70, true),
+    summary: text(input.summary, 430, true), image: catalogId(input.image, known), days,
+    pricePaise, enabled: input.enabled === true,
+    ...Object.fromEntries(['transport', 'accommodation', 'pickup', 'guide', 'guidelines'].map((key) => [key, text(input[key], 1100)])),
+    ...Object.fromEntries(['inclusions', 'exclusions', 'travellers'].map((key) => [key, array(input[key], 20, (value) => text(value, 250, true))])),
+  };
+}
+
+async function saveCatalog(kind, id, body) {
+  if (!Object.hasOwn(kinds, kind)) throw httpError(404, 'Catalog section unavailable.');
+  catalogId(id);
+  const current = await catalog(true);
+  const known = new Set(current.destinations.map((item) => item.id));
+  known.add(id);
+  const content = kind === 'destinations' ? destination(id, body || {}, known) : travelPackage(id, body || {}, new Set(current.destinations.map((item) => item.id)));
+  const { model } = kinds[kind];
+  await model.findByIdAndUpdate(id, { $set: { content } }, { upsert: true, new: true, runValidators: true });
+  return content;
+}
+
+module.exports = { catalog, saveCatalog, text, dateOnly, choice, array, catalogId };

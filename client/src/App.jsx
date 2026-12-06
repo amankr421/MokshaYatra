@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react'
+import React, { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Link, Outlet, useLocation } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { AdminAuthProvider } from './context/AdminAuthContext'
@@ -23,6 +23,9 @@ import Policies from './pages/Policies'
 import PaymentPage from './pages/PaymentPage'
 import BookingEntry from './pages/BookingEntry'
 import TravellerBooking from './pages/TravellerBooking'
+
+const Destinations = lazy(() => import('./tourism/Destinations'))
+const TravelPackages = lazy(() => import('./tourism/TravelPackages'))
 
 function SiteLayout({ children, showFooter = true }) {
   const { config, startBooking } = useBooking()
@@ -54,6 +57,8 @@ function AppRoutes() {
     {pathname === '/' && <Loader />}
     <Routes>
       <Route path="/" element={<SiteLayout><Home /></SiteLayout>} />
+      <Route path="/destinations/:slug?" element={<SiteLayout><Suspense fallback={<main className="site-info-page" role="status">Loading destinations…</main>}><Destinations /></Suspense></SiteLayout>} />
+      <Route path="/travel-packages/:slug?" element={<SiteLayout><Suspense fallback={<main className="site-info-page" role="status">Loading travel packages…</main>}><TravelPackages /></Suspense></SiteLayout>} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/book" element={<ProtectedRoute><SiteLayout><BookingEntry /></SiteLayout></ProtectedRoute>} />

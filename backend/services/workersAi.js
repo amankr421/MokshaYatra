@@ -1,4 +1,6 @@
 const { AsyncLocalStorage } = require('node:async_hooks');
+const tourismDestinations = require('../../shared/tourism/destinations.json').filter((item) => item.published && item.photos.length);
+const tourismPackages = require('../../shared/tourism/packages.json');
 
 const workersAi = new AsyncLocalStorage();
 const MODEL = '@cf/google/gemma-4-26b-a4b-it';
@@ -10,6 +12,7 @@ const GUIDE = [
   'Pind Daan honours ancestors. Tarpan is an offering of water for ancestors. The exact rites, offerings and schedule vary by family tradition and should be confirmed with the officiating priest.',
   'Gaya Ji pilgrimage places include Vishnupad Temple, the Falgu River, Sita Kund, Akshay Vat, Mangla Gauri Temple and Pretshila. The Location section has a map for Sita Kund.',
   'Bodh Gaya is a separate nearby destination with Mahabodhi Temple and the Great Buddha Statue. Check the itinerary to see whether a sightseeing stop is included.',
+  'Tourism and Pind Daan packages are separate. For tourism, recommend only a documented itinerary, and direct visitors to Request a quote after signing in.',
   'Silver, Gold and Platinum packages differ in accommodation and transport. For current prices and inclusions, refer to Packages. For a recommendation, use the package suggestion button.',
   'Travellers sign in to book. If manual payment is enabled, use the instructions in the booking and submit the transfer reference there. The admin checks the transfer before approving it. The booking dashboard shows verified advances, the balance and confirmed trip details.',
   'Never ask for or repeat personal or payment details. Never provide account numbers, UPI IDs, payment links, guaranteed availability, or unverified prices, hotel stays, timings or itineraries.',
@@ -38,11 +41,22 @@ function findNotes(index, question) {
     .slice(0, 3).map(({ note }) => note).join('\n');
 }
 
+const tourismNotes = [
+  ...tourismDestinations.map((item) => ({
+    terms: keywords(`${item.title} ${item.aliases.join(' ')} ${item.area} ${item.category}`),
+    note: `${item.title} (${item.area}): ${item.summary} ${item.hours} ${item.accessibility} Page: /destinations/${item.id}`,
+  })),
+  ...tourismPackages.map((item) => ({
+    terms: keywords(`${item.title} ${item.duration} ${item.summary}`),
+    note: `${item.title}, ${item.duration}. ${item.summary} Request a quote: /travel-packages/${item.id}`,
+  })),
+];
+
 function scrub(text) {
   return text
     .replace(/[\w.+-]+@[\w.-]+/g, '[redacted]')
     .replace(/(?:\+?\d[ ()-]*){10,}/g, '[redacted]')
-    .replace(/\bMY-[A-Z0-9]+\b/gi, '[redacted]');
+    .replace(/\b(?:MY|MYT|TOUR)-[A-Z0-9]+\b/gi, '[redacted]');
 }
 
 async function answerWithWorkersAi({ binding, knowledge }, body) {
@@ -54,7 +68,8 @@ async function answerWithWorkersAi({ binding, knowledge }, body) {
     .filter((turn) => ['user', 'assistant'].includes(turn?.role) && typeof turn.content === 'string')
     .map((turn) => ({ role: turn.role, content: scrub(turn.content.slice(0, 600)) }));
 
-  const notes = findNotes(knowledge, message);
+  const isTourism = /tour|sightsee|itinerar|monaster|destination|airport|elderly|places to visit|घूम|मठ|टूर/i.test(message);
+  const notes = findNotes(isTourism ? tourismNotes : knowledge, message);
   const result = await binding.run(MODEL, {
     messages: [
       { role: 'system', content: notes ? `${GUIDE}\nReference notes:\n${notes}` : GUIDE },

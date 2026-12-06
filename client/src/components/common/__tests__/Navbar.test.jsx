@@ -36,7 +36,7 @@ describe('Navbar', () => {
     mockUseAuth.mockReturnValue({ currentUser: null, logout: mockLogout })
     renderNavbar()
     expect(screen.queryByRole('link', { name: 'Sign In' })).not.toBeInTheDocument()
-    expect(openMenu().getByRole('link', { name: 'Sign In' })).toBeInTheDocument()
+    expect(openMenu().getByRole('link', { name: 'My Account · Sign In' })).toBeInTheDocument()
   })
 
   test('shows the user\'s name and dashboard link when logged in', () => {
@@ -49,7 +49,7 @@ describe('Navbar', () => {
     const menu = openMenu()
     expect(menu.getByText('Ravi Kumar')).toBeInTheDocument()
     expect(menu.queryByRole('link', { name: 'Sign In' })).not.toBeInTheDocument()
-    expect(menu.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', '/dashboard')
+    expect(menu.getByRole('link', { name: 'My Account' })).toHaveAttribute('href', '/dashboard')
     expect(menu.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
   })
 
@@ -57,7 +57,8 @@ describe('Navbar', () => {
     mockUseAuth.mockReturnValue({ currentUser: null, logout: mockLogout })
     renderNavbar()
     const menu = openMenu()
-    ;['Home', 'About', 'Packages', 'Rituals', 'History', 'Notable visitors', 'Gallery', 'Testimonials', 'FAQs', 'Contact'].forEach((label) => {
+    fireEvent.click(menu.getByText('More from MokshaYatra'))
+    ;['Home', 'About Us', 'Pind Daan packages', 'Pind Daan & Rituals', 'Explore Destinations', 'Travel Packages', 'History', 'Notable visitors', 'Gallery', 'Testimonials', 'FAQs', 'Contact Us'].forEach((label) => {
       expect(menu.getByRole('link', { name: label })).toBeInTheDocument()
     })
   })

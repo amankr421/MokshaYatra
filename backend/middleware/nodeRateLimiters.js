@@ -40,6 +40,15 @@ const enquiryLimiter = rateLimit({
   message: { success: false, message: 'Too many submissions. Please try again shortly.' },
 });
 
+const tourismLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: 15,
+  keyGenerator: (req) => req.user.id,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: 'Too many tourism requests. Please try again shortly.' },
+});
+
 const reviewLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 10,
@@ -58,4 +67,4 @@ const adminFreshLimiter = rateLimit({
   message: { success: false, message: 'Too many verification attempts. Please try again in a few minutes.' },
 });
 
-module.exports = { authLimiter, adminFreshLimiter, aiLimiter, aiDailyLimit, enquiryLimiter, reviewLimiter };
+module.exports = { authLimiter, adminFreshLimiter, aiLimiter, aiDailyLimit, enquiryLimiter, tourismLimiter, reviewLimiter };

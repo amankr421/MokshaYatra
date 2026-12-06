@@ -201,7 +201,7 @@ function Received() {
         <button type="button" onClick={closeFlow}>Done</button>
       </> : <>
         <p>Track this booking and check your trip details from your dashboard.</p>
-        <Link className="booking-dashboard-link" to="/dashboard" onClick={closeFlow}>Go to My Bookings</Link>
+        <Link className="booking-dashboard-link" to={data.service === 'tourism' ? '/dashboard#my-tours' : '/dashboard'} onClick={closeFlow}>Go to My Bookings</Link>
       </>}
     </BookingDialog>
   )

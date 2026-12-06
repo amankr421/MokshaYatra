@@ -127,6 +127,7 @@ app.use('/api/bookings', require('./routes/booking'));
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/admin', require('./routes/admin'));
 app.use('/api/enquiries', require('./routes/enquiries'));
+app.use('/api/tourism', require('./routes/tourism'));
 app.use('/api/site-content', require('./routes/siteContent'));
 app.use('/api/reviews', require('./routes/reviews'));
 app.use('/api', require('./routes/ai'));  // POST /api/chat, POST /api/recommend (proxied to the Python AI service)

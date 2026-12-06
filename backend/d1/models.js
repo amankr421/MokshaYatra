@@ -270,6 +270,9 @@ class Enquiry extends Record {
   }
 }
 class SiteContent extends Record { static table = 'site_content'; }
+class TourismDestination extends Record { static table = 'tourism_destinations'; }
+class TourismPackage extends Record { static table = 'tourism_packages'; }
+class TourismEnquiry extends Record { static table = 'tourism_enquiries'; }
 class PaymentSettings extends Record { static table = 'payment_settings'; }
 class PilgrimReview extends Record {
   static table = 'reviews';
@@ -316,4 +319,4 @@ class Booking extends Record {
   }
 }
 
-module.exports = { Admin, Booking, Enquiry, PaymentSettings, PilgrimReview, RetiredPaymentReference, SiteContent, User };
+module.exports = { Admin, Booking, Enquiry, PaymentSettings, PilgrimReview, RetiredPaymentReference, SiteContent, TourismDestination, TourismPackage, TourismEnquiry, User };
