@@ -126,7 +126,7 @@ function Destination({ item, catalog }) {
   useTourismSeo({ title: item.title, description: item.summary, path: destinationPath(item.id), photo: item.photos[0]?.src })
   return <main className="tourism-page">
     <TourHero title={item.title} kicker={`${item.area} · ${item.category}`} description={item.summary} photo={item.photos[0]}
-      split={item.id === 'great-buddha-statue'} portrait={item.id === 'great-buddha-statue'}
+      className={item.id === 'great-buddha-statue' ? 'tourism-hero-statue' : ''}
       trail={{ to: '/destinations', label: 'Destinations' }}><ShareDestination title={item.title} /></TourHero>
     <nav className="tour-anchors" aria-label="On this page"><div className="tour-width">
       <a href="#overview">Overview</a><a href="#photos">Gallery</a><a href="#travel">How to reach</a>

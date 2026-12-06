@@ -102,8 +102,9 @@ export function PackageCard({ item, photo }) {
   </Link>
 }
 
-export function TourHero({ title, kicker, description, photo, trail, children, split = false, portrait = false }) {
-  return <header className={`tourism-hero${split ? ' tourism-hero-split' : ''}${portrait ? ' tourism-hero-portrait' : ''}`}>
+export function TourHero({ title, kicker, description, photo, trail, children, split = false, portrait = false, className = '' }) {
+  const classes = ['tourism-hero', split && 'tourism-hero-split', portrait && 'tourism-hero-portrait', className]
+  return <header className={classes.filter(Boolean).join(' ')}>
     <TourPhoto photo={photo} priority sizes={split ? '(max-width: 680px) 100vw, 56vw' : '100vw'} className="tour-hero-photo" />
     <div className="tour-hero-inner">
       <nav className="tour-trail" aria-label="Breadcrumb">
