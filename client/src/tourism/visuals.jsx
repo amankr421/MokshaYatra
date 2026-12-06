@@ -94,7 +94,7 @@ export function DestinationCard({ item }) {
 
 export function PackageCard({ item, photo }) {
   return <Link to={packagePath(item.id)} className="tour-card tour-package-card">
-    <div className={`tour-card-photo${item.image === 'great-buddha-statue' ? ' tour-photo-statue' : ''}`}><TourPhoto photo={photo} /><span className="tour-duration">{item.duration}</span></div>
+    <div className="tour-card-photo"><TourPhoto photo={photo} /><span className="tour-duration">{item.duration}</span></div>
     <div className="tour-card-content">
       <h3>{item.title}</h3><p>{item.summary}</p>
       {item.pricePaise && <p className="tour-price">From {new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2, minimumFractionDigits: 0 }).format(item.pricePaise / 100)} <small>per group of 1–4</small></p>}

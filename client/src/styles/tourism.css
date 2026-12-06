@@ -202,9 +202,7 @@ html:has(.tour-lightbox[open]) { overflow: hidden; }
 .tour-price small { font-weight: 400; }
 .tour-featured-grid { grid-template-columns: 1.25fr 1fr 1fr; align-items: stretch; }
 .tour-featured-grid .tour-card-photo { aspect-ratio: auto; height: clamp(10rem, 22vw, 21rem); }
-.tourism-page .tour-photo-statue { background: #244d7f; }
-.tourism-page .tour-photo-statue img { object-fit: contain; }
-.tourism-hero-portrait .tour-hero-photo { object-fit: contain; inset-inline-start: 55%; width: 45%; background: #234e80; }
+.tourism-hero-portrait .tour-hero-photo { inset-inline-start: 55%; width: 45%; }
 .tourism-hero-portrait::after { background: linear-gradient(90deg, #4c251d 0 46%, #4c251dac 55%, transparent 75%); }
 .tourism-page .tour-anchors { background: #f1e2cb; }
 .tourism-page .tour-facts { border-radius: 14px; padding-inline: 1.25rem; }
