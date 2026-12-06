@@ -5,6 +5,7 @@ const app = require('../server');
 const connectDB = require('../config/db');
 const Admin = require('../models/Admin');
 const Booking = require('../models/Booking');
+const Enquiry = require('../models/Enquiry');
 const RetiredPaymentReference = require('../models/RetiredPaymentReference');
 
 const port = Number(process.env.MOKSHAYATRA_TEST_MONGO_PORT);
@@ -305,13 +306,29 @@ integration('launch workflows using isolated local MongoDB', () => {
     expect((await request(app).get('/api/site-content')).body.data).toEqual([{ id: 'hero', kind: 'video', video }]);
     expect((await admin.put(videoPath).set('Origin', origin).send({ video: '' })).status).toBe(204);
     expect((await request(app).get('/api/site-content')).body.data).toEqual([]);
-    const sent = await request(app).post('/api/enquiries').send({ name: 'Test Traveller', email: 'owner@example.test', message: 'Is the date available?' });
+    expect((await request(app).post('/api/enquiries').send({ message: 'Is the date available?' })).status).toBe(401);
+    const legacy = await Enquiry.create({ name: 'Guest', email: 'owner@example.test', message: 'Older enquiry.' });
+    const sent = await request(app).post('/api/enquiries').set('Authorization', 'Bearer ' + ownerLogin.body.token)
+      .send({ message: 'Is the date available?' });
     expect(sent.status).toBe(201);
     const inbox = await admin.get('/api/enquiries').query({ open: 'true' });
-    expect(inbox.body.total).toBe(1);
-    const resolved = await admin.patch(`/api/enquiries/${inbox.body.data[0]._id}/resolve`).set('Origin', origin);
+    expect(inbox.body.total).toBe(2);
+    expect(inbox.body.data[0].category).toBe('booked');
+    expect(inbox.body.data[1]).toMatchObject({ _id: legacy.id, category: 'legacy' });
+    const enquiryPath = '/api/enquiries/' + sent.body.data._id;
+    const answered = await admin.post(enquiryPath + '/replies').set('Origin', origin).send({ message: 'Yes, the date is available.' });
+    expect(answered.status).toBe(201);
+    const resolved = await admin.patch(enquiryPath + '/resolve').set('Origin', origin).send({ replyCount: 1 });
     expect(resolved.status).toBe(204);
-    expect((await admin.get('/api/enquiries').query({ open: 'true' })).body.total).toBe(0);
+    expect((await admin.get('/api/enquiries').query({ open: 'true', category: 'booked' })).body.total).toBe(0);
+    const participant = request(app).get('/api/enquiries/mine').set('Authorization', 'Bearer ' + ownerLogin.body.token);
+    const conversations = (await participant).body.data;
+    expect(conversations).toHaveLength(1);
+    expect(conversations[0].replies).toMatchObject([{ author: 'admin', message: 'Yes, the date is available.' }]);
+    const followUp = await request(app).post(`/api/enquiries/mine/${sent.body.data._id}/replies`)
+      .set('Authorization', 'Bearer ' + ownerLogin.body.token).send({ message: 'Can we arrive early?' });
+    expect(followUp.status).toBe(201);
+    expect(followUp.body.data.resolvedAt).toBeUndefined();
     expect((await admin.post('/api/admin/logout').set('Origin', origin)).status).toBe(204);
     expect((await admin.get('/api/admin/me')).status).toBe(401);
   });

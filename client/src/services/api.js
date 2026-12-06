@@ -60,8 +60,17 @@ export function saveTripPlan(id, fields) {
   return api.put(`/api/bookings/${encodeURIComponent(id)}/trip`, fields).then((res) => res.data)
 }
 
-export function submitEnquiry(payload) {
-  return api.post('/api/enquiries', payload).then((res) => res.data)
+export function submitEnquiry(message, token) {
+  return api.post('/api/enquiries', { message }, { headers: auth(token) }).then((res) => res.data)
+}
+
+export function fetchMyEnquiries(token, page, signal) {
+  return api.get('/api/enquiries/mine', { headers: auth(token), params: { page }, signal }).then((res) => res.data)
+}
+
+export function replyToEnquiry(id, message, token) {
+  const scope = token ? '/mine' : ''
+  return api.post(`/api/enquiries${scope}/${encodeURIComponent(id)}/replies`, { message }, { headers: auth(token) }).then((res) => res.data)
 }
 
 // --- Auth (Phase 3) ---
@@ -151,8 +160,8 @@ export function fetchEnquiries(params, signal) {
   return api.get('/api/enquiries', { params, signal }).then((res) => res.data)
 }
 
-export function resolveEnquiry(id) {
-  return api.patch(`/api/enquiries/${encodeURIComponent(id)}/resolve`)
+export function resolveEnquiry(id, replyCount) {
+  return api.patch(`/api/enquiries/${encodeURIComponent(id)}/resolve`, { replyCount })
 }
 
 export function fetchSiteContent(signal, manage = false) {

@@ -1,0 +1,24 @@
+.my-enquiries { margin-top: 1.5rem; scroll-margin-top: 5.5rem; }
+.enquiries-heading, .enquiry-summary-meta, .enquiry-pagination { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+.enquiries-heading { justify-content: space-between; }
+.enquiry-thread { margin-block: .65rem; border: 1px solid #dec8a4; border-radius: 10px; background: #fffaf1; }
+.admin-dashboard-page .enquiry-thread + .enquiry-thread { margin-top: .65rem; }
+.enquiry-thread summary { cursor: pointer; padding: .85rem 1rem; color: #702219; }
+.enquiry-summary-title { display: inline-grid; max-width: 92%; vertical-align: middle; }
+.enquiry-summary-title > span { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.enquiry-summary-meta { margin-top: .35rem; color: #584334; font-size: .82rem; }
+.enquiry-category { border-radius: 1rem; padding: .12rem .55rem; background: #f3e7d3; }
+.enquiry-category-booked { color: #fff; background: #813525; }
+.enquiry-thread .enquiry-thread-body { padding: .25rem 1rem 1rem; overflow-wrap: anywhere; }
+.enquiry-thread .enquiry-messages { list-style: none; padding: 0; margin: .65rem 0; }
+.enquiry-thread .enquiry-message { padding: .65rem .8rem; margin-bottom: .5rem; border-radius: 8px; background: #f5ebdb; }
+.enquiry-thread .enquiry-message-admin { background: #e8f2e8; }
+.enquiry-message > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .35rem .7rem; }
+.enquiry-message time { color: #584334; font-size: .8rem; }
+.enquiry-thread .enquiry-message p { margin: .35rem 0 0; white-space: pre-wrap; }
+.my-enquiries .enquiry-compose, .enquiry-thread .enquiry-compose { display: grid; gap: .45rem; margin-block: .65rem; }
+.enquiry-compose label { display: grid; gap: .35rem; font-weight: 600; }
+.enquiry-compose textarea { width: 100%; padding: .6rem .7rem; border: 1px solid #a88e74; border-radius: 7px; background: #fff; color: #35251b; font: inherit; }
+.enquiry-compose button { justify-self: start; padding: .55rem .85rem; background: #78271c; color: #fff; border: 0; border-radius: 7px; font: inherit; cursor: pointer; }
+.enquiry-compose button:disabled { opacity: .55; cursor: default; }
+.enquiry-pagination { margin-top: .7rem; }

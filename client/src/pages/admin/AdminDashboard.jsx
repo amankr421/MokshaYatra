@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { useAdminAuth } from '../../context/AdminAuthContext'
-import { fetchAllBookings, fetchBookingCustomers, fetchBookingStats, fetchDeletedBookings, fetchEnquiries, resolveEnquiry, restoreBooking, reviewTransfer, saveTripPlan, trashBooking, updateBookingStatus } from '../../services/api'
+import { fetchAllBookings, fetchBookingCustomers, fetchBookingStats, fetchDeletedBookings, fetchEnquiries, replyToEnquiry, resolveEnquiry, restoreBooking, reviewTransfer, saveTripPlan, trashBooking, updateBookingStatus } from '../../services/api'
 import Sidebar from '../../components/admin/Sidebar'
 import TopBar from '../../components/admin/TopBar'
 import StatsGrid from '../../components/admin/StatsGrid'
@@ -10,6 +10,7 @@ import PaymentSettingsPanel from '../../components/admin/PaymentSettingsPanel'
 import AdminSecurityPanel from '../../components/admin/AdminSecurityPanel'
 import WebsitePanel from '../../components/admin/WebsitePanel'
 import ReviewModeration from '../../components/admin/ReviewModeration'
+import EnquiryThread from '../../components/common/EnquiryThread'
 import { downloadCSV, formatDate, generateBookingsCSV, whatsappLink } from '../../utils/adminHelpers'
 import '../../styles/admin-dashboard.css'
 import '../../styles/admin-operations.css'
@@ -18,23 +19,6 @@ const OPTIONS = {
   bookings: [['pending', 'Requested'], ['contacted', 'Contacted'], ['confirmed', 'Confirmed'], ['completed', 'Completed'], ['cancelled', 'Cancelled']],
   payments: [['pending', 'Verification pending'], ['balance_due', 'Balance due'], ['partial', 'Advance verified'], ['approved', 'Paid in full'], ['rejected', 'Rejected'], ['not_submitted', 'Awaiting payment']],
   enquiries: [['open', 'Open']],
-}
-
-function Enquiries({ items, onResolve, busy }) {
-  if (!items.length) return <p className="admin-inset">No enquiries match these filters.</p>
-  return (
-    <ul className="admin-enquiries">
-      {items.map((item) => (
-        <li key={item._id}>
-          <div><strong>{item.name}</strong> · <a href={`mailto:${encodeURIComponent(item.email)}`}>{item.email}</a> · {formatDate(item.createdAt)}</div>
-          <p>{item.message}</p>
-          {item.resolvedAt ? <span>Resolved</span> : (
-            <button type="button" className="modal-btn btn-secondary" disabled={busy} onClick={() => onResolve(item._id)}>Mark resolved</button>
-          )}
-        </li>
-      ))}
-    </ul>
-  )
 }
 
 function Customers({ items }) {
@@ -62,6 +46,7 @@ export default function AdminDashboard() {
   const [section, setSection] = useState('dashboard')
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('')
+  const [enquiryCategory, setEnquiryCategory] = useState('')
   const [page, setPage] = useState(1)
   const [result, setResult] = useState(null)
   const [stats, setStats] = useState(null)
@@ -82,7 +67,7 @@ export default function AdminDashboard() {
         if (section === 'bookings') params.status = filter
         if (section === 'payments') params.paymentStatus = filter
         let response
-        if (section === 'enquiries') response = await fetchEnquiries({ page, open: filter === 'open' }, abort.signal)
+        if (section === 'enquiries') response = await fetchEnquiries({ page, open: filter === 'open', category: enquiryCategory }, abort.signal)
         else if (section === 'customers') response = await fetchBookingCustomers(params, abort.signal)
         else if (section === 'trash') response = await fetchDeletedBookings(params, abort.signal)
         else response = await fetchAllBookings(params, abort.signal)
@@ -105,7 +90,7 @@ export default function AdminDashboard() {
     return () => { clearTimeout(timer); abort.abort() }
     // Session expiry is used only as an error callback.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [section, search, filter, page, revision, reportDates])
+  }, [section, search, filter, page, revision, reportDates, enquiryCategory])
 
   function resetList() {
     setResult(null)
@@ -121,6 +106,7 @@ export default function AdminDashboard() {
     setSection(value)
     setSearch('')
     setFilter(initialFilter)
+    setEnquiryCategory('')
     setPage(1)
   }
 
@@ -202,6 +188,15 @@ export default function AdminDashboard() {
                   <option value="">All</option>
                   {OPTIONS[section].map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                 </select></label>}
+                {section === 'enquiries' && <label>Customer type <select value={enquiryCategory} onChange={(event) => {
+                  resetList()
+                  setEnquiryCategory(event.target.value)
+                  setPage(1)
+                }}>
+                  <option value="">All customers</option>
+                  <option value="booked">Booking customers</option>
+                  <option value="account">Signed-in customers without a booking</option>
+                </select></label>}
                 {section === 'reports' && <div className="admin-report-dates">
                   <label>From <input type="date" value={reportDates.from} max={reportDates.to || undefined}
                     onChange={(event) => { resetList(); setPage(1); setReportDates({ ...reportDates, from: event.target.value }) }} /></label>
@@ -219,7 +214,12 @@ export default function AdminDashboard() {
               setRevision((value) => value + 1)
             }}>Retry</button></p>}
             {!result && !error && <p className="admin-inset" role="status">Loading…</p>}
-            {result && section === 'enquiries' && <Enquiries items={result.data} busy={busy} onResolve={(id) => mutate(() => resolveEnquiry(id))} />}
+            {result && section === 'enquiries' && <div className="admin-inset">
+              {result.data.length === 0 && <p>No enquiries match these filters.</p>}
+              {result.data.map((item) => <EnquiryThread key={item._id} item={item} admin busy={busy}
+                onReply={(id, message) => mutate(() => replyToEnquiry(id, message))}
+                onResolve={(id, count) => mutate(() => resolveEnquiry(id, count))} />)}
+            </div>}
             {result && section === 'customers' && <Customers items={result.data} />}
             {result && !['enquiries', 'customers'].includes(section) &&
               <BookingsTable bookings={result.data} busy={busy} onView={(booking) => { setActionError(''); setSelected(booking) }}

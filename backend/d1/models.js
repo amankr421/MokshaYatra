@@ -237,7 +237,38 @@ class Admin extends Account {
   static table = 'admins';
   static hashPassword(password) { return hashPassword(password); }
 }
-class Enquiry extends Record { static table = 'enquiries'; }
+class Enquiry extends Record {
+  static table = 'enquiries';
+  static async inbox({ open, category, page, limit }) {
+    const entries = `WITH inbox AS (
+      SELECT e.id, e.payload,
+        coalesce(json_extract(e.payload, '$.lastActivityAt'), json_extract(e.payload, '$.createdAt')) AS activity,
+        CASE WHEN json_extract(e.payload, '$.resolvedAt') IS NULL
+          AND json_extract(e.payload, '$.replies[#-1].author') IS NOT 'admin' THEN 0 ELSE 1 END AS replyPriority,
+        CASE WHEN json_extract(e.payload, '$.userId') IS NULL THEN 'legacy'
+          WHEN EXISTS (
+            SELECT 1 FROM bookings AS b
+            WHERE json_extract(b.payload, '$.userId') = json_extract(e.payload, '$.userId')
+            AND json_extract(b.payload, '$.deletedAt') IS NULL
+            AND json_extract(b.payload, '$.status') IN ('pending', 'contacted', 'confirmed', 'completed')
+          ) THEN 'booked' ELSE 'account' END AS category
+      FROM enquiries AS e
+      WHERE (? = 0 OR json_extract(e.payload, '$.resolvedAt') IS NULL)
+    )`;
+    const condition = "WHERE (? = '' OR category = ?)";
+    const args = [Number(open), category, category];
+    const [rows, count] = await database().batch([
+      statement(`${entries} SELECT id, payload, category FROM inbox ${condition}
+        ORDER BY CASE category WHEN 'booked' THEN 0 WHEN 'account' THEN 1 ELSE 2 END, replyPriority, activity DESC, id DESC LIMIT ? OFFSET ?`,
+      [...args, limit, (page - 1) * limit]),
+      statement(`${entries} SELECT count(*) AS total FROM inbox ${condition}`, args),
+    ]);
+    return {
+      data: rows.results.map(({ id, payload, category }) => ({ ...JSON.parse(payload), _id: id, category })),
+      total: count.results[0].total,
+    };
+  }
+}
 class SiteContent extends Record { static table = 'site_content'; }
 class PaymentSettings extends Record { static table = 'payment_settings'; }
 class PilgrimReview extends Record {

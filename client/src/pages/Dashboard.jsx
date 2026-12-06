@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useBooking } from '../context/BookingContext'
 import SectionReveal from '../components/common/SectionReveal'
+import MyEnquiries from '../components/booking/MyEnquiries'
 import { cssImage, useSiteContent } from '../context/SiteContentContext'
 import { fetchMyBookings } from '../services/api'
 import { formatDate, formatINR, getBookingStatus, getPaymentStatus } from '../utils/adminHelpers'
@@ -42,7 +43,10 @@ export default function Dashboard() {
     <main className="traveller-dashboard">
       <div className="traveller-page-heading traveller-hero motion-intro" style={{ '--site-cover': cssImage(imageFor('/assets/images/temple.jpeg', 'dashboard-cover.jpg')) }}>
         <div><h1>My bookings</h1><p>Namaste, {currentUser.firstName}. Track your payments and Gaya Ji travel plans here.</p></div>
-        <Link className="traveller-button" to="/#packages">Browse packages</Link>
+        <div className="traveller-actions">
+          <Link className="traveller-button" to="#my-enquiries">My enquiries</Link>
+          <Link className="traveller-button" to="/#packages">Browse packages</Link>
+        </div>
       </div>
       {error && <p role="alert">{error} <button type="button" onClick={() => { setError(''); setRetry(retry + 1) }}>Retry</button></p>}
       {!result && !error && <p role="status">Loading your bookings…</p>}
@@ -80,6 +84,7 @@ export default function Dashboard() {
           <button type="button" disabled={page * result.limit >= result.total} onClick={() => changePage(page + 1)}>Next</button>
         </nav>
       )}
+      <MyEnquiries token={token} onSessionExpired={logout} />
     </main>
   )
 }

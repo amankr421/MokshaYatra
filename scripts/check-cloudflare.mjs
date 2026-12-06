@@ -99,9 +99,34 @@ assert.equal((await request('GET', '/api/reviews', 200)).data[0].message, 'Fixtu
 await request('PUT', '/api/site-content/hero-video', 204, { video: 'https://example.test/gaya.mp4' }, 'admin');
 assert.equal((await request('GET', '/api/site-content', 200)).data[0].video, 'https://example.test/gaya.mp4');
 await request('PUT', '/api/site-content/hero-video', 204, { video: '' }, 'admin');
-await request('POST', '/api/enquiries', 201, { name: 'Fixture Traveller', email, message: 'Test enquiry.' });
-const enquiries = await request('GET', '/api/enquiries?open=true', 200, null, 'admin');
-await request('PATCH', `/api/enquiries/${enquiries.data[0]._id}/resolve`, 204, null, 'admin');
+await request('POST', '/api/enquiries', 401, { message: 'Guest enquiry.' });
+const enquiry = (await request('POST', '/api/enquiries', 201, {
+  message: 'When is my pickup?', email: 'spoofed@example.test',
+}, 'user')).data;
+const ownerToken = token;
+const secondEmail = `${randomUUID()}@example.test`;
+await request('POST', '/api/auth/register', 201, { firstName: 'Other', lastName: 'Traveller', email: secondEmail, phone: '9999999999', password });
+({ token } = await request('POST', '/api/auth/login', 200, { email: secondEmail, password }));
+assert.equal((await request('GET', '/api/enquiries/mine', 200, null, 'user')).total, 0);
+await request('POST', `/api/enquiries/mine/${enquiry._id}/replies`, 404, { message: 'Other customer.' }, 'user');
+const otherEnquiry = (await request('POST', '/api/enquiries', 201, { message: 'What packages are available?' }, 'user')).data;
+token = ownerToken;
+const enquiries = (await request('GET', '/api/enquiries?open=true', 200, null, 'admin')).data;
+assert.deepEqual(enquiries.map(({ category }) => category), ['booked', 'account']);
+assert.equal(enquiries[0].email, email);
+assert.equal((await request('GET', '/api/enquiries?category=account', 200, null, 'admin')).data[0]._id, otherEnquiry._id);
+await request('POST', `/api/enquiries/${enquiry._id}/replies`, 401, { message: 'Fake admin.' }, 'user');
+await request('POST', `/api/enquiries/${enquiry._id}/replies`, 201, { message: 'Your coordinator will confirm pickup.' }, 'admin');
+await request('PATCH', `/api/enquiries/${enquiry._id}/resolve`, 409, { replyCount: 0 }, 'admin');
+await request('PATCH', `/api/enquiries/${enquiry._id}/resolve`, 204, { replyCount: 1 }, 'admin');
+const own = (await request('GET', '/api/enquiries/mine', 200, null, 'user')).data;
+assert.equal(own.length, 1);
+assert.equal(own[0].replies[0].message, 'Your coordinator will confirm pickup.');
+assert.ok(own[0].resolvedAt);
+const followUp = await request('POST', `/api/enquiries/mine/${enquiry._id}/replies`, 201, { message: 'Will they meet us at Gaya Junction?' }, 'user');
+assert.equal(followUp.data.resolvedAt, undefined);
+assert.deepEqual(followUp.data.replies.map(({ author }) => author), ['admin', 'customer']);
+assert.equal((await request('GET', '/api/enquiries?open=true&category=booked', 200, null, 'admin')).total, 1);
 
 await request('DELETE', bookingPath, 204, null, 'admin');
 await request('GET', bookingPath, 404, null, 'user');
