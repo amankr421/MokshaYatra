@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useBooking } from '../../context/BookingContext'
 import { useSiteContent } from '../../context/SiteContentContext'
 import { DEFAULT_HERO_VIDEO } from '../../utils/siteContentDefaults'
@@ -48,13 +49,13 @@ export default function Hero() {
       <div className="glass-overlay" aria-hidden="true" />
       <div className="hero-content">
         <div className="hero-om" aria-hidden="true">ॐ</div>
-        <h1 className="hero-title" id="hero-title">Gaya Ji, the Land of Moksha</h1>
+        <h1 className="hero-title" id="hero-title">Gaya Ji, the Land of Gyan and Moksha</h1>
         <p className="hero-subtitle">Honour your ancestors with Pind Daan in Gaya Ji. We help your family plan the rituals, stay and local travel.</p>
         <div className="hero-actions">
           <button type="button" className="cta-button" id="book-journey" onClick={openPlanSelection}>
             Book Your Journey <span aria-hidden="true">→</span>
           </button>
-          <a className="hero-secondary" href="#about">Explore Gaya Ji <span aria-hidden="true">↓</span></a>
+          <Link className="hero-secondary" to="/travel-packages">Explore Travel Packages <span aria-hidden="true">→</span></Link>
         </div>
       </div>
       {!unavailable && <button type="button" className="hero-video-toggle" onClick={toggleVideo} disabled={!source}

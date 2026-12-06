@@ -27,6 +27,7 @@ test('keeps public homepage features visible and redirects a guest to sign in be
   expect(menu.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'location')
   await user.click(menu.getByRole('button', { name: 'Close navigation' }))
   expect(screen.getByRole('link', { name: 'Admin Login' })).toHaveAttribute('href', '/admin/login')
+  expect(screen.getByRole('link', { name: 'Explore Travel Packages' })).toHaveAttribute('href', '/travel-packages')
   expect(screen.getByRole('heading', { name: 'Notable Devotees & Visitors' })).toBeInTheDocument()
   expect(screen.getByRole('heading', { name: 'Pilgrims Speak' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'MokshaYatra AI chat' })).toBeInTheDocument()
@@ -51,7 +52,7 @@ test('keeps the homepage mounted when the host serves the app shell at API URLs'
     window.history.replaceState(null, '', '/')
     render(<App />)
     expect(await screen.findByText('Could not load reviews.')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Gaya Ji, the Land of Moksha' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Gaya Ji, the Land of Gyan and Moksha' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Pilgrims Speak' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'MokshaYatra AI chat' })).toBeInTheDocument()
   } finally {
