@@ -1,6 +1,6 @@
 import { destinationPath, packagePath, mapsDirections, mapLabel } from './catalog'
 
-export function tourismAnswer(query, { destinations, packages }) {
+export function tourismAnswer(query, { destinations, packages, customTour }) {
   const q = query.toLowerCase()
   const hasTourIntent = /touris|sightsee|itinerar|monaster|best places|places to visit|visit in|private tour|airport|tour package|travel package|elderly|destinations|घूम|मठ|पर्यटन|टूर|ghum|ghoom/.test(q)
   if (!hasTourIntent && /pind\s*daan|shraddh|silver|gold|platinum|पिंड\s*दान/.test(q)) return null
@@ -26,11 +26,10 @@ export function tourismAnswer(query, { destinations, packages }) {
       links: [{ to: '/destinations?location=Bodh%20Gaya', label: 'Check visitor information' }],
     }
   }
-  const packageId = /custom|private/.test(q) ? 'customized-private-tour'
+  const packageId = /custom|private|three\s*days?|3[ -]*day/.test(q) ? 'customized-private-tour'
     : /two\s*days?|2[ -]*day|both|दो दिन/.test(q) ? 'gaya-bodh-gaya-complete-tour'
-      : /three\s*days?|3[ -]*day|meditat/.test(q) ? 'buddhist-spiritual-journey'
-        : /bodh|buddhist|monaster/.test(q) ? 'bodh-gaya-explorer' : 'gaya-ji-darshan'
-  const tour = packages.find((item) => item.id === packageId)
+      : /bodh|buddhist|monaster|meditat/.test(q) ? 'bodh-gaya-explorer' : 'gaya-ji-darshan'
+  const tour = packageId === 'customized-private-tour' ? customTour : packages.find((item) => item.id === packageId)
   const places = destinations.filter((item) => /bodh|buddhist|monaster/.test(q) ? item.area === 'Bodh Gaya' : item.area === 'Gaya Ji')
     .filter((item) => /monaster/.test(q) ? item.category === 'Monasteries' : item.featured)
   if (tour && /package|tour|itinerar|days?|custom|घूम|टूर/.test(q)) {

@@ -1,5 +1,6 @@
 const origin = 'https://mokshayatra.pages.dev';
-const basePages = ['/', '/privacy', '/terms', '/booking-policy', '/destinations', '/travel-packages'];
+const creditsPath = '/destinations/photo-credits';
+const basePages = ['/', '/privacy', '/terms', '/booking-policy', '/destinations', '/travel-packages', creditsPath];
 const escape = (value = '') => String(value).replace(/[&<>"']/g, (char) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 }[char]));
@@ -15,22 +16,32 @@ function absolute(value) {
 function seedCatalog(destinations, packages) {
   const published = destinations.filter((item) => item.published && item.photos.length);
   const ids = new Set(published.map((item) => item.id));
-  return { destinations: published, packages: packages.filter((item) => item.enabled && ids.has(item.image)) };
+  return { destinations: published, packages: packages.filter((item) => item.enabled && ids.has(item.image))
+    .map((item) => ({ ...item, pricePaise: item.priceApproved ? item.pricePaise : null })), customTour: packages.find((item) => item.quoteOnly) };
 }
 
 function sitemap(catalog) {
   const paths = [...basePages, ...catalog.destinations.map(({ id }) => '/destinations/' + id),
-    ...catalog.packages.map(({ id }) => '/travel-packages/' + id)];
+    ...catalog.packages.map(({ id }) => '/travel-packages/' + id),
+    ...(catalog.customTour ? ['/travel-packages/' + catalog.customTour.id] : [])];
   return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
     paths.map((path) => `  <url><loc>${escape(origin + path)}</loc></url>`).join('\n') + '\n</urlset>\n';
 }
 
 function imageCredit(photo) {
   if (!photo) return '';
-  return `<figure><img src="${escape(absolute(photo.src))}" alt="${escape(photo.caption)}"><figcaption>${escape(photo.caption)} · <a href="${escape(absolute(photo.source))}">${escape(photo.author)}</a> · <a href="${escape(absolute(photo.licenseUrl))}">${escape(photo.license)}</a></figcaption></figure>`;
+  const credit = /^(CC BY(?:-SA)?\s|CC0|Public domain)/i.test(photo.license)
+    ? `<a href="${creditsPath}">Photo credits</a>`
+    : `<a href="${escape(absolute(photo.source))}">${escape(photo.author)}</a> · <a href="${escape(absolute(photo.licenseUrl))}">${escape(photo.license)}</a>`;
+  return `<figure><img src="${escape(absolute(photo.src))}" alt="${escape(photo.caption)}"><figcaption>${escape(photo.caption)} · ${credit}</figcaption></figure>`;
 }
 
 function tourPage(catalog, pathname) {
+  if (pathname === creditsPath) return {
+    path: creditsPath, title: 'Photo credits', summary: 'Photography and licenses for the MokshaYatra tourism galleries.',
+    content: catalog.destinations.map((item) => `<section id="${escape(item.id)}"><h2>${escape(item.title)}</h2><ul>${[...item.photos, ...(item.hotels || []).flatMap((stay) => stay.photo ? [stay.photo] : [])].map((photo) =>
+      `<li>${escape(photo.caption)} · ${escape(photo.author)} · <a href="${escape(absolute(photo.licenseUrl))}">${escape(photo.license)}</a> · <a href="${escape(absolute(photo.source))}">Original photograph</a>${photo.src.startsWith('/assets/tourism/') ? ' · Display copies may be resized and cropped to fit.' : ''}</li>`).join('')}</ul></section>`).join(''),
+  };
   const [, group, slug] = pathname.replace(/\/$/, '').split('/');
   const isPlace = group === 'destinations';
   const listPath = isPlace ? '/destinations' : '/travel-packages';
@@ -39,7 +50,7 @@ function tourPage(catalog, pathname) {
     ? 'Find Gaya Ji’s temples, sacred riverbanks and the monasteries and heritage sites of Bodh Gaya.'
     : 'Choose a sightseeing itinerary and request an itemized quote for a private tour in Gaya Ji or Bodh Gaya.';
   const entries = isPlace ? catalog.destinations : catalog.packages;
-  const item = slug && entries.find((entry) => entry.id === slug);
+  const item = slug && (!isPlace && catalog.customTour?.id === slug ? catalog.customTour : entries.find((entry) => entry.id === slug));
   const path = slug ? `${listPath}/${slug}` : listPath;
   if (slug && !item) return {
     path, title: 'This page is unavailable', summary: listSummary, missing: true,
@@ -77,11 +88,10 @@ function tourPage(catalog, pathname) {
     content = `${imageCredit(photo)}<h2>History and significance</h2><p>${escape(item.history)}</p>
       <h2>Visitor information</h2><p>${escape(item.address)}</p><p>${escape(item.hours || 'Check opening hours with the site.')}</p><p>${escape(item.guidelines)}</p>
       <ul>${item.activities.map((value) => `<li>${escape(value)}</li>`).join('')}</ul>
-      <p><a href="${escape(absolute(item.source))}">Official visitor information</a></p>
       <p><a href="/destinations">Explore destinations</a> · <a href="/travel-packages">Browse travel packages</a></p>`;
   } else {
     const byId = new Map(catalog.destinations.map((entry) => [entry.id, entry]));
-    content = `${imageCredit(photo)}<h2>Itinerary · ${escape(item.duration)}</h2><ol>${item.days.map((day) => `<li>
+    content = `${imageCredit(photo)}${item.pricePaise ? `<p>Starting price ₹${escape((item.pricePaise / 100).toLocaleString('en-IN'))} per group of 1–4. Final price in your quote.</p>` : ''}<h2>Itinerary · ${escape(item.duration)}</h2><ol>${item.days.map((day) => `<li>
       <h3>${escape(day.title)}</h3><p>${escape(day.text)}</p>
       ${day.stops.filter((id) => byId.has(id)).map((id) => `<a href="/destinations/${escape(id)}">${escape(byId.get(id).title)}</a> `).join('')}
     </li>`).join('')}</ol><p><a href="${escape(path)}#request-quote">Request a quote</a></p>`;

@@ -86,7 +86,7 @@ router.post('/enquiries', requireAuth, tourismLimiter, asyncHandler(async (req, 
     User.findById(req.user.id).select('firstName lastName email phone').lean(), catalog(),
   ]);
   if (!user) throw httpError(401, 'Sign in with an active account.');
-  const selected = available.packages.find((item) => item.id === body.packageId);
+  const selected = available.customTour?.id === body.packageId ? available.customTour : available.packages.find((item) => item.id === body.packageId);
   if (!selected) throw httpError(400, 'Choose an available tourism package.');
   const phone = text(body.phone ?? user.phone, 28, true).replace(/[\s()-]/g, '');
   if (!/^\+?[0-9]{7,15}$/.test(phone)) throw httpError(400, 'Enter a valid mobile number with country code if applicable.');
@@ -98,6 +98,7 @@ router.post('/enquiries', requireAuth, tourismLimiter, asyncHandler(async (req, 
     transport: choice(body.transport, ['Sedan', 'SUV', 'Larger group vehicle', 'No transport required']),
     accommodation: choice(body.accommodation, ['No hotel required', 'Budget', 'Standard', 'Premium']),
     guide: choice(body.guide, ['Requested', 'Not required']),
+    meals: body.meals === true,
     language: text(body.language, 100), budget: text(body.budget, 150),
     special: text(body.special, 1800),
     destinations: [...new Set(array(body.destinations, 23, (id) => catalogId(id, ids)))],

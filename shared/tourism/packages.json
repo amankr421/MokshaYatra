@@ -3,7 +3,7 @@
     "id": "gaya-ji-darshan",
     "title": "Gaya Ji Darshan",
     "duration": "1 day",
-    "summary": "A well-paced circuit around the Falgu and Gaya’s principal Hindu shrines.",
+    "summary": "A private AC cab for Gaya Ji’s shrines, sacred riverbank and hill temples.",
     "image": "vishnupad-temple",
     "travellers": [
       "Families",
@@ -13,36 +13,47 @@
     "days": [
       {
         "title": "Gaya Ji’s riverfront and shrines",
-        "text": "Start at Vishnupad with time for the entry queue. Follow the riverfront when conditions permit. Plan the afternoon around Mangala Gauri, with Sita Kund or Akshayavat as optional stops if time and access allow.",
+        "text": "Begin at Vishnupad and the Falgu riverfront. Plan time for Mangala Gauri, Sita Kund and Akshayavat. Choose a sacred hill such as Brahmayoni only if access and the group’s pace allow.",
         "stops": [
           "vishnupad-temple",
           "falgu-river-dev-ghat",
           "mangala-gauri-temple",
           "sita-kund",
-          "akshayavat"
+          "akshayavat",
+          "brahmayoni-hill"
         ]
       }
     ],
     "inclusions": [
-      "An itemized quote and a proposed itinerary paced to your group.",
-      "Pickup, transport, guide or accommodation only when explicitly confirmed in the accepted quote."
+      "Private AC cab with driver and local sightseeing.",
+      "Hotel or Gaya Junction pickup and drop-off.",
+      "Travel assistance for your sightseeing day."
     ],
     "exclusions": [
-      "Personal expenses and independent onward travel.",
-      "Meals, entry fees, offerings or ritual services unless the quote explicitly includes them."
+      "Religious rituals, offerings, entry fees and personal expenses unless explicitly included in your quote."
     ],
-    "transport": "Request a sedan, SUV, larger vehicle or a self-arranged route. The quote confirms the vehicle and luggage capacity.",
-    "accommodation": "Choose no hotel, budget, standard or premium. The operator confirms the property and availability before quotation.",
-    "pickup": "Airport, Gaya Junction, hotel or a custom pickup and drop point can be requested.",
-    "guide": "A local guide and preferred language can be requested. Availability depends on the travel date.",
-    "guidelines": "Treat the itinerary as a suggested route. Religious closures, security lines and hill access can change the final sequence.",
-    "enabled": true
+    "transport": "Private AC cab for groups of 1–4. Ask for an upgrade if you need a larger vehicle or more luggage space.",
+    "accommodation": "Hotel accommodation is available on request as a paid add-on.",
+    "pickup": "Hotel or Gaya Junction pickup and drop-off are included. Airport transfers are available for an additional charge.",
+    "guide": "A local guide can be added to your quote on request.",
+    "guidelines": "The itinerary depends on access, opening hours and your group’s pace. The final route, availability and price are confirmed in your quotation.",
+    "enabled": true,
+    "pricePaise": 249900,
+    "priceApproved": false,
+    "catalogRevision": 2,
+    "extras": [
+      "Hotel accommodation",
+      "Meals",
+      "Local guide",
+      "Airport transfers",
+      "Vehicle upgrades"
+    ]
   },
   {
     "id": "bodh-gaya-explorer",
     "title": "Bodh Gaya Explorer",
     "duration": "1 day",
-    "summary": "The Mahabodhi complex and a considered selection of Bodh Gaya’s international monasteries.",
+    "summary": "Visit the Mahabodhi Temple, Great Buddha and international monasteries in a private AC cab.",
     "image": "great-buddha-statue",
     "travellers": [
       "First-time visitors",
@@ -52,7 +63,7 @@
     "days": [
       {
         "title": "Mahabodhi and the monasteries",
-        "text": "Start at Mahabodhi and allow time for security and the grounds. Visit the Great Buddha and choose one or two nearby monasteries around their opening intervals. The remaining monasteries are alternatives.",
+        "text": "Allow time for security and the grounds at Mahabodhi. Continue to the Great Buddha, Wat Thai and the Royal Bhutan Monastery. Add other monasteries around their opening intervals if time allows.",
         "stops": [
           "mahabodhi-temple",
           "great-buddha-statue",
@@ -65,25 +76,35 @@
       }
     ],
     "inclusions": [
-      "An itemized quote and a proposed itinerary paced to your group.",
-      "Pickup, transport, guide or accommodation only when explicitly confirmed in the accepted quote."
+      "Private AC cab with driver and local sightseeing.",
+      "Hotel or Gaya Junction pickup and drop-off.",
+      "Travel assistance for your sightseeing day."
     ],
     "exclusions": [
-      "Personal expenses and independent onward travel.",
-      "Meals, entry fees, offerings or ritual services unless the quote explicitly includes them."
+      "Religious rituals, offerings, entry fees and personal expenses unless explicitly included in your quote."
     ],
-    "transport": "Request a sedan, SUV, larger vehicle or a self-arranged route. The quote confirms the vehicle and luggage capacity.",
-    "accommodation": "Choose no hotel, budget, standard or premium. The operator confirms the property and availability before quotation.",
-    "pickup": "Airport, Gaya Junction, hotel or a custom pickup and drop point can be requested.",
-    "guide": "A local guide and preferred language can be requested. Availability depends on the travel date.",
-    "guidelines": "Treat the itinerary as a suggested route. Religious closures, security lines and hill access can change the final sequence.",
-    "enabled": true
+    "transport": "Private AC cab for groups of 1–4. Ask for an upgrade if you need a larger vehicle or more luggage space.",
+    "accommodation": "Hotel accommodation is available on request as a paid add-on.",
+    "pickup": "Hotel or Gaya Junction pickup and drop-off are included. Airport transfers are available for an additional charge.",
+    "guide": "A local guide can be added to your quote on request.",
+    "guidelines": "The itinerary depends on access, opening hours and your group’s pace. The final route, availability and price are confirmed in your quotation.",
+    "enabled": true,
+    "pricePaise": 299900,
+    "priceApproved": false,
+    "catalogRevision": 2,
+    "extras": [
+      "Hotel accommodation",
+      "Meals",
+      "Local guide",
+      "Airport transfers",
+      "Vehicle upgrades"
+    ]
   },
   {
     "id": "gaya-bodh-gaya-complete-tour",
-    "title": "Gaya and Bodh Gaya Complete Tour",
+    "title": "Complete Gaya Experience",
     "duration": "2 days",
-    "summary": "Two unrushed days of Hindu pilgrimage heritage and Buddhist sacred architecture.",
+    "summary": "Two days of private sightseeing across Gaya Ji and Bodh Gaya, with time to tailor the route.",
     "image": "royal-bhutan-monastery",
     "travellers": [
       "Families",
@@ -92,39 +113,54 @@
     ],
     "days": [
       {
-        "title": "Sacred Gaya Ji",
-        "text": "Begin at Vishnupad and explore the Falgu approach. Visit Mangala Gauri if access suits the group and leave time for breaks.",
+        "title": "Gaya Ji’s riverfront and shrines",
+        "text": "Begin at Vishnupad and the Falgu riverfront. Plan time for Mangala Gauri, Sita Kund and Akshayavat. Choose a sacred hill such as Brahmayoni only if access and the group’s pace allow.",
         "stops": [
           "vishnupad-temple",
           "falgu-river-dev-ghat",
-          "mangala-gauri-temple"
+          "mangala-gauri-temple",
+          "sita-kund",
+          "akshayavat",
+          "brahmayoni-hill"
         ]
       },
       {
         "title": "Bodh Gaya’s Buddhist landmarks",
-        "text": "Reserve the morning for Mahabodhi. Plan the Great Buddha and one monastery for the afternoon, with a second monastery only if hours and pace allow.",
+        "text": "Visit Mahabodhi, the Great Buddha and selected monasteries. Add Sujata Stupa and Dungeshwari if time, hill access and your group’s pace allow.",
         "stops": [
           "mahabodhi-temple",
           "great-buddha-statue",
           "wat-thai-buddhagaya",
-          "royal-bhutan-monastery"
+          "royal-bhutan-monastery",
+          "sujata-stupa",
+          "dungeshwari-cave-temple"
         ]
       }
     ],
     "inclusions": [
-      "An itemized quote and a proposed itinerary paced to your group.",
-      "Pickup, transport, guide or accommodation only when explicitly confirmed in the accepted quote."
+      "Private AC cab with driver and local sightseeing for both days.",
+      "Hotel or Gaya Junction pickup and drop-off.",
+      "Itinerary planning and travel assistance."
     ],
     "exclusions": [
-      "Personal expenses and independent onward travel.",
-      "Meals, entry fees, offerings or ritual services unless the quote explicitly includes them."
+      "Religious rituals, offerings, entry fees and personal expenses unless explicitly included in your quote."
     ],
-    "transport": "Request a sedan, SUV, larger vehicle or a self-arranged route. The quote confirms the vehicle and luggage capacity.",
-    "accommodation": "Choose no hotel, budget, standard or premium. The operator confirms the property and availability before quotation.",
-    "pickup": "Airport, Gaya Junction, hotel or a custom pickup and drop point can be requested.",
-    "guide": "A local guide and preferred language can be requested. Availability depends on the travel date.",
-    "guidelines": "Treat the itinerary as a suggested route. Religious closures, security lines and hill access can change the final sequence.",
-    "enabled": true
+    "transport": "Private AC cab for groups of 1–4. Ask for an upgrade if you need a larger vehicle or more luggage space.",
+    "accommodation": "Hotel accommodation is available on request as a paid add-on.",
+    "pickup": "Hotel or Gaya Junction pickup and drop-off are included. Airport transfers are available for an additional charge.",
+    "guide": "A local guide can be added to your quote on request.",
+    "guidelines": "The itinerary depends on access, opening hours and your group’s pace. The final route, availability and price are confirmed in your quotation.",
+    "enabled": true,
+    "pricePaise": 599900,
+    "priceApproved": false,
+    "catalogRevision": 2,
+    "extras": [
+      "Hotel accommodation",
+      "Meals",
+      "Local guide",
+      "Airport transfers",
+      "Vehicle upgrades"
+    ]
   },
   {
     "id": "buddhist-spiritual-journey",
@@ -177,11 +213,12 @@
     "pickup": "Airport, Gaya Junction, hotel or a custom pickup and drop point can be requested.",
     "guide": "A local guide and preferred language can be requested. Availability depends on the travel date.",
     "guidelines": "Treat the itinerary as a suggested route. Religious closures, security lines and hill access can change the final sequence.",
-    "enabled": true
+    "enabled": false,
+    "archived": true
   },
   {
     "id": "customized-private-tour",
-    "title": "Customized Private Tour",
+    "title": "Customize Your Trip",
     "duration": "Flexible",
     "summary": "Build a private Gaya Ji or Bodh Gaya itinerary around your group’s schedule, access needs and interests.",
     "image": "wat-thai-buddhagaya",
@@ -210,6 +247,7 @@
     "pickup": "Airport, Gaya Junction, hotel or a custom pickup and drop point can be requested.",
     "guide": "A local guide and preferred language can be requested. Availability depends on the travel date.",
     "guidelines": "Treat the itinerary as a suggested route. Religious closures, security lines and hill access can change the final sequence.",
-    "enabled": true
+    "enabled": false,
+    "quoteOnly": true
   }
 ]

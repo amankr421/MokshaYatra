@@ -131,10 +131,14 @@ assert.deepEqual(followUp.data.replies.map(({ author }) => author), ['admin', 'c
 assert.equal((await request('GET', '/api/enquiries?open=true&category=booked', 200, null, 'admin')).total, 1);
 
 const tourCatalog = await request('GET', '/api/tourism/catalog', 200);
-assert.equal(tourCatalog.packages.length, 5);
+assert.deepEqual(tourCatalog.packages.map(({ title }) => title), ['Gaya Ji Darshan', 'Bodh Gaya Explorer', 'Complete Gaya Experience']);
+assert.ok(tourCatalog.packages.every(({ pricePaise }) => pricePaise === null));
+assert.equal(tourCatalog.customTour.title, 'Customize Your Trip');
 assert.ok(tourCatalog.destinations.length >= 12);
 await request('GET', '/api/tourism/admin/catalog', 401);
 const adminCatalog = await request('GET', '/api/tourism/admin/catalog', 200, null, 'admin');
+assert.equal(adminCatalog.packages.find(({ id }) => id === 'buddhist-spiritual-journey').archived, true);
+assert.equal(adminCatalog.packages.find(({ id }) => id === 'gaya-ji-darshan').pricePaise, 249900);
 const metta = adminCatalog.destinations.find(({ id }) => id === 'metta-buddharam-temple');
 const destinationEditor = '/api/tourism/admin/catalog/destinations/' + metta.id;
 await request('PUT', destinationEditor, 400, { ...metta, photos: [{ ...metta.photos[0], src: 'javascript:void(0)' }] }, 'admin');
@@ -144,6 +148,8 @@ await request('PUT', destinationEditor, 200, metta, 'admin');
 assert.equal((await request('GET', '/api/tourism/catalog', 200)).destinations.some(({ id }) => id === metta.id), true);
 const explorer = adminCatalog.packages.find(({ id }) => id === 'bodh-gaya-explorer');
 const packageEditor = '/api/tourism/admin/catalog/packages/' + explorer.id;
+await request('PUT', packageEditor, 200, { ...explorer, pricePaise: 124500, priceApproved: true }, 'admin');
+assert.equal((await request('GET', '/api/tourism/catalog', 200)).packages.find(({ id }) => id === explorer.id).pricePaise, 124500);
 await request('PUT', packageEditor, 200, { ...explorer, pricePaise: 124500, enabled: false }, 'admin');
 assert.equal((await request('GET', '/api/tourism/catalog', 200)).packages.some(({ id }) => id === explorer.id), false);
 assert.equal((await request('GET', '/api/tourism/admin/catalog', 200, null, 'admin')).packages.find(({ id }) => id === explorer.id).pricePaise, 124500);
@@ -154,6 +160,8 @@ const { reference: tourRef } = await request('POST', '/api/tourism/enquiries', 2
   pickup: 'Gaya Junction', drop: 'Hotel', transport: 'Sedan', accommodation: 'No hotel required', guide: 'Requested',
 }, 'user');
 const tour = '/api/tourism/admin/enquiries/' + tourRef;
+const inbox = await request('GET', '/api/tourism/admin/enquiries?search=&stage=&page=1', 200, null, 'admin');
+assert.ok(inbox.data.some(({ reference }) => reference === tourRef));
 await request('PATCH', tour + '/stage', 204, { stage: 'under_review' }, 'admin');
 await request('PUT', tour + '/quotation', 400, {}, 'admin');
 await request('PUT', tour + '/quotation', 204, {

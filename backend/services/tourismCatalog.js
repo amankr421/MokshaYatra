@@ -64,13 +64,22 @@ async function catalog(includeDrafts = false) {
     TourismDestination.find().limit(200).lean(), TourismPackage.find().limit(200).lean(),
   ]);
   const destinations = merge(seedDestinations, destinationUpdates);
-  const packages = merge(seedPackages, packageUpdates);
+  const packageSeeds = new Map(seedPackages.map((item) => [item.id, item]));
+  const packages = merge(seedPackages, packageUpdates.filter(({ _id, content }) => {
+    const seed = packageSeeds.get(_id);
+    return !seed?.catalogRevision || seed.catalogRevision === content.catalogRevision;
+  })).map((item) => {
+    const seed = packageSeeds.get(item.id);
+    return seed?.archived || seed?.quoteOnly ? { ...item, enabled: false, archived: seed.archived, quoteOnly: seed.quoteOnly } : item;
+  });
   if (includeDrafts) return { destinations, packages };
   const published = destinations.filter((item) => item.published && item.photos.length);
   const visible = new Set(published.map((item) => item.id));
   return {
     destinations: published,
-    packages: packages.filter((item) => item.enabled && visible.has(item.image)),
+    packages: packages.filter((item) => item.enabled && visible.has(item.image))
+      .map(({ priceApproved, pricePaise, ...item }) => ({ ...item, pricePaise: priceApproved ? pricePaise : null })),
+    customTour: packages.find((item) => item.quoteOnly) || null,
   };
 }
 
@@ -114,7 +123,7 @@ function destination(id, input, known) {
   };
 }
 
-function travelPackage(id, input, known) {
+function travelPackage(id, input, known, seed) {
   const days = array(input.days, 14, (day) => ({
     title: text(day?.title, 120, true), text: text(day?.text, 1500, true),
     stops: array(day?.stops, 12, (value) => catalogId(value, known)),
@@ -127,19 +136,24 @@ function travelPackage(id, input, known) {
   return {
     id, title: text(input.title, 120, true), duration: text(input.duration, 70, true),
     summary: text(input.summary, 430, true), image: catalogId(input.image, known), days,
-    pricePaise, enabled: input.enabled === true,
+    pricePaise, priceApproved: pricePaise !== null && input.priceApproved === true,
+    enabled: input.enabled === true && !seed?.archived && !seed?.quoteOnly,
+    ...(seed?.catalogRevision && { catalogRevision: seed.catalogRevision }),
+    ...(seed?.archived && { archived: true }), ...(seed?.quoteOnly && { quoteOnly: true }),
     ...Object.fromEntries(['transport', 'accommodation', 'pickup', 'guide', 'guidelines'].map((key) => [key, text(input[key], 1100)])),
-    ...Object.fromEntries(['inclusions', 'exclusions', 'travellers'].map((key) => [key, array(input[key], 20, (value) => text(value, 250, true))])),
+    ...Object.fromEntries(['inclusions', 'extras', 'exclusions', 'travellers'].map((key) => [key, array(input[key], 20, (value) => text(value, 250, true))])),
   };
 }
 
 async function saveCatalog(kind, id, body) {
   if (!Object.hasOwn(kinds, kind)) throw httpError(404, 'Catalog section unavailable.');
   catalogId(id);
+  if (kind === 'destinations' && id === 'photo-credits') throw httpError(400, 'Choose a different destination URL identifier.');
   const current = await catalog(true);
   const known = new Set(current.destinations.map((item) => item.id));
   known.add(id);
-  const content = kind === 'destinations' ? destination(id, body || {}, known) : travelPackage(id, body || {}, new Set(current.destinations.map((item) => item.id)));
+  const content = kind === 'destinations' ? destination(id, body || {}, known)
+    : travelPackage(id, body || {}, new Set(current.destinations.map((item) => item.id)), seedPackages.find((item) => item.id === id));
   const { model } = kinds[kind];
   await model.findByIdAndUpdate(id, { $set: { content } }, { upsert: true, new: true, runValidators: true }).lean();
   return content;

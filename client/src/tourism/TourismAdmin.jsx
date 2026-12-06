@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from 'react'
 import { formatDate, formatINR } from '../utils/adminHelpers'
-import { areas, categories, destinationPath, packagePath } from './catalog'
+import { areas, categories, destinationPath, packagePath, tourStatuses, useTourismCatalog } from './catalog'
 import { convertTour, getTourAdminCatalog, saveTourCatalog, sendQuote, tourInbox, updateTourStage } from './api'
 import { QuoteSummary } from './MyTours'
-import { tourStatuses } from './catalog'
 
 const emptyDestination = { id: '', area: areas[0], category: categories[0], photos: [], published: false, featured: false }
 const emptyPackage = { id: '', enabled: false, days: [{ title: '', text: '', stops: [] }] }
@@ -73,7 +72,7 @@ function CatalogForm({ kind, current, destinations, save, busy }) {
   function submit(event) {
     event.preventDefault()
     const fields = { ...draft }
-    for (const key of ['aliases', 'activities', 'inclusions', 'exclusions', 'travellers']) {
+    for (const key of ['aliases', 'activities', 'inclusions', 'extras', 'exclusions', 'travellers']) {
       if (typeof fields[key] === 'string') fields[key] = fields[key].split('\n').map((value) => value.trim()).filter(Boolean)
     }
     if (typeof fields.coordinates === 'string') {
@@ -134,11 +133,14 @@ function CatalogForm({ kind, current, destinations, save, busy }) {
     </> : <>
       <div className="tour-form-grid">
         {input('duration', 'Duration', { required: true, maxLength: 70 })}
-        <Input label="Verified guide price in INR (optional)" type="number" min="1" step="0.01"
-          value={draft.price ?? (draft.pricePaise ? draft.pricePaise / 100 : '')} onChange={(value) => update('price', value)} />
+        <Input label="Provisional group price in INR (1–4 travellers)" type="number" min="1" step="0.01"
+          value={draft.price ?? (draft.pricePaise ? draft.pricePaise / 100 : '')} onChange={(value) => setDraft((entry) => ({ ...entry, price: value, priceApproved: false }))} />
         <Select label="Destination cover image" value={draft.image} required options={[[ '', 'Choose a destination' ], ...all]}
           onChange={(value) => update('image', value)} />
-        <Check label="Enable package" checked={draft.enabled} onChange={(value) => update('enabled', value)} />
+        {!draft.archived && !draft.quoteOnly && <>
+          <Check label="Show this itinerary on the public site" checked={draft.enabled} onChange={(value) => update('enabled', value)} />
+          <Check label="Approve this starting price for public display" checked={draft.priceApproved} onChange={(value) => update('priceApproved', value)} />
+        </>}
       </div>
       <Rows label="Day-by-day itinerary" max={14} items={draft.days} make={() => ({ title: '', text: '', stops: [] })}
         onChange={(items) => update('days', items)} render={(day, change, index) => <div className="tour-admin-stack">
@@ -148,6 +150,7 @@ function CatalogForm({ kind, current, destinations, save, busy }) {
             onChange={(value) => change({ ...day, stops: value })} />
         </div>} />
       {listInput('inclusions', 'Inclusions (one per line)')}
+      {listInput('extras', 'Optional paid services (one per line)')}
       {listInput('exclusions', 'Exclusions (one per line)')}
       {listInput('travellers', 'Suitable for (one per line)')}
       {[
@@ -193,14 +196,16 @@ export function TourismCatalogAdmin({ kind, sessionExpired }) {
   }
   const isDestination = kind === 'destinations'
   const record = data?.[kind].find((item) => item.id === selected)
-  return <section className="table-card admin-inset tour-admin-stack">
+  return <section className="table-card admin-inset tour-admin-stack tour-admin-catalog">
     {error && <p className="tour-error" role="alert">{error}</p>}
     {message && <p className="tour-success" role="status">{message}</p>}
     {data ? <>
+      <div className="tour-editor-bar"><div><h2>{isDestination ? 'Destination catalog' : 'Travel package catalog'}</h2>
+        <p>{isDestination ? 'Edit visitor details, photographs and publication.' : 'Edit itineraries, services and starting prices.'}</p></div>
       <Select label={isDestination ? 'Select destination' : 'Select travel package'} value={selected}
         options={[[ '', isDestination ? 'Add destination' : 'Add package' ], ...data[kind].map((item) =>
-          [item.id, `${item.title}${(isDestination ? item.published : item.enabled) ? '' : ' (draft)'}`])]}
-        onChange={(value) => { setSelected(value); setMessage(''); setError('') }} />
+          [item.id, `${item.title}${item.archived ? ' (archived)' : item.quoteOnly || (isDestination ? item.published : item.enabled) ? '' : ' (draft)'}`])]}
+        onChange={(value) => { setSelected(value); setMessage(''); setError('') }} /></div>
       {record && (isDestination ? record.published : record.enabled) && <a className="tour-arrow"
         href={isDestination ? destinationPath(record.id) : packagePath(record.id)} target="_blank" rel="noreferrer">Open public page ↗</a>}
       <CatalogForm key={selected + revision} kind={kind} current={record || (isDestination ? emptyDestination : emptyPackage)}
@@ -305,6 +310,7 @@ export function TourismInbox({ sessionExpired, onOpenBooking, bookingRevision })
               ['Traveller', entry.name], ['Email', entry.email], ['Mobile', entry.phone],
               ['Travel date', formatDate(details.date)], ['Group & duration', `${details.adults} adults, ${details.children} children, ${details.duration} days`],
               ['Pickup', details.pickup], ['Drop', details.drop], ['Vehicle', details.transport], ['Accommodation', details.accommodation],
+              ['Meals', details.meals ? 'Requested' : ''],
               ['Guide & language', [details.guide, details.language].filter(Boolean).join(' · ')], ['Budget', details.budget],
               ['Selected stops', details.destinations.map((id) => labels.get(id) || id).join(', ')], ['Special requirements', details.special],
             ].filter(([, value]) => value).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}

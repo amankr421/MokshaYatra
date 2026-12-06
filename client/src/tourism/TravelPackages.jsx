@@ -3,7 +3,7 @@ import { Link, useLocation, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { formatINR } from '../utils/adminHelpers'
 import { destinationPath, packagePath, useTourismCatalog } from './catalog'
-import { DestinationCard, PackageCard, TourHero } from './visuals'
+import { DestinationCard, PackageCard, PhotoAttribution, TourHero } from './visuals'
 import { useTourismSeo } from './seo'
 import { requestQuote } from './api'
 
@@ -39,6 +39,7 @@ function QuoteForm({ item, destinations }) {
     const form = new FormData(event.currentTarget)
     const fields = Object.fromEntries(form)
     fields.destinations = form.getAll('destinations')
+    fields.meals = form.has('meals')
     for (const key of ['children', 'adults', 'duration']) fields[key] = Number(fields[key])
     setBusy(true); setError('')
     try { setResult(await requestQuote({ ...fields, packageId: item.id }, getToken())) }
@@ -72,6 +73,7 @@ function QuoteForm({ item, destinations }) {
         <FieldOptions name="guide" label="Guide requirement" />
         <label>Preferred guide language<input name="language" maxLength={100} placeholder="Optional" /></label>
         <label>Estimated total budget<input name="budget" maxLength={150} placeholder="Optional, include currency" /></label>
+        <label className="tour-check"><input name="meals" type="checkbox" />Include meals as an optional paid service in my quote</label>
       </div>
       {item.id === 'customized-private-tour' && <fieldset className="tour-form-grid">
         <legend>Destinations you want to visit</legend>
@@ -87,7 +89,7 @@ function QuoteForm({ item, destinations }) {
 }
 
 function Packages({ catalog }) {
-  const { destinations, packages } = catalog
+  const { destinations, packages, customTour } = catalog
   const photo = destinations.find((item) => item.id === 'royal-bhutan-monastery')?.photos[0]
   useTourismSeo({ title, description, path: '/travel-packages', photo: photo?.src })
   return <main className="tourism-page">
@@ -100,6 +102,9 @@ function Packages({ catalog }) {
         <div className="tour-grid">{packages.map((item) => <PackageCard key={item.id} item={item}
           photo={destinations.find((place) => place.id === item.image)?.photos[0]} />)}</div>
       </section>
+      {customTour && <section className="tour-section tour-custom-cta"><div><h2>Customize Your Trip</h2>
+        <p>Choose your stops, pickup and preferred pace. We’ll prepare a private itinerary and quote.</p></div>
+        <Link className="tour-button" to={packagePath(customTour.id)}>Plan a custom trip ↗</Link></section>}
       <section className="tour-section tour-two-column">
         <h2>Travelling for Pind Daan?</h2>
         <div className="tour-prose"><p>See the separate MokshaYatra pilgrimage packages for ritual arrangements.</p>
@@ -117,7 +122,7 @@ function PackageDetails({ item, catalog }) {
   useTourismSeo({ title: item.title, description: item.summary, path: packagePath(item.id), photo: photo?.src })
 
   return <main className="tourism-page">
-    <TourHero split title={item.title} kicker={`${item.duration} · Private sightseeing`} description={item.summary} photo={photo}
+    <TourHero split portrait={item.image === 'great-buddha-statue'} title={item.title} kicker={`${item.duration} · Private sightseeing`} description={item.summary} photo={photo}
       trail={{ to: '/travel-packages', label: 'Travel packages' }}>
       <a className="tour-button" href="#request-quote">Request a quote</a>
     </TourHero>
@@ -137,11 +142,11 @@ function PackageDetails({ item, catalog }) {
             {[
               ['Duration', item.duration], ['Suitable for', item.travellers.join(', ')], ['Pickup & drop', item.pickup],
               ['Transportation', item.transport], ['Accommodation', item.accommodation], ['Guide', item.guide],
-              ...(item.pricePaise ? [['Guide price', formatINR(item.pricePaise / 100) + ' · Final price in your quote']] : []),
+              ...(item.pricePaise ? [['Starting price', formatINR(item.pricePaise / 100) + ' per group of 1–4 · Final price in your quote']] : []),
             ].filter(([, detail]) => detail).map(([label, detail]) => <div key={label}><dt>{label}</dt><dd>{detail}</dd></div>)}
           </dl>
         </div>
-        {photo && <small className="tour-source">Cover photo <a href={photo.source}>{photo.author}</a> · <a href={photo.licenseUrl}>{photo.license}</a> · WebP resize</small>}
+        {photo && <PhotoAttribution photo={photo} destination={item.image} />}
       </section>
       {stops.length > 0 && <section className="tour-section">
         <div className="tour-heading"><h2>Places on this itinerary</h2><p>Some stops are alternatives. Your quote confirms the route.</p></div>
@@ -150,6 +155,7 @@ function PackageDetails({ item, catalog }) {
       <section className="tour-section"><h2>What to know</h2>
         <div className="tour-two-column tour-prose">
           <div><h3>Inclusions</h3><ul>{item.inclusions.map((value) => <li key={value}>{value}</li>)}</ul></div>
+          {item.extras?.length > 0 && <div><h3>Optional paid services</h3><ul>{item.extras.map((value) => <li key={value}>{value}</li>)}</ul></div>}
           <div><h3>Exclusions</h3><ul>{item.exclusions.map((value) => <li key={value}>{value}</li>)}</ul></div>
         </div>
         <p className="tour-prose">{item.guidelines}</p>
@@ -166,7 +172,7 @@ export default function TravelPackages() {
   const catalog = useTourismCatalog()
   const { slug } = useParams()
   if (!slug) return <Packages catalog={catalog} />
-  const item = catalog.packages.find((entry) => entry.id === slug)
+  const item = catalog.customTour?.id === slug ? catalog.customTour : catalog.packages.find((entry) => entry.id === slug)
   return item ? <PackageDetails item={item} catalog={catalog} /> : <main className="site-info-page">
     <h1>Travel package unavailable</h1><Link to="/travel-packages">See available itineraries</Link>
   </main>

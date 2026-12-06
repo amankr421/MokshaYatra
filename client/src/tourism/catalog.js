@@ -5,7 +5,9 @@ import api from '../services/api'
 
 const published = destinations.filter((item) => item.published && item.photos.length)
 const ids = new Set(published.map((item) => item.id))
-const seed = { destinations: published, packages: packages.filter((item) => item.enabled && ids.has(item.image)) }
+const seed = { destinations: published, packages: packages.filter((item) => item.enabled && ids.has(item.image))
+  .map(({ priceApproved, pricePaise, ...item }) => ({ ...item, pricePaise: priceApproved ? pricePaise : null })),
+  customTour: packages.find((item) => item.quoteOnly) }
 let latest = seed
 let fetchedAt = 0
 let pending

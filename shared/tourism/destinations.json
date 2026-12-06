@@ -17,9 +17,9 @@
       "Explore the riverside approaches",
       "Observe ritual spaces respectfully"
     ],
-    "hours": "Bihar Tourism lists 5 am–9 pm; confirm with the temple.",
-    "fee": "Free entry listed by Bihar Tourism.",
-    "guidelines": "Bihar Tourism lists phones and cameras as prohibited. Ask about temple admission rules and footwear arrangements before entering.",
+    "hours": "5 am–9 pm. Check festival timings before visiting.",
+    "fee": "Free entry.",
+    "guidelines": "Phones and cameras are prohibited. Check admission rules and leave footwear at the entrance.",
     "accessibility": "Steps and narrow approaches; request a nearby drop-off.",
     "source": "https://tourism.bihar.gov.in/en/destinations/gaya/vishnupad-temple",
     "verifiedOn": "2026-12-06",
@@ -29,7 +29,7 @@
       {
         "src": "/assets/tourism/vishnupad-temple-2.webp",
         "srcSmall": "/assets/tourism/vishnupad-temple-2-small.webp",
-        "caption": "Vishnupad-temple",
+        "caption": "The stone spire of Vishnupad Temple",
         "author": "Iamritwikaryan",
         "license": "CC BY-SA 4.0",
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
@@ -63,8 +63,8 @@
         "smallWidth": 520
       }
     ],
-    "bestTime": "September to April, as suggested by Bihar Tourism.",
-    "photography": "Bihar Tourism lists phones and cameras as prohibited."
+    "bestTime": "September to April.",
+    "photography": "Phones and cameras are prohibited."
   },
   {
     "id": "mangala-gauri-temple",
@@ -84,10 +84,10 @@
       "Visit the outer shrines",
       "Take in the hill approach"
     ],
-    "hours": "Sunrise to sunset, as listed by Bihar Tourism.",
+    "hours": "Sunrise to sunset.",
     "fee": "",
     "guidelines": "Remove footwear where required and give worshippers space.",
-    "accessibility": "Steps and a motorable approach are described by Bihar Tourism. Confirm the final walking section.",
+    "accessibility": "Road access to the area, with steps on the final approach. Confirm the walking section locally.",
     "source": "https://tourism.bihar.gov.in/en/destinations/gaya/mangala-gauri",
     "verifiedOn": "2026-12-06",
     "featured": true,
@@ -119,7 +119,7 @@
       "mountain"
     ],
     "summary": "A sacred climb overlooking Gaya Ji.",
-    "history": "Brahmayoni is one of the hills surrounding Gaya. The high ground offers a different perspective on the city and its pilgrimage landscape.",
+    "history": "Brahmayoni rises above old Gaya and is one of the hills that frame the city and its ritual landscape. The ascent is by stone steps and is a visit in its own right. From the summit, the surrounding hills and the built-up area below help put the riverfront shrines in context.",
     "address": "Brahmayoni Hill, Gaya, Bihar",
     "activities": [
       "Walk the marked ascent",
@@ -138,7 +138,7 @@
       {
         "src": "/assets/tourism/brahmayoni-hill-1.webp",
         "srcSmall": "/assets/tourism/brahmayoni-hill-1-small.webp",
-        "caption": "Gayasisa",
+        "caption": "The rocky summit at Brahmayoni Hill",
         "author": "myself",
         "license": "CC BY-SA 2.5",
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5",
@@ -185,14 +185,14 @@
       "mountain"
     ],
     "summary": "A sacred hill above Brahma Kund.",
-    "history": "Pretshila is associated with ancestral ceremonies. Brahma Kund lies below the hill, and the hilltop temple is associated with Ahilyabai Holkar.",
+    "history": "Pretshila is a hill associated with ancestral rites in Gaya. Brahma Kund lies at its foot, below the ascent to a temple dedicated to Yama. The temple is associated with Ahilyabai Holkar. In local tradition the hill is part of Gayakshetra, the sacred landscape connected with Gayasura.",
     "address": "Pretshila Hill, Gaya, Bihar 823002",
     "activities": [
       "See Brahma Kund from the paths",
       "Climb to the temple if comfortable"
     ],
-    "hours": "Bihar Tourism lists 9 am–6 pm.",
-    "fee": "Free entry listed by Bihar Tourism.",
+    "hours": "9 am–6 pm. Check for changes before visiting.",
+    "fee": "Free entry.",
     "guidelines": "Dress modestly and ask permission before photographing ceremonies.",
     "accessibility": "Stairs and slopes; confirm drop-off and the final climb.",
     "source": "https://tourism.bihar.gov.in/en/destinations/gaya/pretshila",
@@ -200,7 +200,7 @@
     "featured": false,
     "published": false,
     "photos": [],
-    "bestTime": "September to April, as suggested by Bihar Tourism."
+    "bestTime": "September to April."
   },
   {
     "id": "ramshila-hill",
@@ -214,7 +214,7 @@
       "mountain"
     ],
     "summary": "A hill shrine connected with the story of Rama.",
-    "history": "The Gaya district guide describes historic stone sculptures and the Ramesvara or Patalesvara temple at the summit. Hindu tradition associates the hill with Rama’s offerings to his ancestors.",
+    "history": "Ramshila rises on the Gaya side of the Falgu and is traditionally associated with offerings made by Rama for his ancestors. The summit has a shrine known as Ramesvara or Patalesvara. Stone sculptures recorded by the district are part of the hill’s heritage.",
     "address": "Ramshila Hill, Gaya, Bihar",
     "activities": [
       "See the hill shrine",
@@ -369,11 +369,11 @@
       "Sit quietly where permitted",
       "See the Bodhi Tree and the temple tower"
     ],
-    "hours": "Bihar Tourism lists 6 am–6 pm; check the temple gate for current access.",
-    "fee": "Free entry listed by Bihar Tourism; check site rules for any separate charges.",
+    "hours": "6 am–6 pm. Check current access at the gate.",
+    "fee": "Free entry. Ask at the gate about separate charges.",
     "guidelines": "Follow on-site instructions for phones, cameras and footwear. Quiet conduct is expected around worship and meditation.",
     "accessibility": "Ask staff about the current step-free approach and security queue.",
-    "source": "https://whc.unesco.org/en/list/1056/",
+    "source": "https://gaya.nic.in/tourist-place/mahabodhi-mandir/",
     "verifiedOn": "2026-12-06",
     "featured": true,
     "published": true,
@@ -430,7 +430,12 @@
     "coordinates": [
       24.69528,
       84.99389
-    ]
+    ],
+    "transport": {
+      "airport": "About 10.6 km by road. Allow at least 10 minutes; traffic may add time.",
+      "rail": "About 20 km by road. Allow at least 20 minutes; traffic may add time.",
+      "bus": "About 15.8 km by road, around 30 minutes in typical conditions."
+    }
   },
   {
     "id": "great-buddha-statue",
@@ -445,14 +450,14 @@
       "Daibutsu"
     ],
     "summary": "The seated Buddha along Temple Street in Bodh Gaya.",
-    "history": "The statue was unveiled in 1989 in the presence of the Dalai Lama. It depicts the Buddha seated in meditation, with figures of disciples arranged around the approach.",
+    "history": "Unveiled in 1989 in the presence of the Dalai Lama, this 80-foot figure depicts the Buddha seated in meditation. Sandstone and red granite give the monument its warm tones. Smaller figures representing the Buddha’s disciples stand along the approach.",
     "address": "Temple Street, Bodh Gaya, Bihar 824231",
     "activities": [
       "View the statue and disciples",
       "Walk the exterior garden approach"
     ],
     "hours": "Hours vary across official listings. Check for the midday interval.",
-    "fee": "Free entry listed by Bihar Tourism.",
+    "fee": "Free entry.",
     "guidelines": "Keep walkways clear and follow instructions at the gate.",
     "accessibility": "Confirm step-free entry at the gate.",
     "source": "https://tourism.bihar.gov.in/en/destinations/gaya/80-feet-buddha-or-great-buddha",
@@ -461,25 +466,37 @@
     "published": true,
     "photos": [
       {
-        "src": "/assets/tourism/great-buddha-statue-3.webp",
-        "srcSmall": "/assets/tourism/great-buddha-statue-3-small.webp",
-        "caption": "Great Buddha statue at Bodh Gaya (4), Bihar, India",
-        "author": "K.Venkataramana",
-        "license": "CC0",
-        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
-        "source": "https://commons.wikimedia.org/wiki/File:Great_Buddha_statue_at_Bodh_Gaya_(4),_Bihar,_India.jpg",
-        "width": 960,
-        "height": 1280,
-        "smallWidth": 390
+        "src": "/assets/tourism/great-buddha-statue-exterior-6.webp",
+        "srcSmall": "/assets/tourism/great-buddha-statue-exterior-6-small.webp",
+        "caption": "The Great Buddha Statue and its pedestal",
+        "author": "Kanad Sanyal",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Great_Buddha_Statue,_Bodhgaya,_Gaya,_Bihar.jpg",
+        "width": 1600,
+        "height": 1425,
+        "smallWidth": 520
       },
       {
-        "src": "/assets/tourism/great-buddha-statue-1.webp",
-        "srcSmall": "/assets/tourism/great-buddha-statue-1-small.webp",
-        "caption": "Bodh Gaya - Buddha Statue - Front View",
+        "src": "/assets/tourism/great-buddha-statue-exterior-1.webp",
+        "srcSmall": "/assets/tourism/great-buddha-statue-exterior-1-small.webp",
+        "caption": "Front view of the Great Buddha Statue",
         "author": "Photo Dharma from Penang, Malaysia",
         "license": "CC BY 2.0",
         "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
         "source": "https://commons.wikimedia.org/wiki/File:Bodh_Gaya_-_Buddha_Statue_-_Front_View_(9224970905).jpg",
+        "width": 1200,
+        "height": 1600,
+        "smallWidth": 390
+      },
+      {
+        "src": "/assets/tourism/great-buddha-statue-3.webp",
+        "srcSmall": "/assets/tourism/great-buddha-statue-3-small.webp",
+        "caption": "The tree-lined approach to the Great Buddha Statue",
+        "author": "K.Venkataramana",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "source": "https://commons.wikimedia.org/wiki/File:Great_Buddha_statue_at_Bodh_Gaya_(4),_Bihar,_India.jpg",
         "width": 960,
         "height": 1280,
         "smallWidth": 390
@@ -498,8 +515,8 @@
       }
     ],
     "transport": {
-      "airport": "About 7 km, as listed by Bihar Tourism.",
-      "rail": "About 15 km, as listed by Bihar Tourism."
+      "airport": "About 7 km.",
+      "rail": "About 15 km."
     }
   },
   {
@@ -530,9 +547,33 @@
     "published": true,
     "photos": [
       {
+        "src": "/assets/tourism/wat-thai-buddhagaya-exterior-2.webp",
+        "srcSmall": "/assets/tourism/wat-thai-buddhagaya-exterior-2-small.webp",
+        "caption": "Exterior of Wat Thai Buddhagaya",
+        "author": "Kanad Sanyal",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Wat_Thai_Temple,_Bodhgaya.jpg",
+        "width": 1600,
+        "height": 1358,
+        "smallWidth": 520
+      },
+      {
+        "src": "/assets/tourism/wat-thai-buddhagaya-exterior-5.webp",
+        "srcSmall": "/assets/tourism/wat-thai-buddhagaya-exterior-5-small.webp",
+        "caption": "Wat Thai monastery grounds",
+        "author": "Amitabha Gupta",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Wat_Thai_Monastery_premises_at_Bodhgaya_in_the_state_of_Bihar,_India_01.jpg",
+        "width": 1600,
+        "height": 1066,
+        "smallWidth": 520
+      },
+      {
         "src": "/assets/tourism/wat-thai-buddhagaya-1.webp",
         "srcSmall": "/assets/tourism/wat-thai-buddhagaya-1-small.webp",
-        "caption": "Thai Temple - Bodh Gaya (1)",
+        "caption": "Buddha images inside Wat Thai Buddhagaya",
         "author": "Sumitsurai",
         "license": "CC BY-SA 4.0",
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
@@ -578,7 +619,7 @@
       "Royal Bhutanese Monastery"
     ],
     "summary": "Bhutanese Buddhist art near Bodh Gaya’s temple streets.",
-    "history": "Bihar Tourism identifies the Royal Bhutan Monastery as a distinct Buddhist place of worship in Bodh Gaya. Its decorated facade and interior reliefs reflect Bhutanese religious art.",
+    "history": "Established by the Bhutanese government, the monastery brings Bhutanese Buddhist architecture to Bodh Gaya. The entrance opens onto a courtyard facing a temple with broad, layered roofs. Inside, coloured reliefs depict episodes from the life of the Buddha.",
     "address": "Royal Bhutan Monastery, Bodh Gaya, Bihar 824231",
     "activities": [
       "Look for painted detail",
@@ -593,6 +634,30 @@
     "featured": true,
     "published": true,
     "photos": [
+      {
+        "src": "/assets/tourism/royal-bhutan-monastery-exterior-1.webp",
+        "srcSmall": "/assets/tourism/royal-bhutan-monastery-exterior-1-small.webp",
+        "caption": "Royal Bhutan Monastery exterior",
+        "author": "Rohit Sharma",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Royal_Bhutan_Monastery,_Bodhgaya.jpg",
+        "width": 1600,
+        "height": 1200,
+        "smallWidth": 520
+      },
+      {
+        "src": "/assets/tourism/royal-bhutan-monastery-exterior-3.webp",
+        "srcSmall": "/assets/tourism/royal-bhutan-monastery-exterior-3-small.webp",
+        "caption": "Roof and carved details at the Royal Bhutan Monastery",
+        "author": "Hyougushi",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Bhutan_Temple.jpg",
+        "width": 1071,
+        "height": 1600,
+        "smallWidth": 348
+      },
       {
         "src": "/assets/tourism/royal-bhutan-monastery-3.webp",
         "srcSmall": "/assets/tourism/royal-bhutan-monastery-3-small.webp",
@@ -642,14 +707,14 @@
       "White Temple"
     ],
     "summary": "A distinctive Thai-style sanctuary in Bodh Gaya.",
-    "history": "Metta Buddharam is recognised by Bihar Tourism as a Bodh Gaya attraction. Its pale surfaces and metallic-looking ornamental detailing give it a different character from the older monastery buildings.",
+    "history": "Metta Buddharam is a Thai Buddhist temple in Bodh Gaya. Its pale, reflective ornament and intricately decorated roof give the exterior a distinct appearance among the town’s monasteries. The Buddha image and the temple’s decorative craftsmanship are the focus of a short visit.",
     "address": "Metta Buddharam Temple, Bodh Gaya, Bihar 824231",
     "activities": [
       "Study the ornamental exterior",
       "Visit when the temple is open"
     ],
-    "hours": "Bihar Tourism lists 9 am–6 pm.",
-    "fee": "Free entry listed by Bihar Tourism.",
+    "hours": "9 am–6 pm. Check for changes before visiting.",
+    "fee": "Free entry.",
     "guidelines": "Ask about photography at the gate and avoid disrupting worship.",
     "accessibility": "Confirm the surface and final approach with the temple.",
     "source": "https://tourism.bihar.gov.in/en/destinations/gaya/metta-buddharam-temple",
@@ -694,7 +759,7 @@
         "smallWidth": 390
       }
     ],
-    "bestTime": "September to April, as suggested by Bihar Tourism."
+    "bestTime": "September to April."
   },
   {
     "id": "tibetan-monastery",
@@ -707,7 +772,7 @@
       "Gaden Phelgay Ling"
     ],
     "summary": "Tibetan Buddhist practice close to the pilgrimage centre.",
-    "history": "The district guide identifies the Tibetan Monastery as one of Bodh Gaya’s main monastic visits. Check the name at the gate because Bodh Gaya has several Tibetan institutions.",
+    "history": "Tibetan Buddhist institutions in Bodh Gaya serve pilgrims who visit the site of the Buddha’s enlightenment. The monastery shown here is Namgyal Monastery. Its prayer hall contains a large Buddha image and brings Tibetan devotional art into the town’s international monastic circuit.",
     "address": "Central Bodh Gaya, Bihar 824231",
     "activities": [
       "See prayer-hall decoration when open",
@@ -723,6 +788,18 @@
     "published": true,
     "photos": [
       {
+        "src": "/assets/tourism/tibetan-monastery-2.webp",
+        "srcSmall": "/assets/tourism/tibetan-monastery-2-small.webp",
+        "caption": "Facade of Namgyal Monastery",
+        "author": "linuskendall",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Linuskendall,_Namgyal_Monastery,_Bodh_Gaya.jpg",
+        "width": 640,
+        "height": 480,
+        "smallWidth": 520
+      },
+      {
         "src": "/assets/tourism/tibetan-monastery-1.webp",
         "srcSmall": "/assets/tourism/tibetan-monastery-1-small.webp",
         "caption": "Tibetan Temple - Bodh Gaya (4)",
@@ -732,18 +809,6 @@
         "source": "https://commons.wikimedia.org/wiki/File:Tibetan_Temple_-_Bodh_Gaya_(4).jpg",
         "width": 1280,
         "height": 960,
-        "smallWidth": 520
-      },
-      {
-        "src": "/assets/tourism/tibetan-monastery-2.webp",
-        "srcSmall": "/assets/tourism/tibetan-monastery-2-small.webp",
-        "caption": "Linuskendall, Namgyal Monastery, Bodh Gaya",
-        "author": "linuskendall",
-        "license": "CC BY 2.0",
-        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
-        "source": "https://commons.wikimedia.org/wiki/File:Linuskendall,_Namgyal_Monastery,_Bodh_Gaya.jpg",
-        "width": 640,
-        "height": 480,
         "smallWidth": 520
       },
       {
@@ -875,7 +940,7 @@
       "China Temple"
     ],
     "summary": "A Chinese Buddhist temple and monastery in Bodh Gaya.",
-    "history": "The district administration lists the Chinese Temple and Monastery among Bodh Gaya’s attractions. Its place on the local circuit reflects the international communities drawn to the site of enlightenment.",
+    "history": "The Chinese Temple and Monastery is part of Bodh Gaya’s international pilgrimage circuit. Its facade and prayer hall express Chinese Buddhist traditions within walking distance of the Mahabodhi complex. The temple is an active place of worship.",
     "address": "Chinese Temple and Monastery, Bodh Gaya, Bihar 824231",
     "activities": [
       "View exterior architectural details",
@@ -893,7 +958,7 @@
       {
         "src": "/assets/tourism/chinese-buddhist-temple-3.webp",
         "srcSmall": "/assets/tourism/chinese-buddhist-temple-3-small.webp",
-        "caption": "Bodhgaya 7a Chinese temple",
+        "caption": "Facade of the Chinese Buddhist Temple",
         "author": "juggadery",
         "license": "CC BY-SA 2.0",
         "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
@@ -934,25 +999,44 @@
     "area": "Bodh Gaya",
     "category": "Buddhist Temples",
     "aliases": [
-      "Vietnam Phat Quoc Tu",
+      "An Việt Nam Phật Quốc Tự",
+      "Viet Nam Phat Quoc Tu",
       "Vietnam Temple",
-      "Vietnamese Monastery"
+      "Vietnam Buddha Vihara"
     ],
-    "summary": "A Vietnamese Buddhist place of worship in Bodh Gaya.",
-    "history": "Confirm the monastery name and current opening information locally before including this visit.",
-    "address": "Bodh Gaya, Bihar",
+    "summary": "An Việt Nam Phật Quốc Tự is a Vietnamese Buddhist monastery on Sujata Bypass Road in Bodh Gaya.",
+    "history": "Led by Venerable Thích Huyền Diệu, An Việt Nam Phật Quốc Tự was the first Vietnamese Buddhist temple established in Bodh Gaya. A monastery of the same name later opened in Lumbini, Nepal. The Bihar temple’s grounds include a carved gate and a multi-storey stupa, and remain an active place of worship.",
+    "address": "Sujata Bypass Road, Bhagalpur, Bodh Gaya, Bihar 824231",
     "activities": [
-      "Ask about visiting the temple garden"
+      "See the temple architecture and grounds when open to visitors."
     ],
-    "hours": "",
+    "hours": "Confirm visitor access with the monastery before travelling.",
     "fee": "",
-    "guidelines": "Check the entrance notice before visiting.",
+    "guidelines": "Dress modestly, keep voices low and ask before entering prayer areas or photographing ceremonies.",
     "accessibility": "Confirm locally.",
-    "source": "https://gaya.nic.in/places-of-interest/",
+    "source": "https://anvietnamphatquoctu.com/en/ando.html",
     "verifiedOn": "2026-12-06",
     "featured": false,
-    "published": false,
-    "photos": []
+    "published": true,
+    "photos": [
+      {
+        "src": "/assets/tourism/vietnamese-buddhist-temple-exterior-4.webp",
+        "srcSmall": "/assets/tourism/vietnamese-buddhist-temple-exterior-4-small.webp",
+        "caption": "Vietnamese Buddhist Temple in Bodh Gaya",
+        "author": "Vaibhavcho",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Vietnam_Temple_in_Bodh_Gaya.JPG",
+        "width": 1600,
+        "height": 1066,
+        "smallWidth": 520
+      }
+    ],
+    "related": [
+      "mahabodhi-temple",
+      "sujata-stupa",
+      "wat-thai-buddhagaya"
+    ]
   },
   {
     "id": "sujata-stupa",
@@ -972,8 +1056,8 @@
       "Walk the monument approach",
       "Look at the surviving brickwork"
     ],
-    "hours": "Bihar Tourism lists 9 am–6 pm.",
-    "fee": "Free entry listed by Bihar Tourism.",
+    "hours": "9 am–6 pm. Check for changes before visiting.",
+    "fee": "Free entry.",
     "guidelines": "Stay on the paths and do not climb the brickwork.",
     "accessibility": "Confirm the condition of the approach after rain.",
     "source": "https://tourism.bihar.gov.in/en/destinations/gaya/sujata-stupa",
@@ -1095,14 +1179,14 @@
       "Maya Devi pond"
     ],
     "summary": "A park and pond in Bodh Gaya.",
-    "history": "Bihar Tourism describes Maya Sarovar as a park around a pond and identifies it as a venue for cultural events. Event dates and access are variable.",
+    "history": "Maya Sarovar is a landscaped pond and public park in Bodh Gaya. Its grounds have hosted cultural programmes. It is a separate site from Muchalinda Sarovar inside the Mahabodhi Temple complex.",
     "address": "Maya Sarovar, Bodh Gaya, Bihar 824231",
     "activities": [
       "Walk the park pathways",
       "Check the board for any scheduled programme"
     ],
     "hours": "District tourism listing shows 9 am–6 pm; confirm at the gate.",
-    "fee": "Listed at ₹30 by Bihar Tourism; confirm at the gate.",
+    "fee": "Approximately ₹30. Confirm at the gate.",
     "guidelines": "Stay on paths and do not enter the water.",
     "accessibility": "Check gate access and path conditions.",
     "source": "https://tourism.bihar.gov.in/en/destinations/gaya/maya-sarovar",
@@ -1110,7 +1194,7 @@
     "featured": false,
     "published": false,
     "photos": [],
-    "bestTime": "September to April, as suggested by Bihar Tourism."
+    "bestTime": "September to April."
   },
   {
     "id": "muchalinda-sarovar",

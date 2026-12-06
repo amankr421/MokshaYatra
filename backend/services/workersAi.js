@@ -1,6 +1,6 @@
 const { AsyncLocalStorage } = require('node:async_hooks');
 const tourismDestinations = require('../../shared/tourism/destinations.json').filter((item) => item.published && item.photos.length);
-const tourismPackages = require('../../shared/tourism/packages.json');
+const tourismPackages = require('../../shared/tourism/packages.json').filter((item) => item.enabled || item.quoteOnly);
 
 const workersAi = new AsyncLocalStorage();
 const MODEL = '@cf/google/gemma-4-26b-a4b-it';

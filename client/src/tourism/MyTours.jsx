@@ -73,7 +73,8 @@ export default function MyTours({ token, openPayment, bookingRevision, logout })
       <div className="enquiry-thread-body">
         <p>{entry.preferences.adults} adults · {entry.preferences.children} children · {entry.preferences.duration} days</p>
         <p>Pickup: {entry.preferences.pickup} · Drop: {entry.preferences.drop}</p>
-        <Link className="tour-arrow" to={packagePath(entry.packageId)}>Package itinerary</Link>
+        {entry.packageId === 'buddhist-spiritual-journey' ? <p>This itinerary is archived. Your quotation and booking records remain available here.</p>
+          : <Link className="tour-arrow" to={packagePath(entry.packageId)}>Package itinerary</Link>}
         {entry.quote && <QuoteSummary quote={entry.quote} />}
         {entry.status === 'quoted' && (entry.quote.validUntil >= today ? <div className="tour-actions">
           <button type="button" className="tour-button" disabled={busy} onClick={() => decide(entry, 'accepted')}>Accept quotation</button>

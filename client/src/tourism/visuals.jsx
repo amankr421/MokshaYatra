@@ -3,6 +3,15 @@ import { Link, useNavigate } from 'react-router-dom'
 import { destinationPath, findDestinations, mapLabel, mapsDirections, packagePath } from './catalog'
 import '../styles/tourism.css'
 
+export function PhotoCreditsLink({ destination }) {
+  return <Link className="tour-credit-link" to={`/destinations/photo-credits${destination ? `#${destination}` : ''}`}>Photo credits</Link>
+}
+
+export function PhotoAttribution({ photo, destination }) {
+  if (/^(CC BY(?:-SA)?\s|CC0|Public domain)/i.test(photo.license)) return <PhotoCreditsLink destination={destination} />
+  return <small><a href={photo.source}>{photo.author}</a> · <a href={photo.licenseUrl}>{photo.license}</a></small>
+}
+
 export function TourPhoto({ photo, priority = false, sizes = '(max-width: 680px) 96vw, 40vw', ...props }) {
   if (!photo) return null
   const responsive = photo.srcSmall && photo.smallWidth && photo.width > photo.smallWidth
@@ -70,7 +79,7 @@ export function DestinationSearch({ items, compact = false, value, onChange, onN
 
 export function DestinationCard({ item }) {
   return <Link to={destinationPath(item.id)} className="tour-card">
-    <div className="tour-card-photo"><TourPhoto photo={item.photos[0]} /></div>
+    <div className={`tour-card-photo${item.id === 'great-buddha-statue' ? ' tour-photo-statue' : ''}`}><TourPhoto photo={item.photos[0]} /></div>
     <div className="tour-card-content">
       <p className="tour-kicker">{item.area} · {item.category}</p>
       <h3>{item.title}</h3>
@@ -82,16 +91,17 @@ export function DestinationCard({ item }) {
 
 export function PackageCard({ item, photo }) {
   return <Link to={packagePath(item.id)} className="tour-card tour-package-card">
-    <div className="tour-card-photo"><TourPhoto photo={photo} /><span className="tour-duration">{item.duration}</span></div>
+    <div className={`tour-card-photo${item.image === 'great-buddha-statue' ? ' tour-photo-statue' : ''}`}><TourPhoto photo={photo} /><span className="tour-duration">{item.duration}</span></div>
     <div className="tour-card-content">
       <h3>{item.title}</h3><p>{item.summary}</p>
+      {item.pricePaise && <p className="tour-price">From {new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2, minimumFractionDigits: 0 }).format(item.pricePaise / 100)} <small>per group of 1–4</small></p>}
       <span className="tour-arrow">Explore itinerary <span aria-hidden="true">↗</span></span>
     </div>
   </Link>
 }
 
-export function TourHero({ title, kicker, description, photo, trail, children, split = false }) {
-  return <header className={`tourism-hero${split ? ' tourism-hero-split' : ''}`}>
+export function TourHero({ title, kicker, description, photo, trail, children, split = false, portrait = false }) {
+  return <header className={`tourism-hero${split ? ' tourism-hero-split' : ''}${portrait ? ' tourism-hero-portrait' : ''}`}>
     <TourPhoto photo={photo} priority sizes={split ? '(max-width: 680px) 100vw, 56vw' : '100vw'} className="tour-hero-photo" />
     <div className="tour-hero-inner">
       <nav className="tour-trail" aria-label="Breadcrumb">
@@ -105,7 +115,7 @@ export function TourHero({ title, kicker, description, photo, trail, children, s
   </header>
 }
 
-export function TourGallery({ photos, title }) {
+export function TourGallery({ photos, title, destination }) {
   const dialog = useRef(null)
   const start = useRef(0)
   const [index, setIndex] = useState(0)
@@ -113,13 +123,13 @@ export function TourGallery({ photos, title }) {
   if (!photos.length) return null
   const current = photos[index] || photos[0]
   return <section id="photos" className="tour-section">
-    <h2>Photo gallery</h2>
+    <div className="tour-heading"><h2>Photo gallery</h2><PhotoCreditsLink destination={destination} /></div>
     <div className="tour-masonry">
       {photos.map((photo, i) => <figure key={photo.src}>
         <button type="button" aria-label={`Enlarge ${photo.caption}`} onClick={() => { setIndex(i); dialog.current.showModal() }}>
           <TourPhoto photo={photo} />
         </button>
-        <figcaption>{photo.caption}<small><a href={photo.source}>{photo.author}</a> · <a href={photo.licenseUrl}>{photo.license}</a> · WebP resize</small></figcaption>
+        <figcaption>{photo.caption}{!/^(CC BY(?:-SA)?\s|CC0|Public domain)/i.test(photo.license) && <PhotoAttribution photo={photo} destination={destination} />}</figcaption>
       </figure>)}
     </div>
     <dialog className="tour-lightbox" ref={dialog} aria-label={`${title} photo gallery`} onKeyDown={(event) => {
@@ -135,7 +145,7 @@ export function TourGallery({ photos, title }) {
         if (Math.abs(offset) > 45) move(offset < 0 ? 1 : -1)
       }}>
         <TourPhoto photo={current} sizes="90vw" />
-        <figcaption>{current.caption} · <a href={current.source}>{current.author}</a> · <a href={current.licenseUrl}>{current.license}</a></figcaption>
+        <figcaption>{current.caption} · <PhotoAttribution photo={current} destination={destination} /></figcaption>
       </figure>
       {photos.length > 1 && <div className="tour-lightbox-controls">
         <button type="button" onClick={() => move(-1)} aria-label="Previous photo">←</button>
