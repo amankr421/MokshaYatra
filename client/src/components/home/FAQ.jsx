@@ -7,7 +7,7 @@ const questions = [
   ['booking', 'When is my trip confirmed?', 'The team checks availability and verifies any required advance. My Bookings shows the latest booking and payment status.'],
   ['payment', 'Do I need to upload a payment screenshot?', 'When manual payments are available, submit the amount and transaction reference after paying by UPI or bank transfer. The team checks the actual credit.'],
   ['payment', 'Can I pay in instalments?', 'When payments are enabled, you can submit an advance and pay the remaining balance later. My Bookings shows verified payments, receipts and the amount still due.'],
-  ['travel', 'Where do I see my pickup and hotel details?', 'Open View trip & payments in My Bookings. The Hotel, Cab & Pickup and Itinerary tabs show the arrangements once the team saves them.'],
+  ['travel', 'Where do I see my pickup and hotel details?', 'Open Hotel, Cab & Pickup or Itinerary directly from your booking in My Bookings. The arrangements appear once the team saves them.'],
   ['booking', 'बुकिंग के लिए क्या साइन इन करना ज़रूरी है?', 'हाँ। अकाउंट बनाकर साइन इन करें, फिर पैकेज, यात्रा की तारीख और यात्रियों की संख्या चुनें।', 'hi'],
 ]
 const topics = [['all', 'All questions'], ['booking', 'Booking'], ['payment', 'Payments'], ['travel', 'Your trip']]

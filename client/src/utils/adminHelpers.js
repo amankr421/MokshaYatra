@@ -78,7 +78,7 @@ export function whatsappLink(mobile, message) {
   return `https://wa.me/${number}?text=${encodeURIComponent(message)}`
 }
 
-export function receiptMessage(booking, transfer, balanceLink) {
+export function receiptMessage(booking, transfer, balanceLink, bookingLink) {
   if (transfer) {
     const details = transfer.receipt
     return [
@@ -90,6 +90,7 @@ export function receiptMessage(booking, transfer, balanceLink) {
       `Transaction reference: ${transfer.reference}`,
       `Balance due: ${formatINR(booking.payment.remainingAmount)}`,
       ...(['confirmed', 'completed'].includes(booking.status) ? [`Booking status: ${getBookingStatus(booking).text}`] : []),
+      ...(bookingLink ? [`My Bookings: ${bookingLink}`] : []),
       ...(balanceLink ? [`Pay or check your balance: ${balanceLink}`] : []),
     ].join('\n')
   }

@@ -14,6 +14,7 @@ export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [active, setActive] = useState('home')
   const { currentUser, logout } = useAuth()
+  const initial = Array.from(currentUser?.firstName?.trim() || currentUser?.lastName?.trim() || '')[0]?.toLocaleUpperCase()
   const { pathname, hash } = useLocation()
   const onHome = pathname === '/'
   const onDashboard = pathname === '/dashboard' || pathname.startsWith('/dashboard/')
@@ -72,9 +73,10 @@ export default function Navbar() {
           <SiteImage src="/assets/images/navbarlogo.png" alt="" width={32} height={32} />
           <span>MokshaYatra</span>
         </Link>
-        <button type="button" className="site-menu-trigger" aria-label="Open navigation" aria-haspopup="dialog"
+        <button type="button" className={`site-menu-trigger${initial ? ' site-menu-trigger-account' : ''}`}
+          aria-label="Open navigation" aria-haspopup="dialog"
           aria-expanded={menuOpen} aria-controls="site-menu" onClick={openMenu}>
-          <span aria-hidden="true" /><span aria-hidden="true" />
+          {initial ? <b aria-hidden="true">{initial}</b> : <><span aria-hidden="true" /><span aria-hidden="true" /></>}
         </button>
       </header>
       <dialog ref={dialogRef} className="site-menu-drawer" id="site-menu" aria-labelledby="site-menu-heading"

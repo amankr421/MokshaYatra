@@ -27,6 +27,7 @@
   cursor: pointer;
 }
 .site-menu-trigger { gap: 5px; backdrop-filter: blur(8px); box-shadow: 0 5px 18px #21100b26; }
+.site-menu-trigger-account { background: #74291e; font: 700 1.15rem/1 Poppins, sans-serif; }
 .site-menu-trigger span { width: 20px; height: 2px; border-radius: 2px; background: currentColor; }
 .site-menu-trigger span:last-child { width: 14px; justify-self: end; }
 .site-menu-close { background: #f8d59314; border-color: #f9dbaa42; font: 400 1.65rem/1 Poppins, sans-serif; }

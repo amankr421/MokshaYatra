@@ -3,6 +3,8 @@ import { fetchPaymentAccess, fetchPaymentReceipt } from '../../services/api'
 import { receiptMessage, whatsappLink } from '../../utils/adminHelpers'
 import { paymentPageUrl } from '../../utils/paymentLinks'
 
+const receiptOrigin = 'https://mokshayatra.pages.dev'
+
 export default function ReceiptActions({ booking, transfer }) {
   const [receipt, setReceipt] = useState(null)
   const [error, setError] = useState('')
@@ -31,14 +33,15 @@ export default function ReceiptActions({ booking, transfer }) {
     let active = true
     if (!onLocalhost && payment.mode && payment.remainingAmount > 0) {
       fetchPaymentAccess(bookingId).then(({ access }) => {
-        if (active) setBalanceLink(new URL(paymentPageUrl(bookingId, access), window.location.origin).href)
+        if (active) setBalanceLink(new URL(paymentPageUrl(bookingId, access), receiptOrigin).href)
       }).catch(() => {})
     }
     return () => { active = false }
   }, [bookingId, onLocalhost, payment.mode, payment.remainingAmount])
 
   const file = receipt ? new File([receipt.blob], filename, { type: 'application/pdf' }) : null
-  const message = receiptMessage(booking, transfer, balanceLink)
+  const bookingLink = new URL(`/dashboard/bookings/${encodeURIComponent(bookingId)}`, receiptOrigin).href
+  const message = receiptMessage(booking, transfer, balanceLink, bookingLink)
   const shareable = file && navigator.share && navigator.canShare?.({ files: [file] })
 
   return (

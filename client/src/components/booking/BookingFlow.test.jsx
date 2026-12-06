@@ -74,4 +74,8 @@ test('creates a booking before showing UPI and keeps failed submissions retryabl
   await user.click(screen.getByRole('button', { name: 'Submit for verification' }))
   await waitFor(() => expect(screen.getByRole('heading', { name: 'Payment submitted for verification' })).toBeInTheDocument())
   expect(submitTransfer).toHaveBeenLastCalledWith('MY-TEST-123', { reference: '000123456789', amountPaise: 500025, method: 'bank' }, null, 'signed-in-customer')
+  const bookingsLink = screen.getByRole('link', { name: 'Go to My Bookings' })
+  expect(bookingsLink).toHaveAttribute('href', '/dashboard')
+  await user.click(bookingsLink)
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })

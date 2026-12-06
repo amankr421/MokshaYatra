@@ -45,6 +45,7 @@ describe('Navbar', () => {
       logout: mockLogout,
     })
     renderNavbar()
+    expect(screen.getByRole('button', { name: 'Open navigation' })).toHaveTextContent('R')
     const menu = openMenu()
     expect(menu.getByText('Ravi Kumar')).toBeInTheDocument()
     expect(menu.queryByRole('link', { name: 'Sign In' })).not.toBeInTheDocument()

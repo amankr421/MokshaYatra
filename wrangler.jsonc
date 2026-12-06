@@ -20,7 +20,7 @@
     "migrations_dir": "backend/d1/migrations"
   }],
   "rules": [
-    { "type": "Data", "globs": ["**/*.ttf"], "fallthrough": true },
+    { "type": "Data", "globs": ["**/*.ttf", "**/assets/images/temple 2.jpg"], "fallthrough": true },
     { "type": "Text", "globs": ["**/MokshaYatra_Gaya_Knowledge_Cleaned.csv"], "fallthrough": true }
   ],
   "triggers": { "crons": ["39 * * * *"] },

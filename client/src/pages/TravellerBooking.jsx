@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useBooking } from '../context/BookingContext'
 import { cssImage, useSiteContent } from '../context/SiteContentContext'
@@ -7,6 +7,7 @@ import SiteImage from '../components/common/SiteImage'
 import { downloadMyReceipt, fetchMyBooking } from '../services/api'
 import { formatDate, formatINR, getBookingStatus, getPaymentStatus } from '../utils/adminHelpers'
 import { CAB_EXAMPLE, cabOptions, DEFAULT_PICKUP, findHotel, hotelOptions, PACKAGE_DETAILS, PLACES_TO_VISIT, TRANSPORT_GUIDE } from '../utils/travelGuide'
+import { TRIP_SECTIONS } from '../utils/tripSections'
 import '../styles/traveller-dashboard.css'
 
 function DetailsList({ entries }) {
@@ -17,14 +18,6 @@ function DetailsList({ entries }) {
   )
 }
 
-const SECTIONS = [
-  ['overview', 'Overview', 'fa-compass'],
-  ['payment', 'Payments', 'fa-wallet'],
-  ['itinerary', 'Itinerary & Pind Daan', 'fa-calendar-alt'],
-  ['hotel', 'Hotel', 'fa-bed'],
-  ['cab', 'Cab & pickup', 'fa-car'],
-  ['sightseeing', 'Sightseeing', 'fa-map-marked-alt'],
-]
 
 function TripPhoto({ src, name, icon, imageKey }) {
   const [failed, setFailed] = useState(false)
@@ -62,7 +55,8 @@ export default function TravellerBooking() {
   const [receiptError, setReceiptError] = useState('')
   const [downloading, setDownloading] = useState(null)
   const [retry, setRetry] = useState(0)
-  const [section, setSection] = useState('overview')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const section = TRIP_SECTIONS.find(([id]) => id === searchParams.get('section'))?.[0] ?? 'overview'
 
   useEffect(() => {
     const controller = new AbortController()
@@ -135,13 +129,13 @@ export default function TravellerBooking() {
         </div>
         <button className="traveller-button traveller-button-secondary" type="button" onClick={() => setRetry((value) => value + 1)}>Refresh trip details</button>
       </div>
+      <nav className="traveller-sections" aria-label="Trip categories">
+        {TRIP_SECTIONS.map(([id, label, icon]) => <button key={id} type="button" aria-pressed={section === id}
+          onClick={() => setSearchParams(id === 'overview' ? {} : { section: id }, { replace: true })}><i className={'fas ' + icon} aria-hidden="true" /> {label}</button>)}
+      </nav>
       <ol className="traveller-progress" aria-label="Booking progress">
         {steps.map(([label, value]) => <li key={label}><strong>{label}</strong><span>{value}</span></li>)}
       </ol>
-      <nav className="traveller-sections" aria-label="Trip categories">
-        {SECTIONS.map(([id, label, icon]) => <button key={id} type="button" aria-pressed={section === id}
-          onClick={() => setSection(id)}><i className={'fas ' + icon} aria-hidden="true" /> {label}</button>)}
-      </nav>
 
       <div key={section} data-motion="focus" className={section === 'overview' ? 'traveller-booking-grid' : 'traveller-booking-grid traveller-booking-grid-single'}>
         {(section === 'overview' || section === 'payment') && <section className="traveller-card">

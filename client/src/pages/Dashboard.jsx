@@ -6,6 +6,7 @@ import SectionReveal from '../components/common/SectionReveal'
 import { cssImage, useSiteContent } from '../context/SiteContentContext'
 import { fetchMyBookings } from '../services/api'
 import { formatDate, formatINR, getBookingStatus, getPaymentStatus } from '../utils/adminHelpers'
+import { TRIP_SECTIONS } from '../utils/tripSections'
 import '../styles/traveller-dashboard.css'
 
 export default function Dashboard() {
@@ -47,26 +48,31 @@ export default function Dashboard() {
       {!result && !error && <p role="status">Loading your bookings…</p>}
       {result?.data.length === 0 && <p className="traveller-card">Your Gaya Ji bookings will appear here after you book a package.</p>}
       <div className="traveller-booking-grid">
-      {result?.data.map((booking, index) => (
-        <SectionReveal as="section" className="traveller-card" key={booking.bookingId} delay={Math.min(index, 3) * 70}>
-          <h2>{booking.package.type} · {formatDate(booking.travelDate)}</h2>
-          <p>Reference {booking.bookingId}</p>
-          <p>{getBookingStatus(booking).text} · {getPaymentStatus(booking).text}</p>
-          <dl className="traveller-amounts">
-            <div><dt>Total</dt><dd>{formatINR(booking.package.price)}</dd></div>
-            <div><dt>Paid</dt><dd>{formatINR(booking.payment.paidAmount)}</dd></div>
-            <div><dt>Balance</dt><dd>{formatINR(booking.payment.remainingAmount)}</dd></div>
-          </dl>
-          <div className="traveller-actions">
-          <Link className="traveller-button" to={`/dashboard/bookings/${encodeURIComponent(booking.bookingId)}`}>View trip &amp; payments</Link>
-          {booking.payment.mode && booking.status !== 'cancelled' && (
-            <button type="button" className="traveller-button traveller-button-secondary" onClick={() => openPayment(booking.bookingId)}>
-              {booking.payment.status === 'pending' || booking.payment.remainingAmount === 0 ? 'Check payment' : 'Continue payment'}
-            </button>
-          )}
-          </div>
-        </SectionReveal>
-      ))}
+        {result?.data.map((booking, index) => {
+          const tripUrl = `/dashboard/bookings/${encodeURIComponent(booking.bookingId)}`
+          return (
+            <SectionReveal as="section" className="traveller-card" key={booking.bookingId} delay={Math.min(index, 3) * 70}>
+              <h2>{booking.package.type} · {formatDate(booking.travelDate)}</h2>
+              <nav className="traveller-sections traveller-booking-shortcuts" aria-label={`${booking.package.type} booking sections`}>
+                {TRIP_SECTIONS.map(([id, label, icon]) => <Link key={id} to={id === 'overview' ? tripUrl : `${tripUrl}?section=${id}`}>
+                  <i className={`fas ${icon}`} aria-hidden="true" /> {label}
+                </Link>)}
+              </nav>
+              <p>Reference {booking.bookingId}</p>
+              <p>{getBookingStatus(booking).text} · {getPaymentStatus(booking).text}</p>
+              <dl className="traveller-amounts">
+                <div><dt>Total</dt><dd>{formatINR(booking.package.price)}</dd></div>
+                <div><dt>Paid</dt><dd>{formatINR(booking.payment.paidAmount)}</dd></div>
+                <div><dt>Balance</dt><dd>{formatINR(booking.payment.remainingAmount)}</dd></div>
+              </dl>
+              {booking.payment.mode && booking.status !== 'cancelled' && (
+                <button type="button" className="traveller-button traveller-button-secondary" onClick={() => openPayment(booking.bookingId)}>
+                  {booking.payment.status === 'pending' || booking.payment.remainingAmount === 0 ? 'Check payment' : 'Continue payment'}
+                </button>
+              )}
+            </SectionReveal>
+          )
+        })}
       </div>
       {result && (page > 1 || page * result.limit < result.total) && (
         <nav aria-label="Booking pages">

@@ -10,6 +10,11 @@ const GOLD = '#b48945';
 const money = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const date = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeZone: 'Asia/Kolkata' });
 const time = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' });
+const site = 'https://mokshayatra.pages.dev';
+
+function bookingUrl(booking) {
+  return `${site}/dashboard/bookings/${encodeURIComponent(booking.bookingId)}`;
+}
 
 function receiptDetails(booking, transfer) {
   if (transfer.receipt?.number) return transfer.receipt;
@@ -47,6 +52,8 @@ function writeReceipt(doc, booking, transfer, demo) {
   };
 
   doc.rect(0, 0, doc.page.width, 142).fill(MAROON);
+  const photo = path.join(__dirname, '../../client/public/assets/images/temple 2.jpg');
+  if (fs.existsSync(photo)) doc.image(photo, doc.page.width - 184, 24, { fit: [136, 96] });
   doc.rect(left, 34, 28, 2).fill(GOLD);
   doc.font('Helvetica-Bold').fontSize(25).fillColor('#ffffff').text('MokshaYatra', left, 48);
   doc.font('Helvetica').fontSize(13).fillColor('#f4dfa8').text(demo ? 'DEMO PAYMENT RECEIPT' : 'PAYMENT RECEIPT', left, 84);
@@ -78,11 +85,12 @@ function writeReceipt(doc, booking, transfer, demo) {
   row('Balance at issue', amount(details.balancePaise), y + 83, 'Helvetica-Bold', 10);
   doc.font('Helvetica').fontSize(9).fillColor(MUTED)
     .text('Keep this receipt and quote the booking reference when contacting MokshaYatra.', left, y + 132, { width });
+  doc.fillColor(MAROON).text('Open My Bookings', left, y + 151, { link: bookingUrl(booking), underline: true });
 }
 
 async function streamReceipt(res, booking, transfer, demo) {
   if (workerReceipt) {
-    const buffer = await workerReceipt(booking, transfer, demo, receiptDetails(booking, transfer));
+    const buffer = await workerReceipt(booking, transfer, demo, receiptDetails(booking, transfer), bookingUrl(booking));
     return res.attachment(receiptFilename(booking, transfer)).type('application/pdf').send(Buffer.from(buffer));
   }
   const doc = new PDFDocument({ size: 'A4', margin: 48, info: { Title: 'MokshaYatra payment receipt', Author: 'MokshaYatra' } });

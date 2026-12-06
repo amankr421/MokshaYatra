@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useBooking } from '../../context/BookingContext'
 import { useAuth } from '../../context/AuthContext'
 import { formatDate, formatINR, getBookingStatus, getPaymentStatus } from '../../utils/adminHelpers'
@@ -195,9 +196,13 @@ function Received() {
   return (
     <BookingDialog title={data.payment.status === 'pending' ? 'Payment submitted for verification' : 'Booking request received'} stage={2}>
       <BookingSummary booking={data} />
-      {bookingAccess ? <p>Keep your private <a href={paymentPageUrl(data.bookingId, bookingAccess)}>payment link</a> to track the balance.</p>
-        : <p>See your itinerary and payment status in <a href={`/dashboard/bookings/${encodeURIComponent(data.bookingId)}`}>My Bookings</a>.</p>}
-      <button type="button" onClick={closeFlow}>Done</button>
+      {bookingAccess ? <>
+        <p>Keep your private <a href={paymentPageUrl(data.bookingId, bookingAccess)}>payment link</a> to track the balance.</p>
+        <button type="button" onClick={closeFlow}>Done</button>
+      </> : <>
+        <p>Track this booking and check your trip details from your dashboard.</p>
+        <Link className="booking-dashboard-link" to="/dashboard" onClick={closeFlow}>Go to My Bookings</Link>
+      </>}
     </BookingDialog>
   )
 }

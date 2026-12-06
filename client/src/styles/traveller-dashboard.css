@@ -42,7 +42,7 @@
 .traveller-hero a { color: #fff6e5; }
 .traveller-dashboard .traveller-hero .traveller-button { background: #fff0cd; color: #702219; border-color: #fff0cd; }
 .traveller-sections { display: flex; gap: .5rem; flex-wrap: wrap; margin: 1rem 0; }
-.traveller-sections button {
+.traveller-sections :is(button, a) {
   border: 1px solid #d6b992;
   border-radius: 8px;
   background: #fffaf0;
@@ -50,9 +50,13 @@
   font: inherit;
   padding: .55rem .75rem;
   cursor: pointer;
+  text-decoration: none;
   transition: none;
 }
 .traveller-sections button[aria-pressed="true"] { background: #752319; border-color: #752319; color: white; }
+.traveller-sections a:hover, .traveller-sections button:hover:not([aria-pressed="true"]) { background: #f4e4ca; }
+.traveller-booking-shortcuts { margin: .65rem 0 .9rem; }
+.traveller-card > p { overflow-wrap: anywhere; }
 .traveller-sections i { margin-inline-end: .2rem; }
 .traveller-booking-grid-single { grid-template-columns: minmax(0, 1fr); }
 .traveller-place-grid {

@@ -18,8 +18,9 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      <div className={`toast ${toast.type} ${toast.visible ? 'show' : ''}`} id="toast">
-        {toast.message}
+      <div className={`toast ${toast.type} ${toast.visible ? 'show' : ''}`} id="toast"
+        role={toast.type === 'error' ? 'alert' : 'status'} aria-atomic="true">
+        {toast.visible ? toast.message : ''}
       </div>
     </ToastContext.Provider>
   )

@@ -113,54 +113,23 @@ body:has(.chat-fab-open) .back-to-top { opacity: 0; visibility: hidden; }
     transform: translateY(-3px);
 }
 
-/* Toast Notification */
-.toast {
-    position: fixed;
-    top: 100px;
-    right: 30px;
-    padding: 15px 25px;
-    background: var(--primary);
-    color: white;
-    border-radius: var(--border-radius);
-    box-shadow: var(--shadow);
-    z-index: 1000;
-    transform: translateX(150%);
-    transition: transform 0.3s ease;
-}
-
-.toast.show {
-    transform: translateX(0);
-}
-
-.toast.success {
-    background: #4CAF50;
-}
-
-.toast.error {
-    background: #f44336;
-}
-
-
-
-
-
-
-
-
 /* Toast Notifications */
 .toast {
     position: fixed;
-    top: 100px;
-    right: 20px;
-    background: #333;
-    color: white;
+    top: clamp(4.5rem, 12vh, 6.25rem);
+    right: 1rem;
+    background: #392820;
+    color: #fff;
     padding: 12px 20px;
     border-radius: 4px;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
     transform: translateX(400px);
     transition: transform 0.3s ease;
     z-index: 10000;
-    max-width: 300px;
+    width: max-content;
+    max-width: min(23rem, calc(100vw - 2rem));
+    overflow-wrap: anywhere;
+    pointer-events: none;
 }
 
 .toast.show {
@@ -168,17 +137,19 @@ body:has(.chat-fab-open) .back-to-top { opacity: 0; visibility: hidden; }
 }
 
 .toast.success {
-    background: var(--success);
+    background: #23543b;
 }
 
 .toast.error {
-    background: var(--error);
+    background: #821f1a;
 }
 
 .toast.warning {
-    background: var(--warning);
-    color: #333;
+    background: #ffe2a3;
+    color: #452b11;
 }
+html:has(.booking-dialog[open], .chat-panel),
+body:has(.booking-dialog[open], .chat-panel) { overflow: hidden; overscroll-behavior: none; }
 .site-info-page { width: min(100% - 2rem, 850px); margin-inline: auto; padding: 8rem 0 4rem; }
 .site-info-page h1, .site-info-page h2 { color: #711c16; line-height: 1.25; }
 .site-info-page h1 { margin-bottom: 1.1rem; }
