@@ -9,11 +9,11 @@ const description = 'Discover Gaya Ji’s sacred riverbanks and the temples, mon
 const tourismPath = '/travel-packages'
 const hotels = {
   'Gaya Ji': [
-    { name: 'Hotel Ajatshatru', address: 'Station Road, opposite Gaya Junction, Gaya, Bihar', category: 'City hotel', website: 'https://www.bstdc.bihar.gov.in/bodhgaya_hotels.htm' },
+    { name: 'Hotel Ajatshatru', address: 'Station Road, opposite Gaya Junction, Gaya, Bihar', category: 'City hotel', website: 'https://hotelajatsatru.com/', gallery: true, areaPhoto: 'vishnupad-temple' },
   ],
   'Bodh Gaya': [
-    { name: 'Hyatt Place Bodh Gaya', address: 'Katorwa Road, Bodh Gaya 824231', category: 'Full-service hotel', detail: 'On-site restaurant, fitness centre and self-parking.', website: 'https://www.hyatt.com/hyatt-place/en-US/gayzb-hyatt-place-bodh-gaya' },
-    { name: 'Marasa Sarovar Premiere', address: 'Newtapur, Bodh Gaya 824231', category: 'Resort hotel', detail: 'Courtyard, outdoor pool and on-site dining.', website: 'https://www.marasaindia.com/marasa-sarovar-hotel-in-bodhgaya/gallery.html', gallery: true },
+    { name: 'Hyatt Place Bodh Gaya', address: 'Katorwa Road, Bodh Gaya 824231', category: 'Full-service hotel', detail: 'On-site restaurant, fitness centre and self-parking.', website: 'https://www.hyatt.com/hyatt-place/en-US/gayzb-hyatt-place-bodh-gaya/gallery', gallery: true, areaPhoto: 'wat-thai-buddhagaya' },
+    { name: 'Marasa Sarovar Premiere', address: 'Newtapur, Bodh Gaya 824231', category: 'Resort hotel', detail: 'Courtyard, outdoor pool and on-site dining.', website: 'https://www.marasaindia.com/marasa-sarovar-hotel-in-bodhgaya/gallery.html', gallery: true, areaPhoto: 'mahabodhi-temple' },
   ],
 }
 
@@ -68,19 +68,29 @@ function Directory({ catalog }) {
     </div>
   </main>
 }
-function NearbyStays({ item }) {
+function NearbyStays({ item, destinations }) {
   const stays = item.hotels?.length ? item.hotels : hotels[item.area] || []
   return <section className="tour-section" id="stays">
     <div className="tour-heading"><h2>Nearby stays</h2><p>Contact each property to check availability.</p></div>
-    <div className="tour-grid">{stays.map((stay) => <article className="tour-hotel" key={stay.name}>
-      {stay.photo && <><TourPhoto photo={stay.photo} /><PhotoAttribution photo={stay.photo} /></>}
-      <p className="tour-kicker">{stay.category}</p><h3>{stay.name}</h3><p>{stay.address}</p>
-      {stay.distance && <p>{stay.distance}</p>}
-      {stay.detail && <p>{stay.detail}</p>}
-      <div className="tour-actions">
-        {stay.website && <a href={stay.website} target="_blank" rel="noreferrer">{stay.gallery ? 'Official hotel photos' : 'Hotel information'} ↗</a>}
-      </div>
-    </article>)}</div>
+    <div className="tour-grid">{stays.map((stay) => {
+      const context = destinations.get(stay.areaPhoto)
+      const photo = stay.photo || context?.photos[0]
+      return (
+        <article className="tour-hotel" key={stay.name}>
+          {photo && <figure className="tour-hotel-photo">
+            <TourPhoto photo={photo} />
+            {!stay.photo && <figcaption>Area view · {context.title}</figcaption>}
+            <PhotoAttribution photo={photo} />
+          </figure>}
+          <p className="tour-kicker">{stay.category}</p><h3>{stay.name}</h3><p>{stay.address}</p>
+          {stay.distance && <p>{stay.distance}</p>}
+          {stay.detail && <p>{stay.detail}</p>}
+          <div className="tour-actions">
+            {stay.website && <a href={stay.website} target="_blank" rel="noreferrer">{stay.gallery ? 'Official hotel photos' : 'Hotel information'} ↗</a>}
+          </div>
+        </article>
+      )
+    })}</div>
   </section>
 }
 
@@ -146,7 +156,7 @@ function Destination({ item, catalog }) {
       </section>
       <TourGallery key={item.id} photos={item.photos} title={item.title} />
       <HowToReach item={item} />
-      <NearbyStays item={item} />
+      <NearbyStays item={item} destinations={known} />
       <section id="nearby" className="tour-section">
         <h2>Explore nearby</h2>
         <div className="tour-grid">{related.slice(0, 3).map((entry) => <DestinationCard key={entry.id} item={entry} />)}</div>

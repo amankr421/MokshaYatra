@@ -61,6 +61,54 @@
         "width": 1280,
         "height": 853,
         "smallWidth": 520
+      },
+      {
+        "caption": "Rear view of Vishnupad Temple",
+        "src": "/assets/tourism/vishnupad-temple-gallery-2.webp",
+        "srcSmall": "/assets/tourism/vishnupad-temple-gallery-2-small.webp",
+        "width": 1280,
+        "height": 960,
+        "smallWidth": 520,
+        "author": "Keymaker31",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Vishnupad_Temple-_Rear_side.JPG"
+      },
+      {
+        "caption": "Vishnupad Temple from the Falgu riverbank",
+        "src": "/assets/tourism/vishnupad-temple-gallery-4.webp",
+        "srcSmall": "/assets/tourism/vishnupad-temple-gallery-4-small.webp",
+        "width": 1280,
+        "height": 960,
+        "smallWidth": 520,
+        "author": "Keymaker31",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Vishnupad_Temple-_Riverview.JPG"
+      },
+      {
+        "caption": "Temple bell at Vishnupad",
+        "src": "/assets/tourism/vishnupad-temple-gallery-17.webp",
+        "srcSmall": "/assets/tourism/vishnupad-temple-gallery-17-small.webp",
+        "width": 960,
+        "height": 1280,
+        "smallWidth": 390,
+        "author": "Neil Satyam",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Bell_at_Vishnupad_Temple_-_panoramio.jpg"
+      },
+      {
+        "caption": "Vishnupad Mandir from the courtyard",
+        "src": "/assets/tourism/vishnupad-temple-gallery-19.webp",
+        "srcSmall": "/assets/tourism/vishnupad-temple-gallery-19-small.webp",
+        "width": 1280,
+        "height": 960,
+        "smallWidth": 520,
+        "author": "Neil Satyam",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Vishnu_Pad_Mandir_-_panoramio.jpg"
       }
     ],
     "bestTime": "September to April.",
@@ -104,6 +152,18 @@
         "width": 1024,
         "height": 679,
         "smallWidth": 520
+      },
+      {
+        "caption": "View over Gaya from Mangala Gauri hill",
+        "src": "/assets/tourism/mangala-gauri-temple-gallery-8.webp",
+        "srcSmall": "/assets/tourism/mangala-gauri-temple-gallery-8-small.webp",
+        "width": 1280,
+        "height": 848,
+        "smallWidth": 520,
+        "author": "Ianasaman",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:View_of_Gaya_from_Hills_of_Mangla_Gauri.jpg"
       }
     ]
   },
@@ -170,6 +230,18 @@
         "width": 1280,
         "height": 960,
         "smallWidth": 520
+      },
+      {
+        "caption": "Historic view from Gaya towards Brahmayoni Hill",
+        "src": "/assets/tourism/brahmayoni-hill-gallery-5.webp",
+        "srcSmall": "/assets/tourism/brahmayoni-hill-gallery-5-small.webp",
+        "width": 1280,
+        "height": 782,
+        "smallWidth": 520,
+        "author": "Peppé, Thomas Fraser, 1833-1902; Fergusson, James, 1808-1886",
+        "license": "Public domain",
+        "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+        "source": "https://commons.wikimedia.org/wiki/File:View_of_Gaya,_India,_with_temple,_Rukmini_tank,_and_Brahmayoni_Hill_-_DPLA_-_9e264c0223481820ae093e91f73f6c07.jpg"
       }
     ]
   },
@@ -347,6 +419,54 @@
         "width": 1280,
         "height": 960,
         "smallWidth": 520
+      },
+      {
+        "caption": "Ancestral rituals on the Falgu riverbed",
+        "src": "/assets/tourism/falgu-river-dev-ghat-gallery-3.webp",
+        "srcSmall": "/assets/tourism/falgu-river-dev-ghat-gallery-3-small.webp",
+        "width": 1280,
+        "height": 960,
+        "smallWidth": 520,
+        "author": "Keymaker31",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:People_performing_rituals_an_Falgu_river-bed.JPG"
+      },
+      {
+        "caption": "Dry riverbed of the Niranjana near Bodh Gaya",
+        "src": "/assets/tourism/falgu-river-dev-ghat-gallery-5.webp",
+        "srcSmall": "/assets/tourism/falgu-river-dev-ghat-gallery-5-small.webp",
+        "width": 1280,
+        "height": 857,
+        "smallWidth": 520,
+        "author": "Hyougushi / Hideyuki KAMON from Takarazuka, Hyogo, JAPAN",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Niranjana_dry_river_bed_bihar_india.jpg"
+      },
+      {
+        "caption": "The Niranjana near Bodh Gaya at sunset",
+        "src": "/assets/tourism/falgu-river-dev-ghat-gallery-8.webp",
+        "srcSmall": "/assets/tourism/falgu-river-dev-ghat-gallery-8-small.webp",
+        "width": 1280,
+        "height": 960,
+        "smallWidth": 520,
+        "author": "Hiroki Ogawa",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Sunset_Maha_Bodhi_Temple_Niranjana_River_Bodh_Gaya_India_-_panoramio_(1).jpg"
+      },
+      {
+        "caption": "Historic view from the Phalgu ghats towards old Gaya (1924)",
+        "src": "/assets/tourism/falgu-river-dev-ghat-gallery-extra1.webp",
+        "srcSmall": "/assets/tourism/falgu-river-dev-ghat-gallery-extra1-small.webp",
+        "width": 766,
+        "height": 1280,
+        "smallWidth": 311,
+        "author": "Georg Morgenstierne",
+        "license": "Public domain",
+        "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+        "source": "https://commons.wikimedia.org/wiki/File:NO-NB_BLDSA_GM2a185n.jpg"
       }
     ]
   },
@@ -425,6 +545,42 @@
         "width": 1280,
         "height": 853,
         "smallWidth": 520
+      },
+      {
+        "caption": "Pilgrims at the Mahabodhi Temple",
+        "src": "/assets/tourism/mahabodhi-temple-gallery-3.webp",
+        "srcSmall": "/assets/tourism/mahabodhi-temple-gallery-3-small.webp",
+        "width": 1280,
+        "height": 960,
+        "smallWidth": 520,
+        "author": "Ineb-2553",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "source": "https://commons.wikimedia.org/wiki/File:Buddhist_pilgrims_at_Mahabodhi_temple.jpg"
+      },
+      {
+        "caption": "Meditation within the Mahabodhi complex",
+        "src": "/assets/tourism/mahabodhi-temple-gallery-11.webp",
+        "srcSmall": "/assets/tourism/mahabodhi-temple-gallery-11-small.webp",
+        "width": 1280,
+        "height": 960,
+        "smallWidth": 520,
+        "author": "Photo Dharma from Penang, Malaysia",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:020_Meditation_(9219389381).jpg"
+      },
+      {
+        "caption": "Flower offerings in the Mahabodhi complex",
+        "src": "/assets/tourism/mahabodhi-temple-gallery-12.webp",
+        "srcSmall": "/assets/tourism/mahabodhi-temple-gallery-12-small.webp",
+        "width": 1280,
+        "height": 960,
+        "smallWidth": 520,
+        "author": "Photo Dharma from Penang, Malaysia",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:024_Flower_Offerings_(9222150470).jpg"
       }
     ],
     "coordinates": [
@@ -512,6 +668,42 @@
         "width": 1111,
         "height": 1280,
         "smallWidth": 451
+      },
+      {
+        "caption": "Wide view of the Great Buddha and its disciples",
+        "src": "/assets/tourism/great-buddha-statue-gallery-5.webp",
+        "srcSmall": "/assets/tourism/great-buddha-statue-gallery-5-small.webp",
+        "width": 1280,
+        "height": 637,
+        "smallWidth": 520,
+        "author": "Wikirapra",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:80_ft_Gautam_Buddha_with_disciples!.JPG"
+      },
+      {
+        "caption": "A side view of the Great Buddha Statue",
+        "src": "/assets/tourism/great-buddha-statue-gallery-8.webp",
+        "srcSmall": "/assets/tourism/great-buddha-statue-gallery-8-small.webp",
+        "width": 960,
+        "height": 1280,
+        "smallWidth": 390,
+        "author": "Photo Dharma from Penang, Malaysia",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Bodh_Gaya_-_Buddha_Statue_-_Side_View_(9227746422).jpg"
+      },
+      {
+        "caption": "Ananda statue in the Great Buddha complex",
+        "src": "/assets/tourism/great-buddha-statue-gallery-10.webp",
+        "srcSmall": "/assets/tourism/great-buddha-statue-gallery-10-small.webp",
+        "width": 720,
+        "height": 1280,
+        "smallWidth": 292,
+        "author": "Photo Dharma from Penang, Malaysia",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Bodh_Gaya_-_Buddha_Statue_-_Ananda_(9227741746).jpg"
       }
     ],
     "transport": {
@@ -605,6 +797,30 @@
         "width": 1280,
         "height": 960,
         "smallWidth": 520
+      },
+      {
+        "caption": "Side entrance of Wat Thai Buddhagaya",
+        "src": "/assets/tourism/wat-thai-buddhagaya-gallery-4.webp",
+        "srcSmall": "/assets/tourism/wat-thai-buddhagaya-gallery-4-small.webp",
+        "width": 1280,
+        "height": 960,
+        "smallWidth": 520,
+        "author": "Photo Dharma from Penang, Malaysia",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Bodh_Gaya_-_Wat_Thai_-_Side_Entrance_(9228469202).jpg"
+      },
+      {
+        "caption": "Stained glass at Wat Thai Buddhagaya",
+        "src": "/assets/tourism/wat-thai-buddhagaya-gallery-5.webp",
+        "srcSmall": "/assets/tourism/wat-thai-buddhagaya-gallery-5-small.webp",
+        "width": 960,
+        "height": 1280,
+        "smallWidth": 390,
+        "author": "Photo Dharma from Penang, Malaysia",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Bodh_Gaya_-_Wat_Thai_-_Stained_Glass_Window_(9225661897).jpg"
       }
     ]
   },
@@ -693,6 +909,30 @@
         "width": 1280,
         "height": 960,
         "smallWidth": 520
+      },
+      {
+        "caption": "Gardens and facade of the Royal Bhutan Monastery",
+        "src": "/assets/tourism/royal-bhutan-monastery-gallery-4.webp",
+        "srcSmall": "/assets/tourism/royal-bhutan-monastery-gallery-4-small.webp",
+        "width": 1280,
+        "height": 857,
+        "smallWidth": 520,
+        "author": "Hideyuki KAMON from Takarazuka / 宝塚市, Hyogo / 兵庫県, Japan / 日本",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Bhutan_Temple_(47694376).jpg"
+      },
+      {
+        "caption": "Interior of the Royal Bhutan Monastery",
+        "src": "/assets/tourism/royal-bhutan-monastery-gallery-7.webp",
+        "srcSmall": "/assets/tourism/royal-bhutan-monastery-gallery-7-small.webp",
+        "width": 960,
+        "height": 1280,
+        "smallWidth": 390,
+        "author": "Neil Satyam",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Interiors_@_Bhutan_Monastory_-_panoramio.jpg"
       }
     ]
   },
@@ -757,6 +997,54 @@
         "width": 960,
         "height": 1280,
         "smallWidth": 390
+      },
+      {
+        "caption": "An exterior view of Metta Buddharam",
+        "src": "/assets/tourism/metta-buddharam-temple-gallery-0.webp",
+        "srcSmall": "/assets/tourism/metta-buddharam-temple-gallery-0-small.webp",
+        "width": 1280,
+        "height": 720,
+        "smallWidth": 520,
+        "author": "Shadab Mozaffar",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Metta_Budharam_Temple.jpg"
+      },
+      {
+        "caption": "Metta Buddharam from the courtyard",
+        "src": "/assets/tourism/metta-buddharam-temple-gallery-1.webp",
+        "srcSmall": "/assets/tourism/metta-buddharam-temple-gallery-1-small.webp",
+        "width": 960,
+        "height": 1280,
+        "smallWidth": 390,
+        "author": "Ritesh530",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Bodhgaya.jpg"
+      },
+      {
+        "caption": "Decorative architecture at Metta Buddharam",
+        "src": "/assets/tourism/metta-buddharam-temple-gallery-2.webp",
+        "srcSmall": "/assets/tourism/metta-buddharam-temple-gallery-2-small.webp",
+        "width": 1280,
+        "height": 960,
+        "smallWidth": 520,
+        "author": "SSkavi",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:METTABUDDHARAM_TEMPLE,_BODH_GAYA.jpg"
+      },
+      {
+        "caption": "Statue of Ashoka at Metta Buddharam",
+        "src": "/assets/tourism/metta-buddharam-temple-gallery-4.webp",
+        "srcSmall": "/assets/tourism/metta-buddharam-temple-gallery-4-small.webp",
+        "width": 960,
+        "height": 1280,
+        "smallWidth": 390,
+        "author": "K.Venkataramana",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "source": "https://commons.wikimedia.org/wiki/File:Statue_of_King_Ashoka_at_Metta_Budharam_Temple,_Bodhgaya,_Bihar,_India.jpg"
       }
     ],
     "bestTime": "September to April."
@@ -822,6 +1110,54 @@
         "width": 960,
         "height": 1280,
         "smallWidth": 390
+      },
+      {
+        "caption": "The Tibetan Temple at Namgyal Monastery",
+        "src": "/assets/tourism/tibetan-monastery-gallery-5.webp",
+        "srcSmall": "/assets/tourism/tibetan-monastery-gallery-5-small.webp",
+        "width": 1280,
+        "height": 960,
+        "smallWidth": 520,
+        "author": "Sumitsurai",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Tibetan_Temple_-_Bodh_Gaya_(1).jpg"
+      },
+      {
+        "caption": "Details at the Tibetan Temple",
+        "src": "/assets/tourism/tibetan-monastery-gallery-6.webp",
+        "srcSmall": "/assets/tourism/tibetan-monastery-gallery-6-small.webp",
+        "width": 962,
+        "height": 1280,
+        "smallWidth": 391,
+        "author": "Sumitsurai",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Tibetan_Temple_-_Bodh_Gaya_(2).jpg"
+      },
+      {
+        "caption": "Buddha statue inside Namgyal Monastery",
+        "src": "/assets/tourism/tibetan-monastery-gallery-17.webp",
+        "srcSmall": "/assets/tourism/tibetan-monastery-gallery-17-small.webp",
+        "width": 1280,
+        "height": 960,
+        "smallWidth": 520,
+        "author": "Eugene Kim",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Eugene_Kim,_Buddha_Statue_in_Namgyal_Monastery,_Bodh_Gaya.jpg"
+      },
+      {
+        "caption": "Flowering tree in the Namgyal Monastery courtyard",
+        "src": "/assets/tourism/tibetan-monastery-gallery-18.webp",
+        "srcSmall": "/assets/tourism/tibetan-monastery-gallery-18-small.webp",
+        "width": 1280,
+        "height": 960,
+        "smallWidth": 520,
+        "author": "Euigene Kim",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Eugene_Kim,_Lipsticktree_in_the_Coutyard_of_Namgyal_Monastery,_Bodh_Gaya.jpg"
       }
     ]
   },
@@ -875,6 +1211,66 @@
         "width": 1280,
         "height": 960,
         "smallWidth": 520
+      },
+      {
+        "caption": "Buddhist altar at the Japanese temple",
+        "src": "/assets/tourism/indosan-nippon-japanese-temple-gallery-0.webp",
+        "srcSmall": "/assets/tourism/indosan-nippon-japanese-temple-gallery-0-small.webp",
+        "width": 1280,
+        "height": 857,
+        "smallWidth": 520,
+        "author": "Hideyuki KAMON from Takarazuka / 宝塚市, Hyogo / 兵庫県, Japan / 日本",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Buddhist_Altar_(Nipponji_Temple_Complex)_(47701784).jpg"
+      },
+      {
+        "caption": "Indosan Nipponji Temple grounds",
+        "src": "/assets/tourism/indosan-nippon-japanese-temple-gallery-1.webp",
+        "srcSmall": "/assets/tourism/indosan-nippon-japanese-temple-gallery-1-small.webp",
+        "width": 1280,
+        "height": 857,
+        "smallWidth": 520,
+        "author": "Hideyuki KAMON from Takarazuka / 宝塚市, Hyogo / 兵庫県, Japan / 日本",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Nipponji_Temple_Complex_(47701746).jpg"
+      },
+      {
+        "caption": "Bell pavilion on the grounds of Indosan Nipponji",
+        "src": "/assets/tourism/indosan-nippon-japanese-temple-gallery-extra0.webp",
+        "srcSmall": "/assets/tourism/indosan-nippon-japanese-temple-gallery-extra0-small.webp",
+        "width": 1280,
+        "height": 960,
+        "smallWidth": 520,
+        "author": "Neil Satyam",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Bell_@_Japanese_Temple,_Bodh_Gaya,_India_-_panoramio.jpg"
+      },
+      {
+        "caption": "Buddha altar inside Indosan Nipponji",
+        "src": "/assets/tourism/indosan-nippon-japanese-temple-gallery-extra2.webp",
+        "srcSmall": "/assets/tourism/indosan-nippon-japanese-temple-gallery-extra2-small.webp",
+        "width": 1280,
+        "height": 960,
+        "smallWidth": 520,
+        "author": "Hiroki Ogawa",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Indosan_Nippon_Japanese_Temple_Bodh_Gaya_India_-_panoramio_(3).jpg"
+      },
+      {
+        "caption": "Indosan Nipponji in Bodh Gaya",
+        "src": "/assets/tourism/indosan-nippon-japanese-temple-gallery-extra3.webp",
+        "srcSmall": "/assets/tourism/indosan-nippon-japanese-temple-gallery-extra3-small.webp",
+        "width": 1280,
+        "height": 720,
+        "smallWidth": 520,
+        "author": "Rohit Sharma",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Indosan_Nippon_Japanese_Temple,_Bodhgaya.jpg"
       }
     ]
   },
@@ -926,6 +1322,66 @@
         "width": 1280,
         "height": 960,
         "smallWidth": 520
+      },
+      {
+        "caption": "Daijokyo Buddhist Temple exterior",
+        "src": "/assets/tourism/daijokyo-buddhist-temple-gallery-0.webp",
+        "srcSmall": "/assets/tourism/daijokyo-buddhist-temple-gallery-0-small.webp",
+        "width": 1280,
+        "height": 960,
+        "smallWidth": 520,
+        "author": "Hiroki Ogawa",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Daijokyo_Buddist_Temple_Bodh_Gaya_India_-_panoramio.jpg"
+      },
+      {
+        "caption": "Approach to the Daijokyo temple complex",
+        "src": "/assets/tourism/daijokyo-buddhist-temple-gallery-3.webp",
+        "srcSmall": "/assets/tourism/daijokyo-buddhist-temple-gallery-3-small.webp",
+        "width": 960,
+        "height": 1280,
+        "smallWidth": 390,
+        "author": "Vinayaraj",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Great_Buddha_Statue,_Buddha_Gaya_and_surrounding_places-_IRCTC_2017_(19).jpg"
+      },
+      {
+        "caption": "Temple roofs at the Daijokyo complex",
+        "src": "/assets/tourism/daijokyo-buddhist-temple-gallery-5.webp",
+        "srcSmall": "/assets/tourism/daijokyo-buddhist-temple-gallery-5-small.webp",
+        "width": 1280,
+        "height": 960,
+        "smallWidth": 520,
+        "author": "Vinayaraj",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Great_Buddha_Statue,_Buddha_Gaya_and_surrounding_places-_IRCTC_2017_(21).jpg"
+      },
+      {
+        "caption": "Facade of Daijokyo Buddhist Temple",
+        "src": "/assets/tourism/daijokyo-buddhist-temple-gallery-6.webp",
+        "srcSmall": "/assets/tourism/daijokyo-buddhist-temple-gallery-6-small.webp",
+        "width": 1280,
+        "height": 960,
+        "smallWidth": 520,
+        "author": "Vinayaraj",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Great_Buddha_Statue,_Buddha_Gaya_and_surrounding_places-_IRCTC_2017_(22).jpg"
+      },
+      {
+        "caption": "The Daijokyo prayer hall from the entrance",
+        "src": "/assets/tourism/daijokyo-buddhist-temple-gallery-7.webp",
+        "srcSmall": "/assets/tourism/daijokyo-buddhist-temple-gallery-7-small.webp",
+        "width": 1280,
+        "height": 960,
+        "smallWidth": 520,
+        "author": "Vinayaraj",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Great_Buddha_Statue,_Buddha_Gaya_and_surrounding_places-_IRCTC_2017_(23).jpg"
       }
     ]
   },
@@ -990,6 +1446,54 @@
         "width": 1280,
         "height": 960,
         "smallWidth": 520
+      },
+      {
+        "caption": "Drum at the Chinese Temple",
+        "src": "/assets/tourism/chinese-buddhist-temple-gallery-0.webp",
+        "srcSmall": "/assets/tourism/chinese-buddhist-temple-gallery-0-small.webp",
+        "width": 960,
+        "height": 1280,
+        "smallWidth": 390,
+        "author": "Neil Satyam",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Drum_at_Chinese_Temple_@_Bodh_Gaya,_India_-_panoramio.jpg"
+      },
+      {
+        "caption": "Courtyard and fountain at the Chinese Temple",
+        "src": "/assets/tourism/chinese-buddhist-temple-gallery-8.webp",
+        "srcSmall": "/assets/tourism/chinese-buddhist-temple-gallery-8-small.webp",
+        "width": 1280,
+        "height": 957,
+        "smallWidth": 520,
+        "author": "Admantine123",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:A_temple_complex_at_Bodhgaya,_Bihar.jpg"
+      },
+      {
+        "caption": "Gate and statues in the Chinese Temple courtyard",
+        "src": "/assets/tourism/chinese-buddhist-temple-gallery-13.webp",
+        "srcSmall": "/assets/tourism/chinese-buddhist-temple-gallery-13-small.webp",
+        "width": 1280,
+        "height": 962,
+        "smallWidth": 520,
+        "author": "Sumitsurai",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Mahabodhi_Chinese_Temple_-_Bodh_Gaya_(5).jpg"
+      },
+      {
+        "caption": "Street entrance of the Chinese Temple",
+        "src": "/assets/tourism/chinese-buddhist-temple-gallery-22.webp",
+        "srcSmall": "/assets/tourism/chinese-buddhist-temple-gallery-22-small.webp",
+        "width": 1280,
+        "height": 960,
+        "smallWidth": 520,
+        "author": "Ktoya",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Ktoya,_Chinese_Temple,_Bodh_Gaya_86.jpg"
       }
     ]
   },
@@ -1100,6 +1604,54 @@
         "width": 1280,
         "height": 853,
         "smallWidth": 520
+      },
+      {
+        "caption": "Brickwork on the Sujata Stupa",
+        "src": "/assets/tourism/sujata-stupa-gallery-2.webp",
+        "srcSmall": "/assets/tourism/sujata-stupa-gallery-2-small.webp",
+        "width": 1280,
+        "height": 960,
+        "smallWidth": 520,
+        "author": "Photo Dharma from Penang, Malaysia",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Bodh_Gaya_-_Stupa_Bricks_(9219580421).jpg"
+      },
+      {
+        "caption": "The rear side of Sujata Stupa",
+        "src": "/assets/tourism/sujata-stupa-gallery-6.webp",
+        "srcSmall": "/assets/tourism/sujata-stupa-gallery-6-small.webp",
+        "width": 1280,
+        "height": 720,
+        "smallWidth": 520,
+        "author": "Rohit Sharma",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Sujata_Stupa_back.jpg"
+      },
+      {
+        "caption": "Excavated structures at Sujata Garh",
+        "src": "/assets/tourism/sujata-stupa-gallery-12.webp",
+        "srcSmall": "/assets/tourism/sujata-stupa-gallery-12-small.webp",
+        "width": 1280,
+        "height": 853,
+        "smallWidth": 520,
+        "author": "Sumitsurai",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Sujata_Garh_Ruins_-_Senanigrama_03.jpg"
+      },
+      {
+        "caption": "Ruins at Sujata Garh in Bakraur",
+        "src": "/assets/tourism/sujata-stupa-gallery-14.webp",
+        "srcSmall": "/assets/tourism/sujata-stupa-gallery-14-small.webp",
+        "width": 1280,
+        "height": 793,
+        "smallWidth": 520,
+        "author": "Sumitsurai",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Sujata_Garh_Ruins_-_Senanigrama_01.jpg"
       }
     ]
   },
@@ -1165,6 +1717,54 @@
         "width": 960,
         "height": 1280,
         "smallWidth": 390
+      },
+      {
+        "caption": "The road approaching Dungeshwari Hill",
+        "src": "/assets/tourism/dungeshwari-cave-temple-gallery-3.webp",
+        "srcSmall": "/assets/tourism/dungeshwari-cave-temple-gallery-3-small.webp",
+        "width": 1280,
+        "height": 960,
+        "smallWidth": 520,
+        "author": "Photo Dharma from Penang, Malaysia",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:002_Approach_Road_(9222382260).jpg"
+      },
+      {
+        "caption": "Image of the ascetic Buddha at Dungeshwari",
+        "src": "/assets/tourism/dungeshwari-cave-temple-gallery-7.webp",
+        "srcSmall": "/assets/tourism/dungeshwari-cave-temple-gallery-7-small.webp",
+        "width": 960,
+        "height": 1280,
+        "smallWidth": 390,
+        "author": "Photo Dharma from Penang, Malaysia",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:006_Ascetic_Bodhisatta_(9219590197).jpg"
+      },
+      {
+        "caption": "Inside the Pragbodhi cave",
+        "src": "/assets/tourism/dungeshwari-cave-temple-gallery-21.webp",
+        "srcSmall": "/assets/tourism/dungeshwari-cave-temple-gallery-21-small.webp",
+        "width": 1280,
+        "height": 853,
+        "smallWidth": 520,
+        "author": "Kết Nối Việt Nam",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "source": "https://commons.wikimedia.org/wiki/File:K%E1%BA%BFt_N%E1%BB%91i_Vi%E1%BB%87t_Nam_Pragbodhi_cave_(2).jpg"
+      },
+      {
+        "caption": "Prayer flags at the Mahakala caves",
+        "src": "/assets/tourism/dungeshwari-cave-temple-gallery-24.webp",
+        "srcSmall": "/assets/tourism/dungeshwari-cave-temple-gallery-24-small.webp",
+        "width": 1280,
+        "height": 960,
+        "smallWidth": 520,
+        "author": "Michael Eisenriegler",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Michael_Eisenriegler_Prayer_Flags_at_the_Mahakala_Caves.jpg"
       }
     ]
   },
@@ -1257,6 +1857,54 @@
         "width": 853,
         "height": 1280,
         "smallWidth": 347
+      },
+      {
+        "caption": "Muchalinda shielding the Buddha",
+        "src": "/assets/tourism/muchalinda-sarovar-gallery-1.webp",
+        "srcSmall": "/assets/tourism/muchalinda-sarovar-gallery-1-small.webp",
+        "width": 1280,
+        "height": 702,
+        "smallWidth": 520,
+        "author": "Alok Kumar",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Mucalinda_protecting_Buddha.jpg"
+      },
+      {
+        "caption": "The pond at the Mahabodhi complex",
+        "src": "/assets/tourism/muchalinda-sarovar-gallery-2.webp",
+        "srcSmall": "/assets/tourism/muchalinda-sarovar-gallery-2-small.webp",
+        "width": 1280,
+        "height": 766,
+        "smallWidth": 520,
+        "author": "Neil Satyam",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Pond_@_Mahabodhi_temple_,_Gaya_-_panoramio.jpg"
+      },
+      {
+        "caption": "Muchalinda Lake and the surrounding garden",
+        "src": "/assets/tourism/muchalinda-sarovar-gallery-7.webp",
+        "srcSmall": "/assets/tourism/muchalinda-sarovar-gallery-7-small.webp",
+        "width": 1280,
+        "height": 860,
+        "smallWidth": 520,
+        "author": "Chandan Singh from India",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Mucalinda_Lake.Bodhgaya_(5601052111).jpg"
+      },
+      {
+        "caption": "A view of Muchalinda Lake",
+        "src": "/assets/tourism/muchalinda-sarovar-gallery-8.webp",
+        "srcSmall": "/assets/tourism/muchalinda-sarovar-gallery-8-small.webp",
+        "width": 1280,
+        "height": 1024,
+        "smallWidth": 520,
+        "author": "Chandan Singh from India",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Mucalinda_Lake_(5500899914).jpg"
       }
     ]
   },
@@ -1321,6 +1969,54 @@
         "width": 1280,
         "height": 1059,
         "smallWidth": 520
+      },
+      {
+        "caption": "An inscribed seal from the Bodh Gaya excavations",
+        "src": "/assets/tourism/archaeological-museum-bodhgaya-gallery-0.webp",
+        "srcSmall": "/assets/tourism/archaeological-museum-bodhgaya-gallery-0-small.webp",
+        "width": 1280,
+        "height": 719,
+        "smallWidth": 520,
+        "author": "Sumitsurai",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Antiquities_From_Bodhgaya_Excavation_1952_-_ASIBGMG-1S-4_-_Bodh_Gaya_ASI_Museum_-_12_-_Seal_-_02.jpg"
+      },
+      {
+        "caption": "An excavated lamp in the museum collection",
+        "src": "/assets/tourism/archaeological-museum-bodhgaya-gallery-13.webp",
+        "srcSmall": "/assets/tourism/archaeological-museum-bodhgaya-gallery-13-small.webp",
+        "width": 1280,
+        "height": 793,
+        "smallWidth": 520,
+        "author": "Sumitsurai",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Antiquities_From_Bodhgaya_Excavation_1952_-_ASIBGMG-1S-4_-_Bodh_Gaya_ASI_Museum_-_14_-_Lamp_-_01.jpg"
+      },
+      {
+        "caption": "Vase from the Bodh Gaya excavations",
+        "src": "/assets/tourism/archaeological-museum-bodhgaya-gallery-18.webp",
+        "srcSmall": "/assets/tourism/archaeological-museum-bodhgaya-gallery-18-small.webp",
+        "width": 1176,
+        "height": 1280,
+        "smallWidth": 478,
+        "author": "Sumitsurai",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Antiquities_From_Bodhgaya_Excavation_1952_-_ASIBGMG-1S-4_-_Bodh_Gaya_ASI_Museum_-_24_-_Vase_-_01.jpg"
+      },
+      {
+        "caption": "Stone railing fragment in the museum collection",
+        "src": "/assets/tourism/archaeological-museum-bodhgaya-gallery-20.webp",
+        "srcSmall": "/assets/tourism/archaeological-museum-bodhgaya-gallery-20-small.webp",
+        "width": 543,
+        "height": 1280,
+        "smallWidth": 221,
+        "author": "Sumitsurai",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Mahabodhi_Temple_Railing_-_Bodh_Gaya_ASI_Museum_-_02.jpg"
       }
     ]
   }

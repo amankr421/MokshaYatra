@@ -101,14 +101,12 @@ body:has(.tourism-hero) .site-nav { background: linear-gradient(180deg, #322018b
 .tour-source { display: block; color: var(--tour-muted); font-size: .8rem; }
 .tour-source a, .tour-prose a { color: var(--tour-wine); }
 .tour-share small { display: block; margin-top: .35rem; color: #fff4de; }
-.tour-masonry { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1.05rem; }
-.tour-masonry figure { min-width: 0; grid-column: span 2; }
-.tour-masonry figure:nth-child(4n+1), .tour-masonry figure:nth-child(4n+4) { grid-column: span 3; }
-.tour-masonry button { display: block; width: 100%; background: #e8d7bf; border: 0; border-radius: 7px; overflow: hidden; cursor: zoom-in; }
-.tour-masonry img { display: block; width: 100%; height: clamp(10rem, 30vw, 23rem); object-fit: cover; }
-.tour-masonry figcaption { color: var(--tour-ink); padding-block: .3rem; font-size: .91rem; }
-.tour-masonry small { display: block; color: var(--tour-muted); font-size: .76rem; }
-.tour-masonry a { color: var(--tour-wine); }
+.tour-destination-gallery { border-block: 1px solid var(--tour-edge); }
+.tour-destination-gallery .gallery { background: #fbf4e4; scroll-margin-top: 5.25rem; }
+.tour-destination-gallery .gallery-slide img { object-position: center 28%; }
+.tour-destination-gallery .gallery-slide figcaption { overflow-wrap: anywhere; }
+.tour-destination-gallery .tour-inline-credit { justify-content: center; margin-top: .6rem; }
+.tour-destination-gallery .tour-inline-credit a { color: var(--tour-wine); }
 .tour-lightbox { width: min(100% - 1rem, 68rem); max-height: 95dvh; overflow: auto; margin: auto; background: #261b16; color: #fff5e7; padding: .9rem; border: 0; border-radius: 8px; }
 .tour-lightbox::backdrop { background: #1a100ce9; }
 .tour-lightbox figure { margin-block: .3rem; text-align: center; }
@@ -179,9 +177,6 @@ html:has(.tour-lightbox[open]) { overflow: hidden; }
   .tourism-hero-statue::after { background: linear-gradient(0deg, #21130df0, #21130d9c 45%, #21130d32 76%, #21130daa); }
   .tourism-hero-statue .tour-hero-photo { object-position: 55% top; }
   .tour-hero-inner { padding-top: 5rem; }
-  .tour-masonry { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .tour-masonry figure, .tour-masonry figure:nth-child(4n+1), .tour-masonry figure:nth-child(4n+4) { grid-column: span 1; }
-  .tour-masonry figure:first-child { grid-column: 1 / -1; }
   .tour-trail span[aria-current='page'] { max-width: 38ch; }
   .tour-map-controls { align-items: start; }
 }
@@ -213,11 +208,11 @@ html:has(.tour-lightbox[open]) { overflow: hidden; }
 .tourism-hero-portrait::after { background: linear-gradient(90deg, #4c251d 0 46%, #4c251dac 55%, transparent 75%); }
 .tourism-page .tour-anchors { background: #f1e2cb; }
 .tourism-page .tour-facts { border-radius: 14px; padding-inline: 1.25rem; }
-.tourism-page .tour-masonry button { border-radius: 13px; }
-.tourism-page .tour-masonry figure { margin: 0; }
-.tourism-page .tour-masonry img { object-position: center 35%; }
-.tourism-page .tour-masonry img[src*="great-buddha-statue-exterior"] { object-fit: contain; background: #244d7f; }
 .tourism-page .tour-hotel { border: 1px solid #deccb0; border-top: 3px solid var(--tour-gold); border-radius: 12px; padding: 1.35rem; }
+.tour-hotel-photo { margin: -1.35rem -1.35rem 1rem; position: relative; overflow: hidden; border-radius: 10px 10px 0 0; }
+.tourism-page .tour-hotel-photo img { display: block; height: clamp(10rem, 22vw, 14rem); margin: 0; object-position: center 35%; }
+.tour-hotel-photo figcaption { position: absolute; inset: auto .55rem .5rem .55rem; width: fit-content; color: #fff7e6; background: #25160dea; border-radius: 5px; padding: .28rem .55rem; font-size: .72rem; }
+.tour-hotel-photo .tour-inline-credit { padding: .35rem .65rem; }
 .tourism-page .tour-hotel .tour-actions { margin-top: 1rem; }
 .tour-inline-credit { display: flex; flex-wrap: wrap; gap: .2rem .6rem; }
 .tour-inline-credit > * + * { margin-inline-start: .45rem; }
@@ -255,5 +250,4 @@ html:has(.tour-lightbox[open]) { overflow: hidden; }
 }
 @media (max-width: 460px) {
   .tour-featured-grid { grid-template-columns: minmax(0, 1fr); }
-  .tourism-page .tour-masonry figcaption { overflow-wrap: anywhere; }
 }

@@ -10,6 +10,7 @@ const kinds = {
   destinations: { model: TourismDestination, seed: seedDestinations },
   packages: { model: TourismPackage, seed: seedPackages },
 };
+const galleryAdditions = new Map(seedDestinations.map((item) => [item.id, item.photos.filter((photo) => /-gallery-[a-z0-9]+\.webp$/.test(photo.src))]));
 
 function text(value, max, required = false) {
   const result = typeof value === 'string' ? value.trim() : '';
@@ -63,7 +64,16 @@ async function catalog(includeDrafts = false) {
   const [destinationUpdates, packageUpdates] = await Promise.all([
     TourismDestination.find().limit(200).lean(), TourismPackage.find().limit(200).lean(),
   ]);
-  const destinations = merge(seedDestinations, destinationUpdates);
+  const destinations = merge(seedDestinations, destinationUpdates.map((entry) => {
+    const { content } = entry;
+    const additions = galleryAdditions.get(entry._id);
+    if (!content.published || content.galleryExpanded || !additions?.length) return entry;
+    const photos = [...content.photos];
+    for (const photo of additions) {
+      if (!photos.some((existing) => existing.src === photo.src || existing.source === photo.source)) photos.push(photo);
+    }
+    return { ...entry, content: { ...content, photos: photos.slice(0, 12) } };
+  }));
   const packageSeeds = new Map(seedPackages.map((item) => [item.id, item]));
   const packages = merge(seedPackages, packageUpdates.filter(({ _id, content }) => {
     const seed = packageSeeds.get(_id);
@@ -127,7 +137,7 @@ function destination(id, input, known, existing) {
       website: url(hotel?.website, { optional: true }), photo: hotel?.photo ? photo(hotel.photo, existing) : undefined,
     })),
     source: url(input.source), verifiedOn: dateOnly(input.verifiedOn), transport, coordinates: coordinates ?? null,
-    featured: input.featured === true, published, photos,
+    featured: input.featured === true, published, photos, galleryExpanded: true,
   };
 }
 

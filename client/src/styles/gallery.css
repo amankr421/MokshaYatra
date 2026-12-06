@@ -92,6 +92,9 @@ body.dark-mode .gallery {
 
 .gallery-slide[data-offset='0'] img { transform: scale(1); }
 
+.gallery-enlarge { position: absolute; inset: 0; z-index: 1; border: 0; background: transparent; cursor: zoom-in; pointer-events: auto; }
+.gallery-enlarge:focus-visible { outline: 3px solid #ffdda4; outline-offset: -5px; }
+
 .gallery-slide figcaption {
   display: grid;
   gap: .15rem;

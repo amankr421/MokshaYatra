@@ -1,6 +1,7 @@
 import React, { useId, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { inlineAttribution, modificationNotice } from '../../../shared/tourism/attribution.mjs'
+import GalleryCarousel from '../components/common/GalleryCarousel'
 import { destinationPath, findDestinations, mapLabel, mapsDirections, packagePath } from './catalog'
 import '../styles/tourism.css'
 
@@ -125,16 +126,13 @@ export function TourGallery({ photos, title }) {
   const move = (delta) => setIndex((current) => (current + delta + photos.length) % photos.length)
   if (!photos.length) return null
   const current = photos[index] || photos[0]
-  return <section id="photos" className="tour-section">
-    <div className="tour-heading"><h2>Photo gallery</h2></div>
-    <div className="tour-masonry">
-      {photos.map((photo, i) => <figure key={photo.src}>
-        <button type="button" aria-label={`Enlarge ${photo.caption}`} onClick={() => { setIndex(i); dialog.current.showModal() }}>
-          <TourPhoto photo={photo} />
-        </button>
-        <figcaption>{photo.caption}<PhotoAttribution photo={photo} /></figcaption>
-      </figure>)}
-    </div>
+  return <div className="tour-destination-gallery">
+    <GalleryCarousel id="photos" title="Photo gallery" label={`${title} photos`}
+      key={photos.map((photo) => photo.src).join('|')}
+      photos={photos.map((photo) => ({ ...photo, id: photo.src, title: photo.caption }))}
+      renderPhoto={(photo, active) => <TourPhoto photo={photo} sizes={active ? '(max-width: 680px) 76vw, 52vw' : '280px'} alt={active ? photo.caption : ''} draggable="false" />}
+      renderCredit={(photo) => <PhotoAttribution photo={photo} />}
+      onOpen={(i) => { setIndex(i); dialog.current.showModal() }} />
     <dialog className="tour-lightbox" ref={dialog} aria-label={`${title} photo gallery`} onKeyDown={(event) => {
       if (event.key === 'ArrowLeft') move(-1)
       if (event.key === 'ArrowRight') move(1)
@@ -155,7 +153,7 @@ export function TourGallery({ photos, title }) {
         <button type="button" onClick={() => move(1)} aria-label="Next photo">→</button>
       </div>}
     </dialog>
-  </section>
+  </div>
 }
 
 export function DestinationMap({ item, items = [] }) {
