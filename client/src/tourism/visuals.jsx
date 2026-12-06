@@ -82,7 +82,7 @@ export function DestinationSearch({ items, compact = false, value, onChange, onN
 
 export function DestinationCard({ item }) {
   return <Link to={destinationPath(item.id)} className="tour-card">
-    <div className={`tour-card-photo${item.id === 'great-buddha-statue' ? ' tour-photo-statue' : ''}`}><TourPhoto photo={item.photos[0]} /></div>
+    <div className="tour-card-photo"><TourPhoto photo={item.photos[0]} /></div>
     <div className="tour-card-content">
       <p className="tour-kicker">{item.area} · {item.category}</p>
       <h3>{item.title}</h3>
