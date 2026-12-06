@@ -109,7 +109,7 @@ function destination(id, input, known) {
       category: text(hotel?.category, 80), distance: text(hotel?.distance, 120),
       website: url(hotel?.website, { optional: true }), photo: hotel?.photo ? photo(hotel.photo) : undefined,
     })),
-    source: url(input.source), verifiedOn: dateOnly(input.verifiedOn), transport, coordinates,
+    source: url(input.source), verifiedOn: dateOnly(input.verifiedOn), transport, coordinates: coordinates ?? null,
     featured: input.featured === true, published, photos,
   };
 }
@@ -141,7 +141,7 @@ async function saveCatalog(kind, id, body) {
   known.add(id);
   const content = kind === 'destinations' ? destination(id, body || {}, known) : travelPackage(id, body || {}, new Set(current.destinations.map((item) => item.id)));
   const { model } = kinds[kind];
-  await model.findByIdAndUpdate(id, { $set: { content } }, { upsert: true, new: true, runValidators: true });
+  await model.findByIdAndUpdate(id, { $set: { content } }, { upsert: true, new: true, runValidators: true }).lean();
   return content;
 }
 

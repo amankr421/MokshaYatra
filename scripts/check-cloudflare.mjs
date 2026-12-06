@@ -134,6 +134,20 @@ const tourCatalog = await request('GET', '/api/tourism/catalog', 200);
 assert.equal(tourCatalog.packages.length, 5);
 assert.ok(tourCatalog.destinations.length >= 12);
 await request('GET', '/api/tourism/admin/catalog', 401);
+const adminCatalog = await request('GET', '/api/tourism/admin/catalog', 200, null, 'admin');
+const metta = adminCatalog.destinations.find(({ id }) => id === 'metta-buddharam-temple');
+const destinationEditor = '/api/tourism/admin/catalog/destinations/' + metta.id;
+await request('PUT', destinationEditor, 400, { ...metta, photos: [{ ...metta.photos[0], src: 'javascript:void(0)' }] }, 'admin');
+await request('PUT', destinationEditor, 200, { ...metta, published: false }, 'admin');
+assert.equal((await request('GET', '/api/tourism/catalog', 200)).destinations.some(({ id }) => id === metta.id), false);
+await request('PUT', destinationEditor, 200, metta, 'admin');
+assert.equal((await request('GET', '/api/tourism/catalog', 200)).destinations.some(({ id }) => id === metta.id), true);
+const explorer = adminCatalog.packages.find(({ id }) => id === 'bodh-gaya-explorer');
+const packageEditor = '/api/tourism/admin/catalog/packages/' + explorer.id;
+await request('PUT', packageEditor, 200, { ...explorer, pricePaise: 124500, enabled: false }, 'admin');
+assert.equal((await request('GET', '/api/tourism/catalog', 200)).packages.some(({ id }) => id === explorer.id), false);
+assert.equal((await request('GET', '/api/tourism/admin/catalog', 200, null, 'admin')).packages.find(({ id }) => id === explorer.id).pricePaise, 124500);
+await request('PUT', packageEditor, 200, explorer, 'admin');
 await request('POST', '/api/tourism/enquiries', 401, {});
 const { reference: tourRef } = await request('POST', '/api/tourism/enquiries', 201, {
   packageId: 'gaya-ji-darshan', date: details.travelDate, adults: 2, children: 1, duration: 1,
