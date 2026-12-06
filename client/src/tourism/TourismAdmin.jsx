@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { formatDate, formatINR } from '../utils/adminHelpers'
 import { areas, categories, destinationPath, packagePath, tourStatuses, useTourismCatalog } from './catalog'
 import { convertTour, getTourAdminCatalog, saveTourCatalog, sendQuote, tourInbox, updateTourStage, uploadTourPhoto } from './api'
@@ -25,12 +25,30 @@ function Select({ label, value = '', onChange, options, required = false }) {
 }
 
 function Multi({ label, values = [], options, onChange }) {
-  return <label>{label}
-    <select multiple size={Math.min(7, options.length)} value={values}
-      onChange={(event) => onChange([...event.target.selectedOptions].map((option) => option.value))}>
-      {options.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-    </select>
-  </label>
+  const [search, setSearch] = useState('')
+  const matches = options.filter(([id, name]) => matchesSearch(search, id, name))
+  return <fieldset className="tour-checkbox-picker">
+    <legend>{label}</legend>
+    <label>Search destinations<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
+    <div className="tour-checkbox-options">
+      {matches.map(([id, name]) => <Check key={id} label={name} checked={values.includes(id)}
+        onChange={(checked) => onChange(checked ? [...values, id] : values.filter((value) => value !== id))} />)}
+      {!matches.length && <p>No matching destinations.</p>}
+    </div>
+    <small>{values.length} selected</small>
+  </fieldset>
+}
+
+const matchesSearch = (search, ...parts) => parts.join(' ').toLowerCase().includes(search.trim().toLowerCase())
+const photoUrl = (src) => /^(?:https:\/\/|\/assets\/tourism\/|\/api\/tourism\/photos\/)/.test(src || '')
+
+function AdminPhoto({ photo, className = '', text = 'No photo' }) {
+  const [broken, setBroken] = useState('')
+  return <div className={className}>
+    {photoUrl(photo?.src) && photo.src !== broken
+      ? <img key={photo.src} src={photo.src} alt={photo.caption || ''} loading="lazy" onError={() => setBroken(photo.src)} />
+      : <span>{text}</span>}
+  </div>
 }
 
 async function resizePhoto(file) {
@@ -54,7 +72,6 @@ async function resizePhoto(file) {
 
 function EditPhoto({ photo, onChange, setUploading }) {
   const [error, setError] = useState('')
-  const [broken, setBroken] = useState('')
   const replacePhoto = (fields) => onChange({ ...newPhoto, caption: photo.caption, ...fields })
 
   async function upload(event) {
@@ -70,25 +87,24 @@ function EditPhoto({ photo, onChange, setUploading }) {
     finally { setUploading(false) }
   }
 
-  return <div className="tour-form-grid">
+  return <div className="tour-admin-photo-fields">
+    <AdminPhoto photo={photo} className="tour-admin-photo-preview" text="Photo preview" />
     <Input label="Photo URL or bundled asset" value={photo.src} required onChange={(src) => replacePhoto({ src })} />
     <label>Upload photo<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={upload} /></label>
     <Input label="Photo Title / Caption" value={photo.caption} required maxLength={180} onChange={(caption) => onChange({ ...photo, caption })} />
     <Input label="Photographer / Image Credit" value={photo.author} maxLength={180} onChange={(author) => onChange({ ...photo, author })} />
     <Input label="Original Source URL" type="url" value={photo.source} onChange={(source) => onChange({ ...photo, source })} />
-    {photo.src && photo.src !== broken && /^(?:https:\/\/|\/assets\/tourism\/|\/api\/tourism\/photos\/)/.test(photo.src) &&
-      <img key={photo.src} className="tour-admin-photo-preview" src={photo.src} alt={photo.caption || 'Photo preview'} onError={() => setBroken(photo.src)} />}
     {error && <p className="tour-error" role="alert">{error}</p>}
   </div>
 }
 
 function Rows({ label, items = [], onChange, make, render, max = 12, cover = false }) {
-  return <fieldset className="tour-admin-stack">
+  return <fieldset className={cover ? 'tour-photo-cards' : 'tour-admin-stack'}>
     <legend>{label}</legend>
     {items.map((item, index) => <div className="tour-admin-stack" key={index}>
       {render(item, (next) => onChange(items.map((old, i) => i === index ? next : old)), index)}
       <div className="tour-actions">
-        {cover && (index === 0 ? <span>Cover photo</span> : <button className="tour-button tour-button-outline" type="button"
+        {cover && (index === 0 ? <span className="tour-record-status">Cover photo</span> : <button className="tour-button tour-button-outline" type="button"
           onClick={() => onChange([item, ...items.filter((_, i) => i !== index)])}>Set as cover</button>)}
         <button className="tour-button tour-button-outline" type="button" onClick={() => onChange(items.filter((_, i) => i !== index))}>Remove {index + 1}</button>
         {index > 0 && <button className="tour-button tour-button-outline" type="button" onClick={() => {
@@ -97,23 +113,45 @@ function Rows({ label, items = [], onChange, make, render, max = 12, cover = fal
         }}>Move up</button>}
       </div>
     </div>)}
-    {items.length < max && <div className="tour-actions"><button className="tour-button tour-button-outline" type="button" onClick={() => onChange([...items, make()])}>Add item</button></div>}
+    {items.length < max && <div className="tour-actions"><button className="tour-button tour-button-outline" type="button" onClick={() => onChange([...items, make()])}>{cover ? 'Add photo' : 'Add item'}</button></div>}
   </fieldset>
 }
 
-function CatalogForm({ kind, current, destinations, save, busy }) {
+function CatalogForm({ kind, current, destinations, save, busy, message, error }) {
   const isDestination = kind === 'destinations'
   const [draft, setDraft] = useState(current)
   const [uploading, setUploading] = useState(false)
+  const [tab, setTab] = useState('basic')
+  const [invalidField, setInvalidField] = useState(null)
+  const preview = useRef(null)
+  const tabs = isDestination
+    ? [['basic', 'Basic Info'], ['history', 'History'], ['photos', 'Photos'], ['hotels', 'Hotels'], ['transport', 'Transport'], ['visitor', 'Visitor Information']]
+    : [['basic', 'Basic Info'], ['itinerary', 'Itinerary'], ['photos', 'Photos'], ['services', 'Services'], ['transport', 'Transport'], ['visitor', 'Traveller Information']]
+  useEffect(() => {
+    if (!invalidField) return
+    invalidField.reportValidity()
+    setInvalidField(null)
+  }, [invalidField])
+  const panel = (id, contents) => <section id={`editor-panel-${id}`} data-tab={id} role="tabpanel" aria-labelledby={`editor-tab-${id}`}
+    className="tour-editor-panel" hidden={tab !== id}>{contents}</section>
   const related = destinations.filter((entry) => entry.id !== draft.id).map(({ id, title }) => [id, title])
   const all = destinations.map(({ id, title, published }) => [id, title + (published ? '' : ' (draft)')])
+  const cover = isDestination ? draft.photos?.[0] : destinations.find((place) => place.id === draft.image)?.photos?.[0]
+  const status = catalogStatus(current, isDestination)
+  const publicPath = status === 'Published' && (isDestination ? destinationPath(current.id) : packagePath(current.id))
   const update = (key, value) => setDraft((entry) => ({ ...entry, [key]: value }))
   const input = (key, label, props) => <Input key={key} label={label} value={draft[key]} onChange={(value) => update(key, value)} {...props} />
   const listInput = (key, label) => <Input key={key} label={label} multiline
     value={typeof draft[key] === 'string' ? draft[key] : (draft[key] || []).join('\n')} onChange={(value) => update(key, value)} />
   function submit(event) {
     event.preventDefault()
-    if (uploading) return
+    if (uploading || busy) return
+    const invalid = Array.from(event.currentTarget.elements).find((field) => field.willValidate && !field.validity.valid)
+    if (invalid) {
+      setTab(invalid.closest('[data-tab]').dataset.tab)
+      setInvalidField(invalid)
+      return
+    }
     const fields = { ...draft }
     for (const key of ['aliases', 'activities', 'inclusions', 'extras', 'exclusions', 'travellers']) {
       if (typeof fields[key] === 'string') fields[key] = fields[key].split('\n').map((value) => value.trim()).filter(Boolean)
@@ -125,9 +163,26 @@ function CatalogForm({ kind, current, destinations, save, busy }) {
     save(fields)
   }
 
-  return <form className="tour-form tour-admin-editor" onSubmit={submit}>
-    {uploading && <p role="status">Uploading photo…</p>}
-    <fieldset className="tour-editor-fields tour-admin-stack" disabled={uploading}>
+  return <form className="tour-form tour-admin-editor" onSubmit={submit} noValidate>
+    <header className="tour-record-heading">
+      <div><h2>{current.id ? 'Edit' : 'Add'} {isDestination ? 'destination' : 'travel package'}</h2>
+        {draft.title && <p>{draft.title}</p>}</div>
+      <span className="tour-record-status" data-status={status}>{status}</span>
+    </header>
+    <div className="tour-editor-tabs" role="tablist" aria-label="Editor sections" onKeyDown={(event) => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
+      event.preventDefault()
+      const index = tabs.findIndex(([id]) => id === tab)
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1
+        : (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length
+      setTab(tabs[next][0])
+      event.currentTarget.children[next].focus()
+    }}>
+      {tabs.map(([id, label]) => <button key={id} type="button" id={`editor-tab-${id}`} role="tab" aria-selected={tab === id}
+        aria-controls={`editor-panel-${id}`} tabIndex={tab === id ? 0 : -1} onClick={() => setTab(id)}>{label}</button>)}
+    </div>
+    <fieldset className="tour-editor-fields" disabled={uploading || busy}>
+    {panel('basic', <>
     <div className="tour-form-grid">
       {input('id', 'URL identifier (lowercase with hyphens)', { required: true, readOnly: !!current.id, maxLength: 64 })}
       {input('title', 'Title', { required: true, maxLength: 120 })}
@@ -137,6 +192,24 @@ function CatalogForm({ kind, current, destinations, save, busy }) {
       <div className="tour-form-grid">
         <Select label="Location" value={draft.area} options={areas.map((value) => [value, value])} onChange={(value) => update('area', value)} />
         <Select label="Category" value={draft.category} options={categories.map((value) => [value, value])} onChange={(value) => update('category', value)} />
+        <Check label="Feature on the public website" checked={draft.featured} onChange={(value) => update('featured', value)} />
+        <Check label="Publish destination" checked={draft.published} onChange={(value) => update('published', value)} />
+      </div>
+      {listInput('aliases', 'Alternate names and keywords (one per line)')}
+    </> : <div className="tour-form-grid">
+      {input('duration', 'Duration', { required: true, maxLength: 70 })}
+      <Input label="Provisional group price in INR (1–4 travellers)" type="number" min="1" step="0.01"
+        value={draft.price ?? (draft.pricePaise ? draft.pricePaise / 100 : '')} onChange={(value) => setDraft((entry) => ({ ...entry, price: value, priceApproved: false }))} />
+      {!draft.archived && !draft.quoteOnly && <>
+        <Check label="Show this itinerary on the public site" checked={draft.enabled} onChange={(value) => update('enabled', value)} />
+        <Check label="Approve this starting price for public display" checked={draft.priceApproved} onChange={(value) => update('priceApproved', value)} />
+      </>}
+    </div>}
+    </>)}
+    {isDestination ? <>
+      {panel('history', input('history', 'History and significance', { multiline: true, required: true, maxLength: 4000 }))}
+      {panel('visitor', <>
+      <div className="tour-form-grid">
         {input('address', 'Address', { required: true, maxLength: 230 })}
         <Input label="Verified latitude, longitude" value={Array.isArray(draft.coordinates) ? draft.coordinates.join(', ') : draft.coordinates} onChange={(value) => update('coordinates', value)} />
         {input('source', 'Official visitor information source', { type: 'url', required: true })}
@@ -145,24 +218,24 @@ function CatalogForm({ kind, current, destinations, save, busy }) {
           ['hours', 'Opening hours'], ['fee', 'Entry fee'], ['bestTime', 'Best time to visit'], ['visitDuration', 'Visit duration'],
           ['photography', 'Photography restrictions'], ['accessibility', 'Accessibility'],
         ].map(([key, label]) => input(key, label, { maxLength: 250 }))}
-        <Check label="Feature on the public website" checked={draft.featured} onChange={(value) => update('featured', value)} />
-        <Check label="Publish destination" checked={draft.published} onChange={(value) => update('published', value)} />
       </div>
-      {input('history', 'History and significance', { multiline: true, required: true, maxLength: 4000 })}
       {input('guidelines', 'Visitor guidelines', { multiline: true, maxLength: 1000 })}
       {listInput('activities', 'Things to do (one per line)')}
-      {listInput('aliases', 'Alternate names and keywords (one per line)')}
-      <fieldset className="tour-form-grid"><legend>Verified transport details</legend>
+      <Multi label="Related destinations" values={draft.related} options={related} onChange={(value) => update('related', value)} />
+      </>)}
+      {panel('transport', <fieldset className="tour-form-grid"><legend>Verified transport details</legend>
         {[
           ['airport', 'Gaya Airport'], ['rail', 'Gaya Junction'], ['bus', 'Local bus stand'],
           ['local', 'Taxis and autos'], ['road', 'Road access'], ['parking', 'Parking'],
         ].map(([key, label]) => <Input key={key} label={label} maxLength={290} value={draft.transport?.[key]}
           onChange={(value) => update('transport', { ...draft.transport, [key]: value })} />)}
-      </fieldset>
+      </fieldset>)}
+      {panel('photos', <>
       <p>Only add photos you have permission to publish. Fill in credit and source information when the image terms require it.</p>
       <Rows label="Gallery photos" items={draft.photos} make={() => ({ ...newPhoto })} cover
         onChange={(items) => update('photos', items)} render={(photo, change) => <EditPhoto photo={photo} onChange={change} setUploading={setUploading} />} />
-      <Rows label="Nearby stays" max={8} items={draft.hotels} make={() => ({ name: '', address: '' })}
+      </>)}
+      {panel('hotels', <Rows label="Nearby stays" max={8} items={draft.hotels} make={() => ({ name: '', address: '' })}
         onChange={(items) => update('hotels', items)} render={(hotel, change) => <div className="tour-admin-stack">
           <div className="tour-form-grid">
             {[
@@ -173,45 +246,69 @@ function CatalogForm({ kind, current, destinations, save, busy }) {
           </div>
           <Check label="Include a licensed hotel photo" checked={hotel.photo} onChange={(value) => change({ ...hotel, photo: value ? { ...newPhoto } : undefined })} />
           {hotel.photo && <EditPhoto photo={hotel.photo} onChange={(value) => change({ ...hotel, photo: value })} setUploading={setUploading} />}
-        </div>} />
-      <Multi label="Related destinations (Ctrl/Cmd to select multiple)" values={draft.related} options={related}
-        onChange={(value) => update('related', value)} />
+        </div>} />)}
     </> : <>
-      <div className="tour-form-grid">
-        {input('duration', 'Duration', { required: true, maxLength: 70 })}
-        <Input label="Provisional group price in INR (1–4 travellers)" type="number" min="1" step="0.01"
-          value={draft.price ?? (draft.pricePaise ? draft.pricePaise / 100 : '')} onChange={(value) => setDraft((entry) => ({ ...entry, price: value, priceApproved: false }))} />
+      {panel('photos', <>
         <Select label="Destination cover image" value={draft.image} required options={[[ '', 'Choose a destination' ], ...all]}
           onChange={(value) => update('image', value)} />
-        {!draft.archived && !draft.quoteOnly && <>
-          <Check label="Show this itinerary on the public site" checked={draft.enabled} onChange={(value) => update('enabled', value)} />
-          <Check label="Approve this starting price for public display" checked={draft.priceApproved} onChange={(value) => update('priceApproved', value)} />
-        </>}
-      </div>
-      <Rows label="Day-by-day itinerary" max={14} items={draft.days} make={() => ({ title: '', text: '', stops: [] })}
+        <AdminPhoto photo={cover} className="tour-admin-photo-preview" text="Cover preview" />
+      </>)}
+      {panel('itinerary', <Rows label="Day-by-day itinerary" max={14} items={draft.days} make={() => ({ title: '', text: '', stops: [] })}
         onChange={(items) => update('days', items)} render={(day, change, index) => <div className="tour-admin-stack">
           <Input label={`Day ${index + 1} title`} value={day.title} required onChange={(value) => change({ ...day, title: value })} />
           <Input label="Plan for the day" multiline value={day.text} required onChange={(value) => change({ ...day, text: value })} />
-          <Multi label="Included or optional stops (Ctrl/Cmd to select multiple)" values={day.stops} options={all}
+          <Multi label="Included or optional stops" values={day.stops} options={all}
             onChange={(value) => change({ ...day, stops: value })} />
-        </div>} />
+        </div>} />)}
+      {panel('services', <>
       {listInput('inclusions', 'Inclusions (one per line)')}
       {listInput('extras', 'Optional paid services (one per line)')}
       {listInput('exclusions', 'Exclusions (one per line)')}
+      {input('accommodation', 'Accommodation', { multiline: true, maxLength: 1100 })}
+      {input('guide', 'Guide availability', { multiline: true, maxLength: 1100 })}
+      </>)}
+      {panel('transport', <>
+      {input('transport', 'Transportation', { multiline: true, maxLength: 1100 })}
+      {input('pickup', 'Pickup and drop-off', { multiline: true, maxLength: 1100 })}
+      </>)}
+      {panel('visitor', <>
       {listInput('travellers', 'Suitable for (one per line)')}
-      {[
-        ['transport', 'Transportation'], ['accommodation', 'Accommodation'], ['pickup', 'Pickup and drop-off'],
-        ['guide', 'Guide availability'], ['guidelines', 'Travel guidelines'],
-      ].map(([key, label]) => input(key, label, { multiline: true, maxLength: 1100 }))}
+      {input('guidelines', 'Travel guidelines', { multiline: true, maxLength: 1100 })}
+      </>)}
     </>}
-    <div className="tour-actions"><button className="tour-button" type="submit" disabled={busy}>Save {isDestination ? 'destination' : 'package'}</button></div>
     </fieldset>
+    <div className="tour-editor-actions tour-actions">
+      {error && <p className="tour-error" role="alert">{error}</p>}
+      {message && <p className="tour-success" role="status">{message}</p>}
+      {uploading && <p role="status">Uploading photo…</p>}
+      <button className="tour-button tour-button-outline" type="button" onClick={() => preview.current.showModal()}>Preview</button>
+      <button className="tour-button" type="submit" disabled={busy || uploading}>{busy ? 'Saving…' : 'Save Changes'}</button>
+    </div>
+    <dialog ref={preview} className="tour-editor-preview" aria-labelledby="tour-preview-title">
+      <div className="tour-record-heading"><p>Preview</p><button className="tour-button tour-button-outline" type="button" onClick={() => preview.current.close()}>Close</button></div>
+      <div className="tour-admin-stack">
+        <AdminPhoto photo={cover} className="tour-preview-cover" />
+        <div><small>{isDestination ? [draft.area, draft.category].filter(Boolean).join(' · ') : draft.duration}</small>
+          <h2 id="tour-preview-title">{draft.title || (isDestination ? 'Untitled destination' : 'Untitled package')}</h2></div>
+        {draft.summary && <p>{draft.summary}</p>}
+        {isDestination ? draft.history && <p>{draft.history}</p> : draft.days?.map((day, index) =>
+          (day.title || day.text) && <div key={index}><h3>{day.title || `Day ${index + 1}`}</h3><p>{day.text}</p></div>)}
+        {publicPath && <a className="tour-arrow" href={publicPath} target="_blank" rel="noreferrer">Open public page ↗</a>}
+      </div>
+    </dialog>
   </form>
+}
+
+function catalogStatus(item, isDestination) {
+  if (item.archived) return 'Archived'
+  if (item.quoteOnly) return 'Quote only'
+  return (isDestination ? item.published : item.enabled) ? 'Published' : 'Draft'
 }
 
 export function TourismCatalogAdmin({ kind, sessionExpired }) {
   const [data, setData] = useState(null)
-  const [selected, setSelected] = useState('')
+  const [selected, setSelected] = useState(null)
+  const [search, setSearch] = useState('')
   const [revision, setRevision] = useState(0)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -243,20 +340,44 @@ export function TourismCatalogAdmin({ kind, sessionExpired }) {
   }
   const isDestination = kind === 'destinations'
   const record = data?.[kind].find((item) => item.id === selected)
+  const title = isDestination ? 'Destinations' : 'Travel packages'
+  const editing = selected !== null
+  const records = data?.[kind].filter((item) =>
+    matchesSearch(search, item.title, item.id, item.area, item.category, item.duration, catalogStatus(item, isDestination)))
+  function select(id) {
+    setSelected(id)
+    setMessage('')
+    setError('')
+  }
+
   return <section className="table-card admin-inset tour-admin-stack tour-admin-catalog">
-    {error && <p className="tour-error" role="alert">{error}</p>}
-    {message && <p className="tour-success" role="status">{message}</p>}
+    {error && !editing && <p className="tour-error" role="alert">{error}</p>}
     {data ? <>
-      <div className="tour-editor-bar"><div><h2>{isDestination ? 'Destination catalog' : 'Travel package catalog'}</h2>
-        <p>{isDestination ? 'Edit visitor details, photographs and publication.' : 'Edit itineraries, services and starting prices.'}</p></div>
-      <Select label={isDestination ? 'Select destination' : 'Select travel package'} value={selected}
-        options={[[ '', isDestination ? 'Add destination' : 'Add package' ], ...data[kind].map((item) =>
-          [item.id, `${item.title}${item.archived ? ' (archived)' : item.quoteOnly || (isDestination ? item.published : item.enabled) ? '' : ' (draft)'}`])]}
-        onChange={(value) => { setSelected(value); setMessage(''); setError('') }} /></div>
-      {record && (isDestination ? record.published : record.enabled) && <a className="tour-arrow"
-        href={isDestination ? destinationPath(record.id) : packagePath(record.id)} target="_blank" rel="noreferrer">Open public page ↗</a>}
-      <CatalogForm key={selected + revision} kind={kind} current={record || (isDestination ? emptyDestination : emptyPackage)}
-        destinations={data.destinations} save={save} busy={busy} />
+      {editing ? <>
+        <div><button className="tour-button tour-button-outline" type="button" onClick={() => select(null)} disabled={busy}>← All {title.toLowerCase()}</button></div>
+        <CatalogForm key={selected + revision} kind={kind} current={record || (isDestination ? emptyDestination : emptyPackage)}
+          destinations={data.destinations} save={save} busy={busy} message={message} error={error} />
+      </> : <>
+        <div className="tour-editor-bar tour-record-heading">
+          <h2>{title}</h2>
+          <button className="tour-button" type="button" onClick={() => select('')}>Add {isDestination ? 'destination' : 'package'}</button>
+        </div>
+        <label className="tour-catalog-search">Search {title.toLowerCase()}
+          <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
+        </label>
+        {records.length ? <ul className="tour-catalog-records">
+          {records.map((item) => {
+            const status = catalogStatus(item, isDestination)
+            const place = isDestination ? item : data.destinations.find(({ id }) => id === item.image)
+            return <li key={item.id}>
+              <AdminPhoto photo={place?.photos?.[0]} className="tour-record-thumbnail" />
+              <div><strong>{item.title}</strong><small>{isDestination ? [item.area, item.category].filter(Boolean).join(' · ') : item.duration}</small></div>
+              <span className="tour-record-status" data-status={status}>{status}</span>
+              <button className="tour-button tour-button-outline" type="button" aria-label={`Edit ${item.title}`} onClick={() => select(item.id)}>Edit</button>
+            </li>
+          })}
+        </ul> : <p>No {title.toLowerCase()} match your search.</p>}
+      </>}
     </> : !error && <p role="status">Loading tourism catalog…</p>}
   </section>
 }
