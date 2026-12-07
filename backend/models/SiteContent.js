@@ -2,7 +2,7 @@ const mongoose = require('mongoose');
 
 const siteContentSchema = new mongoose.Schema({
   _id: String,
-  kind: { type: String, enum: ['image', 'video', 'visitor', 'gallery', 'tourism-photo'], required: true },
+  kind: { type: String, enum: ['image', 'video', 'visitor', 'gallery', 'tourism-photo', 'tourism-pricing'], required: true },
   data: {
     title: String,
     description: String,
@@ -12,6 +12,12 @@ const siteContentSchema = new mongoose.Schema({
     source: String,
     hidden: Boolean,
     webp: String,
+    enabled: Boolean,
+    maxPeople: Number,
+    vehicleCapacity: Number,
+    leadDays: Number,
+    terms: String,
+    addons: { type: [mongoose.Schema.Types.Mixed], default: undefined },
   },
 }, { timestamps: true });
 

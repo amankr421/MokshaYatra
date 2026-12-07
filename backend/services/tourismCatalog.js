@@ -179,4 +179,31 @@ async function saveCatalog(kind, id, body) {
   return content;
 }
 
-module.exports = { catalog, saveCatalog, text, dateOnly, choice, array, catalogId };
+async function savePackagePrice(id, input) {
+  const { packages } = await catalog(true);
+  const item = packages.find((entry) => entry.id === id && !entry.archived && !entry.quoteOnly);
+  if (!item) throw httpError(404, 'Package unavailable.');
+  const pricePaise = input?.pricePaise ?? null;
+  if (pricePaise !== null && (!Number.isSafeInteger(pricePaise) || pricePaise < 100 || pricePaise > 100000000)) {
+    throw httpError(400, 'Enter a valid package price.');
+  }
+  const priceApproved = pricePaise !== null && input?.priceApproved === true;
+  const inclusions = array(input?.inclusions, 20, (value) => text(value, 250, true));
+  const fields = { pricePaise, priceApproved, inclusions };
+  const updated = await TourismPackage.updateOne({ _id: id, ...(item.catalogRevision && { 'content.catalogRevision': item.catalogRevision }) },
+    { $set: { 'content.pricePaise': pricePaise, 'content.priceApproved': priceApproved, 'content.inclusions': inclusions } });
+  if (updated.matchedCount) return fields;
+
+  const stored = await TourismPackage.findById(id).lean();
+  if (!stored) {
+    try { await TourismPackage.create({ _id: id, content: { ...item, ...fields } }); }
+    catch (error) { if (error.code !== 11000) throw error; throw httpError(409, 'The package changed. Refresh and try again.'); }
+  } else {
+    const result = await TourismPackage.updateOne({ _id: id, 'content.catalogRevision': stored.content.catalogRevision ?? null },
+      { $set: { content: { ...item, ...fields } } });
+    if (!result.matchedCount) throw httpError(409, 'The package changed. Refresh and try again.');
+  }
+  return fields;
+}
+
+module.exports = { catalog, saveCatalog, savePackagePrice, text, dateOnly, choice, array, catalogId };

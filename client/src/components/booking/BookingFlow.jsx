@@ -138,7 +138,7 @@ function BookingSummary({ booking }) {
 function Payment() {
   const { checkout, busy, reportTransfer } = useBooking()
   return (
-    <BookingDialog title={checkout?.data.payment.paidAmount > 0 ? 'Pay your balance' : 'Pay a booking advance'} stage={2}>
+    <BookingDialog title={checkout?.data.tourismStage ? 'Pay for your approved tour' : checkout?.data.payment.paidAmount > 0 ? 'Pay your balance' : 'Pay a booking advance'} stage={2}>
       {checkout ? <TransferForm key={checkout.data.bookingId} checkout={checkout} busy={busy} reportTransfer={reportTransfer} />
         : busy && <p role="status">Loading payment details…</p>}
     </BookingDialog>
@@ -162,7 +162,8 @@ function TransferForm({ checkout, busy, reportTransfer }) {
       {data.payment.mode === 'demo' && <p className="payment-demo">Demo payment. Use a sample transaction reference. Do not transfer money.</p>}
       {canSubmit ? (
         <>
-          <p>Pay any amount from ₹1 up to the balance shown above. Your booking is confirmed after the team verifies your first payment.</p>
+          <p>{data.tourismStage ? 'Pay the full balance shown above. Your tour is confirmed when the team verifies your transfer.'
+            : 'Pay any amount from ₹1 up to the balance shown above. Your booking is confirmed after the team verifies your first payment.'}</p>
           <div className="payment-methods" aria-label="Payment method">
             {payment.methods.map((option) => <button type="button" className="booking-secondary" key={option} aria-pressed={method === option}
               onClick={() => setMethod(option)}>{option === 'upi' ? 'UPI / QR' : 'Bank transfer'}</button>)}
@@ -179,7 +180,8 @@ function TransferForm({ checkout, busy, reportTransfer }) {
           </dl>}
           <form className="booking-fields" onSubmit={handleSubmit}>
             <label>{method === 'bank' ? 'Bank reference (UTR)' : 'UPI reference (UTR)'}<input name="reference" pattern="[A-Za-z0-9]{8,35}" minLength={8} maxLength={35} autoComplete="off" required /></label>
-            <label>{payment.demo ? 'Sample amount (₹)' : 'Amount transferred (₹)'}<input name="amount" type="number" min="1" max={data.payment.remainingAmount} step="0.01" required /></label>
+            <label>{payment.demo ? 'Sample amount (₹)' : 'Amount transferred (₹)'}<input name="amount" type="number" min="1" max={data.payment.remainingAmount} step="0.01"
+              defaultValue={data.tourismStage ? data.payment.remainingAmount : undefined} readOnly={!!data.tourismStage} required /></label>
             <button disabled={busy}>{busy ? 'Submitting…' : 'Submit for verification'}</button>
           </form>
         </>
@@ -201,7 +203,7 @@ function Received() {
         <button type="button" onClick={closeFlow}>Done</button>
       </> : <>
         <p>Track this booking and check your trip details from your dashboard.</p>
-        <Link className="booking-dashboard-link" to={data.service === 'tourism' ? '/dashboard#my-tours' : '/dashboard'} onClick={closeFlow}>Go to My Bookings</Link>
+        <Link className="booking-dashboard-link" to={data.service === 'tourism' ? '/dashboard#my-tour-bookings' : '/dashboard'} onClick={closeFlow}>Go to My Bookings</Link>
       </>}
     </BookingDialog>
   )

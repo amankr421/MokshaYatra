@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { formatDate, formatINR } from '../utils/adminHelpers'
 import { areas, categories, destinationPath, packagePath, tourStatuses, useTourismCatalog } from './catalog'
-import { convertTour, getTourAdminCatalog, saveTourCatalog, sendQuote, tourInbox, updateTourStage, uploadTourPhoto } from './api'
+import { convertTour, draftTourQuote, getTourAdminCatalog, saveTourCatalog, sendQuote, tourInbox, updateTourStage, uploadTourPhoto } from './api'
 import { QuoteSummary } from './MyTours'
 
 const emptyDestination = { id: '', area: areas[0], category: categories[0], photos: [], published: false, featured: false }
@@ -387,16 +387,39 @@ function QuoteEditor({ entry, busy, onSave }) {
   const [items, setItems] = useState(initial?.items.map((item) => ({ label: item.label, amount: item.amountPaise / 100 })) || [{ label: '', amount: '' }])
   const [journey, setJourney] = useState(initial?.journey || '')
   const [terms, setTerms] = useState(initial?.terms || '')
+  const [inclusions, setInclusions] = useState(initial?.inclusions || '')
+  const [exclusions, setExclusions] = useState(initial?.exclusions || '')
+  const [preview, setPreview] = useState(null)
+  const [draftNote, setDraftNote] = useState('')
   const [validUntil, setValidUntil] = useState(initial?.validUntil || '')
   const [servicesConfirmed, setServicesConfirmed] = useState(initial?.servicesConfirmed || false)
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())
+  useEffect(() => {
+    if (initial) return
+    const controller = new AbortController()
+    draftTourQuote(entry.reference, controller.signal).then((draft) => {
+      if (controller.signal.aborted) return
+      if (draft.items.length) setItems((current) => current.length === 1 && !current[0].label ? draft.items.map((item) => ({ label: item.label, amount: item.amountPaise / 100 })) : current)
+      setJourney((value) => value || draft.journey)
+      setTerms((value) => value || draft.terms)
+      setDraftNote(draft.note)
+    }).catch(() => { if (!controller.signal.aborted) setDraftNote('Automatic rates could not be loaded. Verify the draft manually.') })
+    return () => controller.abort()
+  }, [entry.reference, initial])
+  if (preview) return <div className="tour-form">
+    <h3>Quotation preview</h3><QuoteSummary quote={preview} />
+    <div className="tour-actions"><button className="tour-button tour-button-outline" type="button" disabled={busy} onClick={() => setPreview(null)}>Back to edit</button>
+      <button type="button" className="tour-button" disabled={busy} onClick={() => onSave(preview)}>Send quotation</button></div>
+  </div>
   return <form className="tour-form" onSubmit={(event) => {
     event.preventDefault()
-    onSave({
-      items: items.map((item) => ({ label: item.label, amountPaise: Math.round(Number(item.amount) * 100) })),
-      journey, terms, validUntil, servicesConfirmed,
+    const charges = items.map((item) => ({ label: item.label, amountPaise: Math.round(Number(item.amount) * 100) }))
+    setPreview({
+      items: charges, totalPaise: charges.reduce((total, item) => total + item.amountPaise, 0),
+      journey, terms, inclusions, exclusions, validUntil, servicesConfirmed, requestKey: crypto.randomUUID(), previousRevision: initial?.revision || null,
     })
   }}>
+    {draftNote && <p>{draftNote}</p>}
     <Rows label="Itemized quotation" items={items} onChange={setItems} make={() => ({ label: '', amount: '' })} max={25}
       render={(item, change) => <div className="tour-form-grid">
         <Input label="Item or service" value={item.label} required maxLength={160} onChange={(label) => change({ ...item, label })} />
@@ -405,17 +428,21 @@ function QuoteEditor({ entry, busy, onSave }) {
     <p><strong>Total {formatINR(items.reduce((total, item) => total + Number(item.amount || 0), 0))}</strong></p>
     <Input label="Agreed route, pickup, hotel, vehicle and guide arrangements" value={journey} onChange={setJourney} multiline required maxLength={3500} />
     <Input label="Payment, exclusions and cancellation terms" value={terms} onChange={setTerms} multiline required maxLength={2000} />
+    <Input label="Included arrangements" value={inclusions} onChange={setInclusions} multiline maxLength={1600} />
+    <Input label="Excluded arrangements" value={exclusions} onChange={setExclusions} multiline maxLength={1600} />
     <Input label="Quotation valid through" type="date" value={validUntil} onChange={setValidUntil} min={today} required />
     <Check label="I have verified the availability of the services in this quotation" checked={servicesConfirmed} onChange={setServicesConfirmed} />
-    <div className="tour-actions"><button className="tour-button" type="submit" disabled={busy || items.length === 0 || !servicesConfirmed}>Send quotation</button></div>
+    <div className="tour-actions"><button className="tour-button" type="submit" disabled={busy || items.length === 0 || !servicesConfirmed}>Preview quotation</button></div>
   </form>
 }
 
-export function TourismInbox({ sessionExpired, onOpenBooking, bookingRevision }) {
+export function TourismInbox({ sessionExpired, onOpenBooking, bookingRevision, quotations = false }) {
   const [data, setData] = useState(null)
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
-  const [stage, setStage] = useState('')
+  const [stage, setStage] = useState(quotations ? 'quoted' : '')
+  const [selected, setSelected] = useState('')
+  const [editing, setEditing] = useState(false)
   const [revision, setRevision] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -442,6 +469,7 @@ export function TourismInbox({ sessionExpired, onOpenBooking, bookingRevision })
     try {
       await operation()
       setNotice(message)
+      setEditing(false)
       setRevision((value) => value + 1)
     } catch (e) {
       if (e.response?.status === 401) sessionExpired()
@@ -450,29 +478,28 @@ export function TourismInbox({ sessionExpired, onOpenBooking, bookingRevision })
   }
 
   const labelsForFilter = ['received', 'under_review', 'quoted', 'accepted', 'declined', 'payment_pending', 'cancelled']
-  const stats = data?.stats
-  return <section className="table-card admin-inset tour-admin-stack tour-admin-list">
-    {stats && <dl className="traveller-amounts">
-      {[
-        ['New enquiries', stats.newEnquiries], ['Open quotations', stats.quotations], ['Accepted', stats.accepted], ['Tourism bookings', stats.linkedBookings],
-      ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
-    </dl>}
-    <div className="tour-selectors">
+  const visible = selected ? data?.data.filter((entry) => entry.reference === selected) : data?.data
+  return <section className="tour-admin-stack tour-admin-list">
+    {!selected && !quotations && data?.stats && <p><strong>New enquiries</strong> · {data.stats.newEnquiries}</p>}
+    {!selected && <div className="tour-selectors">
       <label>Search<input type="search" placeholder="Reference, package, name or email" value={search} maxLength={120}
         onChange={(event) => { setSearch(event.target.value); setPage(1) }} /></label>
       <Select label="Enquiry stage" value={stage} options={[[ '', 'All stages' ], ...labelsForFilter.map((value) => [value, value === 'payment_pending' ? 'Converted bookings' : tourStatuses[value]])]}
         onChange={(value) => { setStage(value); setPage(1) }} />
       <button className="tour-button tour-button-outline" type="button" onClick={() => { setError(''); setRevision((value) => value + 1) }}>Refresh</button>
-    </div>
+    </div>}
+    {selected && <button type="button" className="tour-button tour-button-outline" onClick={() => { setSelected(''); setEditing(false) }}>Back to list</button>}
     {error && <p className="tour-error" role="alert">{error}</p>}
     {notice && <p className="tour-success" role="status">{notice}</p>}
     {!data && !error && <p role="status">Loading tourism enquiries…</p>}
     {data?.data.length === 0 && <p>No tourism enquiries match these filters.</p>}
-    {data?.data.map((entry) => {
+    {!selected && <ul className="hybrid-records">{visible?.map((entry) => <li key={entry.reference}><div><strong>{entry.packageTitle}</strong>
+      <p>{entry.name} · {formatDate(entry.preferences.date)} · {tourStatuses[entry.status]}</p></div>
+      <button type="button" className="tour-button tour-button-outline" onClick={() => setSelected(entry.reference)}>View details</button></li>)}</ul>}
+    {selected && visible?.map((entry) => {
       const details = entry.preferences
-      return <details key={entry.reference} className="enquiry-thread">
-        <summary><strong>{entry.packageTitle}</strong> · {entry.name} · {tourStatuses[entry.status]}<small className="tour-source">{entry.reference}</small></summary>
-        <div className="enquiry-thread-body tour-admin-stack">
+      return <section key={entry.reference} className="tour-admin-stack hybrid-detail">
+        <h3>{entry.packageTitle} · {tourStatuses[entry.status]}</h3><p>{entry.reference} · Received {formatDate(entry.createdAt)}</p>
           <dl className="tour-facts">
             {[
               ['Traveller', entry.name], ['Email', entry.email], ['Mobile', entry.phone],
@@ -484,6 +511,7 @@ export function TourismInbox({ sessionExpired, onOpenBooking, bookingRevision })
             ].filter(([, value]) => value).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
           </dl>
           {entry.quote && <QuoteSummary quote={entry.quote} />}
+          {entry.quote && <p>Quotation issued {formatDate(entry.quote.issuedAt)} · {(entry.quoteHistory?.length || 0) + 1} version(s){entry.decisionAt ? ' · Response ' + formatDate(entry.decisionAt) : ''}</p>}
           <div className="tour-actions">
             {['received', 'declined'].includes(entry.status) && <button className="tour-button tour-button-outline" type="button" disabled={busy}
               onClick={() => change(() => updateTourStage(entry.reference, 'under_review'), 'Enquiry marked under review.')}>Review enquiry</button>}
@@ -497,15 +525,14 @@ export function TourismInbox({ sessionExpired, onOpenBooking, bookingRevision })
               onClick={() => change(() => onOpenBooking(entry.booking.id), 'Tourism booking opened.')}>Open payment & receipt</button>}
           </div>
           {!entry.quote?.servicesConfirmed && entry.status === 'accepted' && <p>Verify the services before creating a payable booking.</p>}
-          {['received', 'under_review', 'quoted', 'declined'].includes(entry.status) && <details>
-            <summary>{entry.quote ? 'Prepare a revised quotation' : 'Prepare a quotation'}</summary>
-            <QuoteEditor key={entry.quote?.revision || entry.reference} entry={entry} busy={busy}
+          {['received', 'under_review', 'quoted', 'declined'].includes(entry.status) && <button type="button" className="tour-button tour-button-outline" onClick={() => setEditing(!editing)}>
+            {editing ? 'Close quotation editor' : entry.quote ? 'Prepare a revised quotation' : 'Prepare a quotation'}</button>}
+          {editing && ['received', 'under_review', 'quoted', 'declined'].includes(entry.status) && <QuoteEditor key={entry.quote?.revision || entry.reference} entry={entry} busy={busy}
               onSave={(quote) => change(() => sendQuote(entry.reference, quote), 'Quotation sent to the customer dashboard.')} />
-          </details>}
-        </div>
-      </details>
+          }
+      </section>
     })}
-    {data && (page > 1 || page * data.limit < data.total) && <nav className="enquiry-pagination" aria-label="Tourism inbox pages">
+    {!selected && data && (page > 1 || page * data.limit < data.total) && <nav className="enquiry-pagination" aria-label="Tourism inbox pages">
       <button type="button" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button><span>Page {page}</span>
       <button type="button" disabled={page * data.limit >= data.total} onClick={() => setPage(page + 1)}>Next</button>
     </nav>}

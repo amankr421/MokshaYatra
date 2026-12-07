@@ -8,14 +8,17 @@ const asyncHandler = require('../middleware/asyncHandler');
 const httpError = require('../services/httpError');
 const { getPaymentSettings, paymentMethods } = require('../services/paymentSettings');
 const { catalog, saveCatalog, text, dateOnly, choice, array, catalogId } = require('../services/tourismCatalog');
+const { readSetups } = require('../services/tourismPricing');
 
 const router = express.Router();
+router.use(require('./tourismBooking'));
 const admin = asyncHandler(requireAdminSession);
 const limit = 12;
 const todayInIndia = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
 const stages = ['received', 'under_review', 'quoted', 'accepted', 'payment_pending', 'cancelled', 'declined'];
 const bookingIdFor = (reference) => 'TOUR-' + reference.slice(4);
 const activeBooking = (reference) => ({ bookingId: bookingIdFor(reference), service: 'tourism', ...Booking.activeFilter() });
+const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 
 function reference(req) {
   const value = req.params.reference;
@@ -99,6 +102,13 @@ router.put('/admin/catalog/:kind/:id', admin, asyncHandler(async (req, res) => {
 
 router.post('/enquiries', requireAuth, tourismLimiter, asyncHandler(async (req, res) => {
   const body = req.body || {};
+  if (body.requestKey !== undefined && (typeof body.requestKey !== 'string' || !uuid.test(body.requestKey))) {
+    throw httpError(400, 'Invalid enquiry request key.');
+  }
+  const key = 'MYT-' + (body.requestKey ? createHash('sha256').update(req.user.id + ':' + body.requestKey).digest('hex').slice(0, 24)
+    : randomBytes(12).toString('hex')).toUpperCase();
+  const own = { _id: key, userId: req.user.id };
+  if (body.requestKey && await TourismEnquiry.exists(own)) return res.json({ reference: key });
   const [user, available] = await Promise.all([
     User.findById(req.user.id).select('firstName lastName email phone').lean(), catalog(),
   ]);
@@ -120,13 +130,17 @@ router.post('/enquiries', requireAuth, tourismLimiter, asyncHandler(async (req, 
     special: text(body.special, 1800),
     destinations: [...new Set(array(body.destinations, 23, (id) => catalogId(id, ids)))],
   };
-  const reference = 'MYT-' + randomBytes(12).toString('hex').toUpperCase();
-  await TourismEnquiry.create({
-    _id: reference, reference, userId: req.user.id, status: 'received',
-    name: `${user.firstName} ${user.lastName}`, email: user.email, phone,
-    packageId: selected.id, packageTitle: selected.title, preferences,
-  });
-  res.status(201).json({ reference });
+  try {
+    await TourismEnquiry.create({
+      _id: key, reference: key, userId: req.user.id, status: 'received',
+      name: `${user.firstName} ${user.lastName}`, email: user.email, phone,
+      packageId: selected.id, packageTitle: selected.title, preferences,
+    });
+  } catch (error) {
+    if (error.code !== 11000 || !await TourismEnquiry.exists(own)) throw error;
+    return res.json({ reference: key });
+  }
+  res.status(201).json({ reference: key });
 }));
 
 router.get('/enquiries/mine', requireAuth, asyncHandler((req, res) => {
@@ -146,7 +160,10 @@ router.post('/enquiries/:reference/decision', requireAuth, tourismLimiter, async
     _id: id, userId: req.user.id, status: 'quoted', 'quote.revision': revision,
     'quote.validUntil': { $gte: todayInIndia() },
   }, { $set: { status: decision, decisionAt: new Date() } }, { new: true });
-  if (!changed) throw httpError(409, 'The quotation has expired, changed or already been answered. Refresh your enquiries.');
+  if (!changed && !await TourismEnquiry.exists({ _id: id, userId: req.user.id, 'quote.revision': revision,
+    status: decision === 'accepted' ? { $in: ['accepted', 'payment_pending'] } : decision })) {
+    throw httpError(409, 'The quotation has expired, changed or already been answered. Refresh your enquiries.');
+  }
   res.status(204).end();
 }));
 
@@ -168,6 +185,28 @@ router.patch('/admin/enquiries/:reference/stage', admin, asyncHandler(async (req
   res.status(204).end();
 }));
 
+router.get('/admin/enquiries/:reference/draft', admin, asyncHandler(async (req, res) => {
+  const entry = await TourismEnquiry.findById(reference(req)).lean();
+  if (!entry) throw httpError(404, 'Tourism enquiry unavailable.');
+  const [available, setups] = await Promise.all([catalog(), readSetups()]);
+  const item = available.packages.find((pack) => pack.id === entry.packageId);
+  const p = entry.preferences;
+  const items = item?.pricePaise && p.duration === item.days.length && p.adults + p.children <= (setups.get(item.id)?.maxPeople || 4)
+    ? [{ label: item.title, amountPaise: item.pricePaise }] : [];
+  const extras = setups.get(entry.packageId)?.addons?.filter((extra) => extra.enabled) || [];
+  for (const kind of ['guide', 'meal', 'vehicle']) {
+    const options = extras.filter((extra) => extra.kind === kind);
+    const requested = { guide: p.guide === 'Requested', meal: p.meals === true, vehicle: p.transport === 'SUV' }[kind];
+    const extra = options[0];
+    if (!requested || options.length !== 1 || (kind === 'vehicle' && !/suv/i.test(extra.label))) continue;
+    const quantity = { trip: 1, day: p.duration, person: p.adults + p.children, 'person-day': p.duration * (p.adults + p.children) }[extra.unit];
+    if (quantity) items.push({ label: extra.label, amountPaise: quantity * extra.amountPaise });
+  }
+  res.json({ items, journey: `Requested pickup: ${p.pickup}\nRequested drop-off: ${p.drop}\nVehicle: ${p.transport}\nHotel: ${p.accommodation}\nGuide: ${p.guide}`,
+    terms: setups.get(entry.packageId)?.terms || '',
+    note: 'Confirm all arrangements and add charges for any services still missing from this draft.' });
+}));
+
 router.put('/admin/enquiries/:reference/quotation', admin, asyncHandler(async (req, res) => {
   const body = req.body || {};
   if (body.servicesConfirmed !== true) throw httpError(400, 'Verify service availability before sending a quotation.');
@@ -176,14 +215,24 @@ router.put('/admin/enquiries/:reference/quotation', admin, asyncHandler(async (r
   }));
   const totalPaise = items.reduce((total, item) => total + item.amountPaise, 0);
   if (totalPaise < 100 || totalPaise > 100000000) throw httpError(400, 'Enter an itemized quotation with a valid total.');
+  const id = reference(req);
+  const entry = await TourismEnquiry.findById(id).lean();
+  if (!entry) throw httpError(404, 'Tourism enquiry unavailable.');
+  if (body.requestKey !== undefined && (typeof body.requestKey !== 'string' || !uuid.test(body.requestKey))) throw httpError(400, 'Invalid quotation request key.');
+  if (body.requestKey && (entry.quote?.requestKey === body.requestKey || entry.quoteHistory?.some((quote) => quote.requestKey === body.requestKey))) return res.sendStatus(204);
+  if (Object.hasOwn(body, 'previousRevision') && body.previousRevision !== (entry.quote?.revision || null)) throw httpError(409, 'The quotation changed. Refresh before editing it.');
   const quote = {
     revision: randomUUID(), items, totalPaise, validUntil: futureDate(body.validUntil),
     journey: text(body.journey, 3500, true), terms: text(body.terms, 2000, true),
+    inclusions: text(body.inclusions, 1600), exclusions: text(body.exclusions, 1600),
+    ...(body.requestKey && { requestKey: body.requestKey }),
     servicesConfirmed: body.servicesConfirmed === true, issuedAt: new Date(),
   };
   const changed = await TourismEnquiry.updateOne({
-    _id: reference(req), status: { $in: ['received', 'under_review', 'quoted', 'declined'] },
-  }, { $set: { quote, status: 'quoted' }, $unset: { decisionAt: 1 } });
+    _id: id, status: { $in: ['received', 'under_review', 'quoted', 'declined'] },
+    'quote.revision': entry.quote?.revision || null,
+  }, { $set: { quote, status: 'quoted', quoteHistory: [...(entry.quoteHistory || []), ...(entry.quote ? [entry.quote] : [])] }, $unset: { decisionAt: 1 } });
+  if (!changed.matchedCount && body.requestKey && await TourismEnquiry.exists({ _id: id, 'quote.requestKey': body.requestKey })) return res.sendStatus(204);
   if (!changed.matchedCount) throw httpError(409, 'This quotation was already accepted or the enquiry is unavailable.');
   res.status(204).end();
 }));
@@ -199,7 +248,11 @@ router.post('/admin/enquiries/:reference/convert', admin, asyncHandler(async (re
   }
   const date = futureDate(entry.preferences.date);
   const settings = await getPaymentSettings();
-  if (settings.mode !== 'live' || !paymentMethods(settings).length) throw httpError(409, 'Live payment details are not configured in Payment settings.');
+  const localDemo = typeof MOKSHAYATRA_LOCAL_TOUR_DEMO !== 'undefined' && MOKSHAYATRA_LOCAL_TOUR_DEMO === true &&
+    /^(?:127\.0\.0\.1|localhost)(?::\d+)?$/i.test(req.get('host') || '') && settings.mode === 'demo';
+  if ((!localDemo && settings.mode !== 'live') || !paymentMethods(settings).length) {
+    throw httpError(409, 'Live payment details are not configured in Payment settings.');
+  }
   if (entry.status === 'accepted') {
     const claimed = await TourismEnquiry.updateOne({ _id: id, status: 'accepted', 'quote.revision': entry.quote.revision },
       { $set: { status: 'payment_pending' } });
@@ -215,7 +268,10 @@ router.post('/admin/enquiries/:reference/convert', admin, asyncHandler(async (re
       name: entry.name, email: entry.email, mobile: entry.phone, travelDate: new Date(date),
       peopleCount: entry.preferences.adults + entry.preferences.children,
       package: { type: entry.packageTitle, price },
-      payment: { mode: 'live', paidAmount: 0, remainingAmount: price, status: 'not_submitted', transfers: [] },
+      tourismPricing: { packageId: entry.packageId, items: entry.quote.items, totalPaise: entry.quote.totalPaise,
+        terms: entry.quote.terms, journey: entry.quote.journey, inclusions: entry.quote.inclusions, exclusions: entry.quote.exclusions },
+      tourismTravel: { pickup: entry.preferences.pickup, drop: entry.preferences.drop, notes: entry.preferences.special },
+      payment: { mode: settings.mode, paidAmount: 0, remainingAmount: price, status: 'not_submitted', transfers: [] },
     });
     res.status(201).json({ bookingId: booking.bookingId });
   } catch (error) {

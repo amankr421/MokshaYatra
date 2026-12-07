@@ -5,7 +5,7 @@ const TITLES = {
   enquiries: 'Contact enquiries', customers: 'Customers', reports: 'Booking reports', settings: 'Payment settings',
   reviews: 'Pilgrim reviews', website: 'Website content', notifications: 'Notifications',
   trash: 'Deleted bookings', security: 'Security',
-  tourismInbox: 'Tourism enquiries & quotations', tourismDestinations: 'Destination management', tourismPackages: 'Tourism package management',
+  tourismInbox: 'Tourism management', tourismDestinations: 'Destination management', tourismPackages: 'Tourism package management',
 }
 
 export default function TopBar({ section, searchQuery, onSearchChange }) {

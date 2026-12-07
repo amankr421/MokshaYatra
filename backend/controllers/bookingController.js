@@ -25,6 +25,7 @@ const STATUS_TRANSITIONS = {
 };
 
 function bookingPaymentMode(booking) {
+  if (booking.tourismStage && booking.tourismStage !== 'payment_requested') return null;
   return booking.payment.mode || (booking.payment.upiId ? 'live' : null);
 }
 
@@ -48,6 +49,8 @@ function publicBooking(booking) {
   return {
     bookingId: booking.bookingId,
     ...(booking.service === 'tourism' && { service: booking.service, tourismReference: booking.tourismReference }),
+    ...(booking.tourismPricing && { tourismStage: booking.tourismStage, tourismPricing: booking.tourismPricing,
+      tourismTravel: booking.tourismTravel, tourismActivity: booking.tourismActivity }),
     travelDate: booking.travelDate,
     peopleCount: booking.peopleCount,
     package: booking.package,
@@ -394,6 +397,7 @@ async function submitTransfer(req, res) {
     throw httpError(409, 'A payment is already awaiting review or this reference has been used.');
   }
   if (amountPaise > Math.round(remainingAmount(booking) * 100)) throw httpError(400, 'The amount exceeds the outstanding balance.');
+  if (booking.tourismStage && amountPaise !== Math.round(remainingAmount(booking) * 100)) throw httpError(400, 'Enter the full outstanding amount for this standard tourism booking.');
   if (booking.payment.transfers.length >= 20) throw httpError(409, 'Contact support to review this booking.');
   booking.payment.transfers.push({ reference, amountPaise, method, status: 'pending', submittedAt: new Date() });
   booking.payment.status = 'pending';
@@ -464,6 +468,10 @@ async function updateBookingStatus(req, res) {
   const booking = await Booking.findOne({ bookingId: req.params.bookingId, ...Booking.activeFilter() });
   if (!booking) throw httpError(404, 'Booking not found.');
   if (!STATUS_TRANSITIONS[booking.status]?.includes(status)) throw httpError(409, 'This booking status change is unavailable.');
+  if (booking.tourismStage && status !== 'completed') throw httpError(409, 'Use Tourism Management to review this standard booking.');
+  if (booking.tourismStage && status === 'completed' && indiaDate.format(new Date(booking.travelDate)) > indiaDate.format(new Date())) {
+    throw httpError(409, 'The trip cannot be completed before its travel date.');
+  }
   if (status === 'confirmed' && bookingPaymentMode(booking) && verifiedAmount(booking) === 0) {
     throw httpError(409, 'Verify the advance payment before confirming this booking.');
   }

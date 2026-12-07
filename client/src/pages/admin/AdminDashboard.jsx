@@ -15,7 +15,7 @@ import { downloadCSV, formatDate, generateBookingsCSV, whatsappLink } from '../.
 import '../../styles/admin-dashboard.css'
 import '../../styles/admin-operations.css'
 
-const TourismInbox = lazy(() => import('../../tourism/TourismAdmin').then((module) => ({ default: module.TourismInbox })))
+const TourismManagement = lazy(() => import('../../tourism/TourismManagement'))
 const TourismCatalogAdmin = lazy(() => import('../../tourism/TourismAdmin').then((module) => ({ default: module.TourismCatalogAdmin })))
 const AdminNotifications = lazy(() => import('../../notifications/AdminNotifications'))
 
@@ -191,7 +191,7 @@ export default function AdminDashboard() {
               <AdminNotifications sessionExpired={sessionExpired} />
             </Suspense>
             : section.startsWith('tourism') ? <Suspense fallback={<p className="admin-inset" role="status">Loading…</p>}>
-              {section === 'tourismInbox' ? <TourismInbox sessionExpired={sessionExpired} onOpenBooking={openTourismBooking} bookingRevision={revision} />
+              {section === 'tourismInbox' ? <TourismManagement sessionExpired={sessionExpired} onOpenBooking={openTourismBooking} bookingRevision={revision} />
                 : <TourismCatalogAdmin key={section} sessionExpired={sessionExpired} kind={section === 'tourismDestinations' ? 'destinations' : 'packages'} />}
             </Suspense>
             : <section className="table-card">

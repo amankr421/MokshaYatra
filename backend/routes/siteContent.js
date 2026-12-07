@@ -32,7 +32,7 @@ function httpsLink(value, { required = true, allowAsset = false } = {}) {
 }
 
 async function readSiteContent(res, includeHidden) {
-  const records = await SiteContent.find({ kind: { $ne: 'tourism-photo' } }).sort({ createdAt: 1, _id: 1 }).select('kind data').lean();
+  const records = await SiteContent.find({ kind: { $in: ['image', 'video', 'visitor', 'gallery'] } }).sort({ createdAt: 1, _id: 1 }).select('kind data').lean();
   res.json({ data: records.map(({ _id, kind, data }) => ({
     id: _id.slice(kind.length + 1), kind, ...(!includeHidden && data.hidden ? { hidden: true } : data),
   })) });

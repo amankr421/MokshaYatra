@@ -8,6 +8,9 @@ import { downloadMyReceipt, fetchMyBooking } from '../services/api'
 import { formatDate, formatINR, getBookingStatus, getPaymentStatus } from '../utils/adminHelpers'
 import { CAB_EXAMPLE, cabOptions, DEFAULT_PICKUP, findHotel, hotelOptions, PACKAGE_DETAILS, PLACES_TO_VISIT, TRANSPORT_GUIDE } from '../utils/travelGuide'
 import { TRIP_SECTIONS } from '../utils/tripSections'
+import { cancelTourBooking } from '../tourism/api'
+import { TourPrice } from '../tourism/HybridBooking'
+import { tourBookingState } from '../tourism/MyTours'
 import '../styles/traveller-dashboard.css'
 
 function DetailsList({ entries }) {
@@ -55,6 +58,8 @@ export default function TravellerBooking() {
   const [receiptError, setReceiptError] = useState('')
   const [downloading, setDownloading] = useState(null)
   const [retry, setRetry] = useState(0)
+  const [cancelError, setCancelError] = useState('')
+  const [cancelling, setCancelling] = useState(false)
   const [searchParams, setSearchParams] = useSearchParams()
   const { hash } = useLocation()
   const tourism = booking?.service === 'tourism'
@@ -116,7 +121,7 @@ export default function TravellerBooking() {
   const suggestedPlaces = PLACES_TO_VISIT.filter(({ name }) => !savedStops.some((stop) => stop.name.toLowerCase() === name.toLowerCase()))
   const payments = payment.transfers || []
   const total = booking.package.price
-  const travelStatus = getBookingStatus(booking).text
+  const travelStatus = tourism ? tourBookingState(booking) : getBookingStatus(booking).text
   const proposedDayTwo = new Date(Date.parse(booking.travelDate) + 86400000)
   const steps = [
     ['Booked', formatDate(booking.createdAt)],
@@ -129,7 +134,7 @@ export default function TravellerBooking() {
     <main className="traveller-dashboard">
       <div className="traveller-page-heading traveller-hero traveller-hero-trip motion-intro" style={{ '--site-cover': cssImage(imageFor('/assets/images/mahabodhi.png', 'trip-cover.jpg')) }}>
         <div>
-          <Link to={tourism ? '/dashboard#my-tours' : '/dashboard'}>← {tourism ? 'My tourism enquiries' : 'My Bookings'}</Link>
+          <Link to={tourism ? '/dashboard#my-tour-bookings' : '/dashboard'}>← {tourism ? 'My Tourism Bookings' : 'My Bookings'}</Link>
           <h1>{tourism ? booking.package.type : `Gaya Ji · ${booking.package.type} package`}</h1>
           <p>{formatDate(booking.travelDate)} · {booking.peopleCount} traveller(s) · {travelStatus}</p>
           <p className="traveller-reference">{bookingId}</p>
@@ -140,12 +145,32 @@ export default function TravellerBooking() {
         {TRIP_SECTIONS.map(([id, label, icon]) => <button key={id} type="button" aria-pressed={section === id}
           onClick={() => setSearchParams(id === 'overview' ? {} : { section: id }, { replace: true })}><i className={'fas ' + icon} aria-hidden="true" /> {label}</button>)}
       </nav>}
-      <ol className="traveller-progress" aria-label="Booking progress">
+      {!tourism && <ol className="traveller-progress" aria-label="Booking progress">
         {steps.map(([label, value]) => <li key={label}><strong>{label}</strong><span>{value}</span></li>)}
-      </ol>
+      </ol>}
+      {tourism && <section className="traveller-card my-enquiries">
+        <h2>Tourism booking progress</h2><p>{travelStatus}</p>
+        {booking.tourismTravel && <p>Pickup {booking.tourismTravel.pickup} · Drop-off {booking.tourismTravel.drop}</p>}
+        {booking.tourismPricing && <TourPrice price={booking.tourismPricing} />}
+        {Array.isArray(booking.tourismPricing?.itinerary) && <><h3>Itinerary</h3><ol className="tour-itinerary">{booking.tourismPricing.itinerary.map((day, i) => <li key={i}><strong>{day.title}</strong><p>{day.text}</p></li>)}</ol></>}
+        {booking.tourismPricing?.journey && <p className="tour-preserve-lines">{booking.tourismPricing.journey}</p>}
+        {[...(booking.tourismActivity || []), ...(booking.statusHistory || [])].length > 0 && <ol className="traveller-progress" aria-label="Tourism activity">
+          {[...(booking.tourismActivity || []), ...(booking.statusHistory || [])].map((event, index) => <li key={index}>
+            <strong>{({ requested: 'Request received', available: 'Availability approved', payment_requested: 'Payment requested', rejected: 'Unavailable', confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled' })[event.stage || event.status] || event.status}</strong>
+            <span>{formatDate(event.at || event.changedAt)}</span></li>)}
+        </ol>}
+        {booking.status === 'pending' && ['requested', 'available'].includes(booking.tourismStage) ? <button type="button" className="traveller-button traveller-button-secondary" disabled={cancelling} onClick={async () => {
+          if (!window.confirm('Cancel this unpaid tourism request?')) return
+          setCancelling(true); setCancelError('')
+          try { await cancelTourBooking(bookingId, token); setRetry((n) => n + 1) }
+          catch (e) { setCancelError(e.response?.data?.message || 'Could not cancel the booking.') }
+          finally { setCancelling(false) }
+        }}>Cancel unpaid request</button> : !['cancelled', 'completed'].includes(booking.status) && booking.tourismStage !== 'rejected' && <Link to="/booking-policy">Changes and cancellation policy</Link>}
+        {cancelError && <p role="alert">{cancelError}</p>}
+      </section>}
 
       <div key={section} data-motion="focus" className={section === 'overview' ? 'traveller-booking-grid' : 'traveller-booking-grid traveller-booking-grid-single'}>
-        {(section === 'overview' || section === 'payment') && <section className="traveller-card">
+        {(section === 'overview' || section === 'payment') && (!tourism || payment.mode || payments.length > 0) && <section className="traveller-card">
           <h2>Payment tracker</h2>
           <p>{getPaymentStatus(booking).text}{payment.mode === 'demo' ? ' · Demo booking' : ''}</p>
           <dl className="traveller-amounts">

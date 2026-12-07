@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { formatDate, formatINR } from '../utils/adminHelpers'
-import { answerQuote, myTours } from './api'
+import { answerQuote, myTourBookings, myTours } from './api'
 import { packagePath, tourStatuses } from './catalog'
 import '../styles/tourism.css'
 
@@ -13,8 +13,51 @@ export function QuoteSummary({ quote }) {
       <div><dt>Valid through</dt><dd>{formatDate(quote.validUntil)}</dd></div>
     </dl>
     <h4>Proposed journey and confirmed arrangements</h4><p className="tour-preserve-lines">{quote.journey}</p>
+    {quote.inclusions && <><h4>Included</h4><p className="tour-preserve-lines">{quote.inclusions}</p></>}
+    {quote.exclusions && <><h4>Excluded</h4><p className="tour-preserve-lines">{quote.exclusions}</p></>}
     <h4>Terms</h4><p className="tour-preserve-lines">{quote.terms}</p>
   </div>
+}
+
+export function tourBookingState(booking) {
+  if (['confirmed', 'completed', 'cancelled'].includes(booking.status)) return tourStatuses[booking.status]
+  if (booking.payment.status === 'pending') return 'Payment submitted · awaiting verification'
+  if (booking.tourismStage === 'requested') return 'Awaiting availability review'
+  if (booking.tourismStage === 'available') return 'Availability approved · waiting for payment instructions'
+  if (booking.tourismStage === 'rejected') return 'Request unavailable · ask about a different itinerary'
+  if (booking.payment.status === 'rejected') return 'Payment declined · review the reason'
+  return 'Payment requested'
+}
+
+export function MyTourBookings({ token, bookingRevision, logout }) {
+  const [page, setPage] = useState(1)
+  const [data, setData] = useState(null)
+  const [error, setError] = useState('')
+  const [retry, setRetry] = useState(0)
+  useEffect(() => {
+    if (!token) return
+    const abort = new AbortController()
+    myTourBookings(page, token, abort.signal).then((result) => { if (!abort.signal.aborted) setData(result) })
+      .catch((err) => {
+        if (abort.signal.aborted) return
+        if (err.response?.status === 401) logout()
+        else setError('Could not load your tourism bookings.')
+      })
+    return () => abort.abort()
+  }, [page, token, bookingRevision, retry])
+  return <section className="traveller-card my-enquiries" id="my-tour-bookings">
+    <div className="enquiries-heading"><h2>My Tourism Bookings</h2><Link to="/travel-packages" className="tour-button tour-button-outline">Browse packages</Link></div>
+    {error && <p role="alert">{error} <button type="button" onClick={() => { setError(''); setRetry((n) => n + 1) }}>Retry</button></p>}
+    {!data && !error && <p role="status">Loading tourism bookings…</p>}
+    {data?.data.length === 0 && <p>Your standard booking requests and converted quotations will appear here.</p>}
+    <ul className="hybrid-records">{data?.data.map((item) => <li key={item.bookingId}>
+      <div><strong>{item.package.type}</strong><p>{formatDate(item.travelDate)} · {item.peopleCount} travellers · {tourBookingState(item)}</p></div>
+      <Link className="tour-button tour-button-outline" to={'/dashboard/bookings/' + encodeURIComponent(item.bookingId)}>View booking</Link>
+    </li>)}</ul>
+    {data && (page > 1 || page * data.limit < data.total) && <nav className="enquiry-pagination" aria-label="Tourism booking pages">
+      <button type="button" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button><span>Page {page}</span>
+      <button type="button" disabled={page * data.limit >= data.total} onClick={() => setPage(page + 1)}>Next</button></nav>}
+  </section>
 }
 
 export default function MyTours({ token, openPayment, bookingRevision, logout, tour }) {
@@ -57,7 +100,7 @@ export default function MyTours({ token, openPayment, bookingRevision, logout, t
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())
   return <section className="traveller-card my-enquiries" id="my-tours" aria-labelledby="my-tours-heading">
     <div className="enquiries-heading">
-      <h2 id="my-tours-heading">Tourism enquiries & quotations</h2>
+      <h2 id="my-tours-heading">My Travel Enquiries & Quotations</h2>
       <div className="tour-actions">
         <Link className="traveller-button traveller-button-secondary" to="/travel-packages">Browse travel packages</Link>
         <button className="traveller-button traveller-button-secondary" type="button" onClick={refresh}>Refresh</button>

@@ -1,0 +1,95 @@
+.hybrid-package { display: grid; grid-template-rows: 1fr auto; align-items: stretch; }
+.hybrid-package > .hybrid-actions { padding: .66rem 0; }
+.hybrid-actions { flex-wrap: wrap; align-items: center; }
+.hybrid-actions .tour-button { font-size: .83rem; }
+.hybrid-scroll { max-width: 100%; overflow: auto; border: 1px solid #e4d1ad; border-radius: .65rem; background: #fff9ee; }
+.hybrid-scroll table { border-collapse: collapse; text-align: left; width: 100%; min-width: 680px; color: #492b23; font-size: .87rem; table-layout: fixed; }
+.hybrid-scroll :is(th, td) { padding: .75rem .85rem; border-bottom: 1px solid #e9d9bc; overflow-wrap: anywhere; vertical-align: top; }
+.hybrid-scroll thead th { background: #f3e5cd; color: var(--tour-wine); font-size: .98rem; font-weight: 650; }
+.hybrid-scroll tr > :first-child { position: sticky; z-index: 1; inset-inline-start: 0; width: 18%; }
+.hybrid-scroll tbody th { background: #f9eeda; color: var(--tour-wine); font-weight: 650; }
+.hybrid-scroll td ul { padding-inline-start: 1rem; margin: 0; }
+.hybrid-scroll td .hybrid-checklist { list-style: none; padding: 0; }
+.hybrid-checklist li { display: grid; grid-template-columns: .8rem minmax(0, 1fr); gap: .25rem; }
+.hybrid-checklist span { color: var(--tour-wine); }
+.hybrid-scroll .hybrid-actions { display: grid; gap: .35rem; max-width: 13rem; margin-top: .65rem; }
+.hybrid-scroll .hybrid-actions .tour-button { text-align: center; padding-inline: .35rem; }
+.hybrid-compare-price { display: block; margin-top: .2rem; font-size: 1.22rem; }
+.hybrid-compare-name { display: block; }
+.hybrid-scroll thead small { color: var(--tour-muted); font-weight: 400; }
+.hybrid-scroll details { margin-top: .45rem; }
+.hybrid-scroll details div { margin-top: .65rem; }
+.hybrid-scroll summary { color: var(--tour-wine); cursor: pointer; font-weight: 650; }
+.hybrid-scroll-hint { display: none; }
+.hybrid-package-details .tour-width > .tour-section { padding-block: clamp(1.6rem, 4vw, 3.1rem); }
+.hybrid-package-details .tour-heading { margin-bottom: 1.05rem; }
+.hybrid-package-details .tour-section > h2, .hybrid-request-panel > h2 { margin-bottom: .9rem; }
+.hybrid-itinerary-stops { gap: .35rem .65rem; margin-top: .45rem; }
+.hybrid-itinerary-stops a { color: var(--tour-wine); font-weight: 600; font-size: .8rem; text-underline-offset: .2em; }
+.hybrid-stop-grid { gap: .9rem; }
+.hybrid-stop-grid .tour-card-photo { height: clamp(8rem, 17vw, 13rem); aspect-ratio: auto; }
+.hybrid-stop-grid .tour-card-content { padding: .85rem; gap: .3rem; }
+.hybrid-stop-grid .tour-card h3 { font-size: 1.35rem; }
+.hybrid-stop-grid .tour-card-content > p:not(.tour-kicker) { font-size: .85rem; }
+.hybrid-inclusions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; }
+.hybrid-inclusions > div { padding-block: .65rem; border-top: 2px solid var(--tour-edge); }
+.hybrid-inclusions h3 { color: var(--tour-wine); }
+.hybrid-mode { display: inline-flex; flex-wrap: wrap; gap: .22rem; padding: .25rem; background: #f0e3ca; border-radius: .5rem; margin-bottom: 1rem; }
+.hybrid-mode a { text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; padding: .45rem .8rem; font-size: .85rem; font-weight: 650; color: var(--tour-wine); border-radius: .32rem; }
+.hybrid-mode a[aria-current] { color: #fff6e7; background: var(--tour-wine); }
+.hybrid-request [hidden] { display: none; }
+.hybrid-request-panel > h2 { font: 400 clamp(1.55rem, 3.5vw, 2.35rem)/1.1 var(--tour-title); color: var(--tour-wine); }
+.hybrid-wizard-layout { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); align-items: start; gap: clamp(.8rem, 2.4vw, 1.7rem); }
+.hybrid-wizard { min-width: 0; padding: clamp(.8rem, 2vw, 1.45rem); }
+.hybrid-wizard label { min-width: 0; }
+.hybrid-step-title { color: var(--tour-wine); font-size: 1.12rem; line-height: 1.3; scroll-margin-top: 6rem; }
+.hybrid-wizard-actions { justify-content: flex-end; padding-top: .75rem; border-top: 1px solid var(--tour-edge); }
+.hybrid-wizard-actions .tour-button-outline { margin-inline-end: auto; }
+.hybrid-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .15rem; list-style: none; padding: 0 0 .85rem; margin: 0; border-bottom: 1px solid var(--tour-edge); }
+.hybrid-steps li { display: grid; justify-items: center; gap: .25rem; color: #62463b; font-size: .78rem; text-align: center; }
+.hybrid-steps li span { display: grid; place-items: center; width: 1.62rem; height: 1.62rem; border-radius: 50%; background: #f4e5c9; color: #702c20; }
+.hybrid-steps li[data-completed=true] span { background: #ead3a6; }
+.hybrid-steps li[aria-current] { color: #702c20; font-weight: 650; }
+.hybrid-steps li[aria-current] span { background: #702c20; color: #fff7e9; }
+.hybrid-summary { position: sticky; top: 5.5rem; align-self: start; overflow: hidden; border: 1px solid var(--tour-edge); border-radius: .6rem; background: #f3e8d2; min-width: 0; }
+.hybrid-summary img { display: block; width: 100%; height: clamp(8rem, 18vw, 13rem); object-fit: cover; object-position: center 38%; }
+.hybrid-summary-body { padding: clamp(.8rem, 2vw, 1.2rem); overflow-wrap: anywhere; }
+.hybrid-summary h3 { color: var(--tour-wine); font: 400 1.52rem/1.13 var(--tour-title); margin: .24rem 0; }
+.hybrid-summary p { font-size: .84rem; }
+.hybrid-summary-lines { display: grid; gap: .36rem; padding-block: .75rem .45rem; margin: .6rem 0 0; border-top: 1px solid var(--tour-edge); font-size: .88rem; }
+.hybrid-summary-lines > div { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
+.hybrid-summary-lines dd { margin: 0; flex-shrink: 0; }
+.hybrid-summary-lines small { color: var(--tour-muted); }
+.hybrid-total { margin-top: .35rem; padding-top: .5rem; border-top: 1px solid var(--tour-edge); color: var(--tour-wine); font-weight: 650; }
+.hybrid-total strong { font-size: 1.48rem; }
+.hybrid-summary .hybrid-summary-note { color: var(--tour-muted); font-size: .78rem; margin-top: .3rem; }
+.hybrid-addon { min-width: 0; border: 1px solid #e6d7bc; padding: .65rem .8rem; border-radius: .42rem; }
+.hybrid-addon input[type=checkbox], .hybrid-wizard .tour-check input { accent-color: var(--tour-wine); }
+.hybrid-addon .tour-check small { display: block; margin-top: .08rem; color: var(--tour-muted); font-weight: 400; }
+.hybrid-addon > .tour-form-grid { margin-top: .48rem; }
+.hybrid-management { color: #492b23; }
+.hybrid-management .tour-editor-tabs button[aria-pressed=true] { background: #752a20; color: #fff3df; }
+.hybrid-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .65rem; }
+.hybrid-management .hybrid-stats div { padding: .65rem .8rem; border: 1px solid #e5d5b8; border-radius: .42rem; background: #fbf5e9; }
+.hybrid-stats dd { color: #752a20; font-size: 1.35rem; font-weight: 650; }
+.hybrid-records { list-style: none; display: grid; gap: 0; }
+.hybrid-records li { display: flex; justify-content: space-between; align-items: center; gap: .55rem; border-bottom: 1px solid #e5d5b8; padding-block: .62rem; }
+.hybrid-records li > div, .hybrid-detail { min-width: 0; overflow-wrap: anywhere; }
+.hybrid-records li p { font-size: .83rem; }
+.hybrid-pricing-select select { margin-inline-start: .5rem; max-width: 100%; }
+.hybrid-management .tour-form { padding: clamp(.75rem, 2vw, 1.35rem); }
+.hybrid-detail ol { padding-inline-start: 1.2rem; }
+#book-tour, #compare-tours, #my-tour-bookings { scroll-margin-top: 5.25rem; }
+@media (max-width: 760px) {
+  .hybrid-wizard-layout, .hybrid-inclusions { grid-template-columns: minmax(0, 1fr); }
+  .hybrid-summary { position: static; }
+  .hybrid-summary img { max-height: 12rem; }
+  .hybrid-scroll-hint { display: block; font-size: .8rem; margin-bottom: .45rem; color: var(--tour-muted); }
+}
+@media (max-width: 600px) {
+  .hybrid-scroll table { min-width: 620px; font-size: .81rem; }
+  .hybrid-scroll :is(th, td) { padding: .58rem .62rem; }
+  .hybrid-compare-name { min-height: 3em; }
+  .hybrid-records li { flex-wrap: wrap; }
+  .hybrid-steps li { font-size: .68rem; }
+}

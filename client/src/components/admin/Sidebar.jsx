@@ -8,7 +8,7 @@ const ITEMS = [
   ['security', 'fa-shield-alt', 'Security'],
   ['enquiries', 'fa-envelope', 'Enquiries'],
   ['notifications', 'fa-bell', 'Notifications'],
-  ['tourismInbox', 'fa-compass', 'Tourism enquiries'],
+  ['tourismInbox', 'fa-compass', 'Tourism management'],
   ['tourismDestinations', 'fa-map-marker-alt', 'Destinations'],
   ['tourismPackages', 'fa-suitcase', 'Travel packages'],
   ['customers', 'fa-users', 'Customers'],

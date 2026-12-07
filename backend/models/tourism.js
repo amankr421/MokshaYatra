@@ -17,6 +17,7 @@ const enquirySchema = new mongoose.Schema({
   preferences: mongoose.Schema.Types.Mixed,
   status: String,
   quote: mongoose.Schema.Types.Mixed,
+  quoteHistory: { type: [mongoose.Schema.Types.Mixed], default: undefined },
   decisionAt: Date,
 }, { timestamps: true });
 enquirySchema.index({ userId: 1, createdAt: -1, _id: -1 });
