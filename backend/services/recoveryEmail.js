@@ -5,8 +5,13 @@ function recoveryMailConfig() {
   const { RECOVERY_MAIL_WEB_APP_URL: endpoint, RECOVERY_MAIL_SHARED_SECRET: key, PASSWORD_RECOVERY_ORIGIN: origin, CLIENT_URL } = process.env;
   let url;
   try { url = new URL(origin); } catch { /* Configuration is incomplete. */ }
-  if (!/^[a-f0-9]{64}$/.test(key || '') || !/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(endpoint || '') ||
-      url?.protocol !== 'https:' || url.origin !== origin || !CLIENT_URL?.split(',').map((item) => item.trim()).includes(origin)) {
+  const invalid = [
+    !/^[a-f0-9]{64}$/.test(key || '') && 'RECOVERY_MAIL_SHARED_SECRET',
+    !/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(endpoint || '') && 'RECOVERY_MAIL_WEB_APP_URL',
+    (url?.protocol !== 'https:' || url.origin !== origin || !CLIENT_URL?.split(',').map((item) => item.trim()).includes(origin)) && 'PASSWORD_RECOVERY_ORIGIN',
+  ].filter(Boolean);
+  if (invalid.length) {
+    console.warn('Invalid recovery mail configuration', invalid.join(', '));
     throw httpError(503, 'Password recovery email is currently unavailable. Please try again later or contact MokshaYatra.');
   }
   return { key, endpoint, origin };
