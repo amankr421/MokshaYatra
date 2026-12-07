@@ -1,94 +1,18 @@
-import React, { useEffect, useId, useRef, useState } from 'react'
+import React, { useEffect, useRef } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
-import { useAuth } from '../context/AuthContext'
 import { formatINR } from '../utils/adminHelpers'
 import { destinationPath, packagePath, useTourismCatalog } from './catalog'
 import { DestinationCard, PackageCard, PhotoAttribution, TourHero } from './visuals'
 import { useTourismSeo } from './seo'
-import { requestQuote } from './api'
+import CustomTripPlanner from './CustomTripPlanner'
 import { CompareTours, StandardTour, TourActions, useStandardTours } from './HybridBooking'
 import '../styles/tourism-hybrid.css'
 
 const title = 'Gaya & Bodh Gaya travel packages'
 const description = 'Private sightseeing and Buddhist pilgrimage, with a trip plan and an itemized quote before you pay.'
-const options = {
-  transport: ['Sedan', 'SUV', 'Larger group vehicle', 'No transport required'],
-  accommodation: ['No hotel required', 'Budget', 'Standard', 'Premium'],
-  guide: ['Not required', 'Requested'],
-}
-const locations = ['Gaya International Airport', 'Gaya Junction Railway Station', 'Hotel']
-
-function FieldOptions({ name, label }) {
-  return <label>{label}<select name={name}>{options[name].map((choice) => <option key={choice}>{choice}</option>)}</select></label>
-}
-
-function QuoteForm({ item, destinations }) {
-  const { currentUser, getToken, loading } = useAuth()
-  const [busy, setBusy] = useState(false)
-  const [result, setResult] = useState(null)
-  const [error, setError] = useState('')
-  const hubs = useId()
-  const requestKey = useRef(null)
-  const redirect = packagePath(item.id) + '#request-quote'
-  const localDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())
-  async function submit(event) {
-    event.preventDefault()
-    if (busy) return
-    const form = new FormData(event.currentTarget)
-    const fields = Object.fromEntries(form)
-    fields.destinations = form.getAll('destinations')
-    fields.meals = form.has('meals')
-    for (const key of ['children', 'adults', 'duration']) fields[key] = Number(fields[key])
-    setBusy(true); setError('')
-    requestKey.current ||= crypto.randomUUID()
-    try { setResult(await requestQuote({ ...fields, requestKey: requestKey.current, packageId: item.id }, getToken())) }
-    catch (e) { setError(e.response?.data?.message || 'Could not send your enquiry. Please try again.') }
-    finally { setBusy(false) }
-  }
-
-  return <section className="hybrid-request-panel">
-    <div className="tour-heading"><h2>Customize Your Trip</h2><p>Tell us who’s travelling and what you’d like arranged.</p></div>
-    {result ? <div className="tour-form">
-      <p className="tour-success" role="status">Enquiry received. Reference <strong>{result.reference}</strong>.</p>
-      <Link className="tour-button" to="/dashboard#my-tours">View my tourism enquiries</Link>
-    </div> : loading ? <p role="status">Checking your account…</p> : !currentUser ? <div className="tour-form">
-      <p>Sign in to request your quotation and keep it in your account.</p>
-      <div className="tour-actions"><Link className="tour-button" to="/login" state={{ returnTo: redirect }}>Sign in to request a quote</Link></div>
-    </div> : <form className="tour-form" onSubmit={submit}>
-      <div className="tour-form-grid">
-        <label>Name<input value={`${currentUser.firstName} ${currentUser.lastName}`} readOnly autoComplete="name" /></label>
-        <label>Email<input value={currentUser.email} readOnly type="email" autoComplete="email" /></label>
-        <label>Mobile number<input name="phone" type="tel" defaultValue={currentUser.phone} maxLength={28} autoComplete="tel" required /></label>
-        <label>Selected package<input value={item.title} readOnly /></label>
-        <label>Preferred travel date<input type="date" name="date" min={localDate} required /></label>
-        <label>Travel duration (days)<input name="duration" type="number" min="1" max="14" defaultValue={parseInt(item.duration) || 1} required /></label>
-        <label>Adults<input name="adults" type="number" min="1" max="40" defaultValue="1" required /></label>
-        <label>Children<input name="children" type="number" min="0" max="30" defaultValue="0" required /></label>
-        <label>Pickup location<input name="pickup" list={hubs} maxLength={180} placeholder="Airport, station, hotel or another address" required /></label>
-        <label>Drop location<input name="drop" list={hubs} maxLength={180} placeholder="Airport, station, hotel or another address" required /></label>
-        <datalist id={hubs}>{locations.map((label) => <option key={label} value={label} />)}</datalist>
-        <FieldOptions name="transport" label="Transportation" />
-        <FieldOptions name="accommodation" label="Hotel preference" />
-        <FieldOptions name="guide" label="Guide requirement" />
-        <label>Preferred guide language<input name="language" maxLength={100} placeholder="Optional" /></label>
-        <label>Estimated total budget<input name="budget" maxLength={150} placeholder="Optional, include currency" /></label>
-        <label className="tour-check"><input name="meals" type="checkbox" />Include meals as an optional paid service in my quote</label>
-      </div>
-      {item.id === 'customized-private-tour' && <fieldset className="tour-form-grid">
-        <legend>Destinations you want to visit</legend>
-        {destinations.map((place) => <label key={place.id} className="tour-check">
-          <input type="checkbox" name="destinations" value={place.id} />{place.title}
-        </label>)}
-      </fieldset>}
-      <label>Special requirements<textarea name="special" rows={4} maxLength={1800} placeholder="Accessibility needs, luggage or anything that affects your itinerary" /></label>
-      {error && <p className="tour-error" role="alert">{error}</p>}
-      <div className="tour-actions"><button className="tour-button" disabled={busy} type="submit">{busy ? 'Sending…' : 'Send quote request'}</button></div>
-    </form>}
-  </section>
-}
-
-function PackageOptions({ item, photo }) {
-  return <div className="hybrid-package"><PackageCard item={item} photo={photo} /><TourActions item={item} /></div>
+const stopLabel = (id, known) => known.get(id)?.title || id.split('-').map((word) => word[0].toUpperCase() + word.slice(1)).join(' ')
+function PackageOptions({ item, photo, standard }) {
+  return <div className="hybrid-package"><PackageCard item={item} photo={photo} /><TourActions item={item} enabled={standard.packages?.find((pack) => pack.id === item.id)?.standard.enabled} /></div>
 }
 
 function Packages({ catalog, standard }) {
@@ -102,7 +26,7 @@ function Packages({ catalog, standard }) {
     <div className="tour-width">
       <section className="tour-section" id="choose-tour">
         <div className="tour-heading"><h2>Choose an itinerary</h2><Link className="tour-arrow" to="/destinations">Explore destinations ↗</Link></div>
-        <div className="tour-grid">{packages.map((item) => <PackageOptions key={item.id} item={item}
+        <div className="tour-grid">{packages.map((item) => <PackageOptions key={item.id} item={item} standard={standard}
           photo={destinations.find((place) => place.id === item.image)?.photos[0]} />)}</div>
       </section>
       <CompareTours options={standard} destinations={destinations} />
@@ -125,7 +49,8 @@ function PackageDetails({ item, catalog, standard }) {
   const related = catalog.packages.filter((tour) => tour.id !== item.id)
   const { hash } = useLocation()
   const request = useRef(null)
-  const isCustom = item.quoteOnly || hash === '#request-quote'
+  const standardEnabled = standard.packages?.find((pack) => pack.id === item.id)?.standard.enabled
+  const isCustom = item.quoteOnly || hash === '#request-quote' || standardEnabled === false
   useEffect(() => {
     if (hash === '#request-quote' || hash === '#book-tour') request.current?.scrollIntoView({ block: 'start' })
   }, [hash, item.id])
@@ -134,7 +59,7 @@ function PackageDetails({ item, catalog, standard }) {
   return <main className="tourism-page hybrid-package-details">
     <TourHero split portrait={item.image === 'great-buddha-statue'} title={item.title} kicker={`${item.duration} · Private sightseeing`} description={item.summary} photo={photo}
       trail={{ to: '/travel-packages', label: 'Travel packages' }}>
-      <TourActions item={item} inline />
+      <TourActions item={item} inline enabled={standardEnabled} />
     </TourHero>
     <div className="tour-width">
       <section className="tour-section">
@@ -144,8 +69,9 @@ function PackageDetails({ item, catalog, standard }) {
             {item.days.map((day, index) => <li key={day.title}>
               <p className="tour-kicker">{item.duration === 'Flexible' ? 'Flexible plan' : `Day ${index + 1}`}</p>
               <h3>{day.title}</h3><p>{day.text}</p>
-              <div className="tour-actions hybrid-itinerary-stops">{day.stops.filter((id) => known.has(id)).map((id) =>
-                <Link key={id} to={destinationPath(id)}>{known.get(id).title} ↗</Link>)}</div>
+              <div className="tour-actions hybrid-itinerary-stops">{day.stops.map((id) =>
+                known.has(id) ? <Link key={id} to={destinationPath(id)}>{stopLabel(id, known)} ↗</Link> : <span key={id}>{stopLabel(id, known)}</span>)}</div>
+              {!!day.alternatives?.length && <p><strong>Alternative stops</strong> · {day.alternatives.map((id) => stopLabel(id, known)).join(', ')}</p>}
             </li>)}
           </ol>
           <dl className="tour-facts">
@@ -171,15 +97,15 @@ function PackageDetails({ item, catalog, standard }) {
         <p className="tour-prose">{item.guidelines}</p>
       </section>
       <section className="tour-section hybrid-request" ref={request} id={isCustom ? 'request-quote' : 'book-tour'}>
-        {!item.quoteOnly && <nav className="hybrid-mode" aria-label="Booking options">
+        {!item.quoteOnly && standardEnabled === true && <nav className="hybrid-mode" aria-label="Booking options">
           <Link to="#book-tour" aria-current={!isCustom ? 'true' : undefined}>Book Now</Link>
           <Link to="#request-quote" aria-current={isCustom ? 'true' : undefined}>Customize Your Trip</Link>
         </nav>}
         {!item.quoteOnly && <div hidden={isCustom}><StandardTour item={item} options={standard} photo={photo} /></div>}
-        <div hidden={!isCustom}><QuoteForm item={item} destinations={catalog.destinations} /></div>
+        <div hidden={!isCustom}><CustomTripPlanner item={item} destinations={catalog.destinations} standard={standard} /></div>
       </section>
       <section className="tour-section"><h2>Other travel options</h2>
-        <div className="tour-grid">{related.slice(0, 3).map((tour) => <PackageOptions key={tour.id} item={tour} photo={known.get(tour.image)?.photos[0]} />)}</div>
+        <div className="tour-grid">{related.slice(0, 3).map((tour) => <PackageOptions key={tour.id} item={tour} standard={standard} photo={known.get(tour.image)?.photos[0]} />)}</div>
       </section>
     </div>
   </main>

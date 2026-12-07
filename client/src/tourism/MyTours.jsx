@@ -11,6 +11,7 @@ export function QuoteSummary({ quote }) {
       {quote.items.map((item, index) => <div key={index}><dt>{item.label}</dt><dd>{formatINR(item.amountPaise / 100)}</dd></div>)}
       <div><dt>Total</dt><dd><strong>{formatINR(quote.totalPaise / 100)}</strong></dd></div>
       <div><dt>Valid through</dt><dd>{formatDate(quote.validUntil)}</dd></div>
+      {quote.travelDate && <div><dt>Travel date offered</dt><dd>{formatDate(quote.travelDate)}</dd></div>}
     </dl>
     <h4>Proposed journey and confirmed arrangements</h4><p className="tour-preserve-lines">{quote.journey}</p>
     {quote.inclusions && <><h4>Included</h4><p className="tour-preserve-lines">{quote.inclusions}</p></>}
@@ -24,6 +25,7 @@ export function tourBookingState(booking) {
   if (booking.payment.status === 'pending') return 'Payment submitted · awaiting verification'
   if (booking.tourismStage === 'requested') return 'Awaiting availability review'
   if (booking.tourismStage === 'available') return 'Availability approved · waiting for payment instructions'
+  if (booking.tourismStage === 'offer_pending') return 'Revised price · review and accept'
   if (booking.tourismStage === 'rejected') return 'Request unavailable · ask about a different itinerary'
   if (booking.payment.status === 'rejected') return 'Payment declined · review the reason'
   return 'Payment requested'
@@ -112,7 +114,7 @@ export default function MyTours({ token, openPayment, bookingRevision, logout, t
     {!data && !error && <p role="status">Loading tourism enquiries…</p>}
     {data?.data.length === 0 && <p>{tour ? 'This tourism enquiry is unavailable.' : 'Your tour enquiries and quotes will appear here.'}</p>}
     {data?.data.map((entry) => <details key={entry.reference} className="enquiry-thread tour-request-card" open={tour ? true : undefined}>
-      <summary><strong>{entry.packageTitle}</strong> · {formatDate(entry.preferences.date)} · {tourStatuses[entry.status]}
+      <summary><strong>{entry.packageTitle}</strong> · {entry.quote?.travelDate ? formatDate(entry.quote.travelDate) : entry.preferences.planner?.dateFlexible ? 'Flexible dates' : formatDate(entry.preferences.date)} · {tourStatuses[entry.status]}
         <small className="tour-source">{entry.reference}</small></summary>
       <div className="enquiry-thread-body">
         <p>{entry.preferences.adults} adults · {entry.preferences.children} children · {entry.preferences.duration} days</p>

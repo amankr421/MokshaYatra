@@ -1,0 +1,220 @@
+import React, { useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
+import { formatDate, formatINR } from '../utils/adminHelpers'
+import { requestQuote } from './api'
+import { packagePath } from './catalog'
+import { ChoiceCards, Progress, TravellerCounter, indiaDay, rateText, stays, vehicles } from './PlannerControls'
+
+const labels = ['Destinations', 'Travellers', 'Comfort', 'Preferences', 'Review']
+const areaOptions = [
+  { id: 'Gaya Ji', image: 'vishnupad-temple', description: 'Temples, ghats and sacred hills' },
+  { id: 'Bodh Gaya', image: 'mahabodhi-temple', description: 'Buddhist pilgrimage and monasteries' },
+  { id: 'Both cities', image: 'great-buddha-statue', description: 'Explore Gaya and Bodh Gaya together' },
+]
+const hubs = ['Hotel', 'Gaya Junction', 'Gaya International Airport', 'Other address']
+const packagesByArea = { 'Gaya Ji': 'gaya-ji-darshan', 'Bodh Gaya': 'bodh-gaya-explorer', 'Both cities': 'gaya-bodh-gaya-complete-tour' }
+const mealChoices = [['meal-breakfast', 'Breakfast'], ['meal-lunch', 'Lunch'], ['meal-dinner', 'Dinner'], ['meal-full', 'Full meal plan']]
+const groupTypes = ['Family', 'Couple', 'Solo', 'Pilgrimage', 'Group']
+const budgets = ['Flexible', 'Under ₹5,000', '₹5,000–₹10,000', '₹10,000–₹20,000', 'Above ₹20,000']
+
+function Location({ title, value, detail, change, changeDetail }) {
+  return <div className="planner-location"><label>{title}<select value={value} onChange={(event) => change(event.target.value)}>
+    {hubs.map((hub) => <option key={hub}>{hub}</option>)}
+  </select></label>
+    <label>{({ Hotel: 'Hotel name or address (if known)', 'Gaya Junction': 'Train number or time (optional)',
+      'Gaya International Airport': 'Flight number or time (optional)', 'Other address': 'Address or landmark' })[value]}
+      <input required={value === 'Other address'} maxLength={135} value={detail} onChange={(event) => changeDetail(event.target.value)} />
+    </label>
+  </div>
+}
+
+function Planner({ item, destinations, standard, user, token }) {
+  const defaultArea = Object.keys(packagesByArea).find((area) => packagesByArea[area] === item.id) || 'Both cities'
+  const [step, setStep] = useState(0)
+  const [search, setSearch] = useState('')
+  const [state, setState] = useState({
+    area: defaultArea, duration: parseInt(item.duration) || 2, durationFlexible: false, destinations: [], date: '', dateFlexible: false,
+    adults: 2, children: 0, group: 'Family', elderly: false, accessibility: '', luggage: 1, vehicle: 'sedan', hotel: 'none',
+    rooms: 1, nights: 1, pickup: 'Hotel', pickupDetail: '', drop: 'Gaya Junction', dropDetail: '', guide: 'Not required',
+    language: '', meals: [], dietary: '', budget: 'Flexible', pace: 'Balanced', special: '', name: [user.firstName, user.lastName].join(' '), phone: user.phone || '',
+  })
+  const [busy, setBusy] = useState(false)
+  const [result, setResult] = useState(null)
+  const [error, setError] = useState('')
+  const requestKey = useRef(null)
+  const title = useRef(null)
+  const patch = (key, value) => setState((current) => ({ ...current, [key]: value }))
+  const input = (key) => ({ value: state[key], onChange: (event) => patch(key, event.target.value) })
+  const checkbox = (key) => ({ checked: state[key], onChange: (event) => patch(key, event.target.checked) })
+  const recommended = standard.packages?.find((pack) => pack.id === packagesByArea[state.area])
+  const rates = new Map(recommended?.standard.addons.map((extra) => [extra.id, extra]) || [])
+  const people = state.adults + state.children
+  const findPlace = (id) => destinations.find((place) => place.id === id)
+  const matchedPlaces = destinations.filter((place) =>
+    (state.area === 'Both cities' || place.area === state.area) && place.title.toLowerCase().includes(search.trim().toLowerCase()))
+  const chosenPlaces = state.destinations.map(findPlace).filter(Boolean)
+  const hotel = stays.find((stay) => stay.id === state.hotel)
+  const vehicle = vehicles.find((option) => option.id === state.vehicle)
+  const configuredVehicle = rates.get(state.vehicle)
+  const capacity = state.vehicle === 'sedan' ? recommended?.standard.vehicleCapacity || 4 : configuredVehicle?.capacity
+  const luggage = state.vehicle === 'sedan' ? recommended?.standard.luggageCapacity : configuredVehicle?.luggageCapacity
+  const manualVehicle = !capacity || people > capacity || (luggage != null && state.luggage > luggage)
+  const selectedMeals = mealChoices.filter(([id]) => state.meals.includes(id))
+  const hotelExtra = rates.get(state.hotel)
+  const pricedHotel = hotelExtra && hotelExtra.unit === 'room-night' && state.rooms * hotelExtra.capacity >= people
+  const estimate = pricedHotel ? hotelExtra.amountPaise * state.rooms * state.nights : null
+
+  function go(index) {
+    setStep(index)
+    setError('')
+    requestAnimationFrame(() => title.current?.focus())
+  }
+
+  async function submit(event) {
+    event.preventDefault()
+    if (busy) return
+    if (step < labels.length - 1) return go(step + 1)
+    const guide = state.guide === 'Not required' ? 'Not required' : 'Requested'
+    const location = (type, detail) => detail.trim() ? type + ' · ' + detail.trim() : type
+    const phone = state.phone.replace(/[\s()-]/g, '')
+    if (!/^\+?[0-9]{7,15}$/.test(phone)) { setError('Enter a valid mobile number.'); return }
+    setBusy(true)
+    setError('')
+    requestKey.current ||= crypto.randomUUID()
+    try {
+      setResult(await requestQuote({
+        requestKey: requestKey.current, packageId: item.id, name: state.name.trim(), phone,
+        adults: state.adults, children: state.children, date: state.date || indiaDay(), duration: Number(state.duration),
+        pickup: location(state.pickup, state.pickupDetail), drop: location(state.drop, state.dropDetail),
+        transport: { sedan: 'Sedan', 'vehicle-mpv': 'MPV', 'vehicle-suv': 'SUV', tempo: 'Larger group vehicle' }[state.vehicle],
+        accommodation: { none: 'No hotel required', 'hotel-budget': 'Budget', 'hotel-standard': 'Standard', 'hotel-premium': 'Premium' }[state.hotel],
+        guide, language: state.guide === 'Other language' ? state.language : guide === 'Requested' ? state.guide : '',
+        meals: state.meals.length > 0, budget: state.budget, special: state.special, destinations: state.destinations,
+        planner: { area: state.area, durationFlexible: state.durationFlexible, dateFlexible: state.dateFlexible,
+          group: state.group, elderly: state.elderly, accessibility: state.accessibility, luggage: state.luggage,
+          ...(state.hotel !== 'none' && { rooms: state.rooms, nights: state.nights }),
+          meals: state.meals, dietary: state.meals.length ? state.dietary || 'Vegetarian' : '', pace: state.pace },
+      }, token))
+    } catch (e) { setError(e.response?.data?.message || 'Could not send your enquiry. Please try again.') }
+    finally { setBusy(false) }
+  }
+
+  if (result) return <div className="tour-form"><p className="tour-success" role="status">Enquiry received. Reference <strong>{result.reference}</strong>.</p>
+    <Link className="tour-button" to="/dashboard#my-tours">View my tourism enquiries</Link></div>
+  return <form className="tour-form hybrid-wizard planner" onSubmit={submit}>
+    <Progress labels={labels} step={step} />
+    <h3 className="hybrid-step-title" ref={title} tabIndex={-1}>{['Where would you like to go?', 'Who’s travelling?', 'Choose how you travel and stay', 'Make the trip your own', 'Review your journey'][step]}</h3>
+    {step === 0 && <>
+      <ChoiceCards title="Choose an area" name="planner-area" choices={areaOptions.map((option) => ({
+        ...option, label: option.id, image: undefined, photo: findPlace(option.image)?.photos[0],
+      }))} value={state.area} onChange={(area) => setState((current) => ({ ...current, area, destinations: [], duration: area === 'Both cities' ? 2 : 1 }))} />
+      {recommended && <div className="planner-suggestion"><span>Popular itinerary<br /><strong>{recommended.title}</strong></span>
+        <button type="button" className="tour-button tour-button-outline" onClick={() => patch('destinations',
+          [...new Set(recommended.days.flatMap((day) => day.stops))].filter(findPlace))}>Use these stops</button>
+      </div>}
+      <label>Search for individual stops<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search temples, monasteries and more" /></label>
+      <div className="planner-chips" role="group" aria-label="Individual stops">{matchedPlaces.map((place) => {
+        const pressed = state.destinations.includes(place.id)
+        return <button key={place.id} type="button" aria-pressed={pressed} onClick={() => patch('destinations',
+          pressed ? state.destinations.filter((id) => id !== place.id) : [...state.destinations, place.id])}>{pressed ? '✓ ' : ''}{place.title}</button>
+      })}{!matchedPlaces.length && <p>No matching destinations.</p>}</div>
+      <div className="tour-form-grid">
+        <label>Preferred duration<select {...input('duration')}>{Array.from({ length: 14 }, (_, index) => index + 1).map((days) => <option key={days} value={days}>{days} {days === 1 ? 'day' : 'days'}</option>)}</select></label>
+        <label className="tour-check"><input type="checkbox" {...checkbox('durationFlexible')} />Duration is flexible</label>
+      </div>
+    </>}
+    {step === 1 && <>
+      <TravellerCounter label="Adults" value={state.adults} min={1} max={40} onChange={(value) => patch('adults', value)} />
+      <TravellerCounter label="Children" value={state.children} min={0} max={30} onChange={(value) => patch('children', value)} />
+      <div className="tour-form-grid">
+        <label>Preferred travel date<input type="date" min={indiaDay()} required={!state.dateFlexible} {...input('date')} /></label>
+        <label>Type of trip<select {...input('group')}>{groupTypes.map((type) => <option key={type}>{type}</option>)}</select></label>
+        <label className="tour-check"><input type="checkbox" {...checkbox('dateFlexible')} />My dates are flexible</label>
+        <label className="tour-check"><input type="checkbox" {...checkbox('elderly')} />Travelling with senior guests</label>
+      </div>
+      <label>Accessibility needs<textarea rows={2} maxLength={500} {...input('accessibility')} placeholder="Optional. For example, step-free access or wheelchair assistance." /></label>
+    </>}
+    {step === 2 && <>
+      <ChoiceCards title="Vehicle preference" name="planner-vehicle" value={state.vehicle} onChange={(id) => patch('vehicle', id)}
+        choices={vehicles.map((option) => {
+          const extra = rates.get(option.id)
+          const seats = option.id === 'sedan' ? recommended?.standard.vehicleCapacity || 4 : extra?.capacity
+          const bags = option.id === 'sedan' ? recommended?.standard.luggageCapacity : extra?.luggageCapacity
+          return { ...option, details: seats ? seats + ' travellers' + (bags != null ? ' · up to ' + bags + ' standard bags' : '') : '',
+            rate: extra ? 'Indicative upgrade ' + rateText(extra) + ' / day' : option.id === 'sedan' ? 'Standard vehicle' : 'Custom quote' }
+        })} />
+      <TravellerCounter label="Standard luggage bags" value={state.luggage} min={0} max={40} onChange={(value) => patch('luggage', value)} />
+      {manualVehicle && <p className="planner-note">The team will confirm a suitable vehicle for your travellers and luggage.</p>}
+      <ChoiceCards title="Accommodation preference" name="planner-hotel" value={state.hotel} onChange={(id) => patch('hotel', id)}
+        choices={stays.map((stay) => ({ ...stay, rate: rates.has(stay.id) ? 'From ' + rateText(rates.get(stay.id)) + ' / room / night' : '' }))} />
+      {state.hotel !== 'none' && <>
+        <p className="planner-note">Room photos and facilities illustrate each category. The team will confirm the hotel, occupancy and rate.</p>
+        <div className="tour-form-grid">
+          <TravellerCounter label="Rooms" value={state.rooms} min={1} max={40} onChange={(value) => patch('rooms', value)} />
+          <TravellerCounter label="Nights" value={state.nights} min={1} max={14} onChange={(value) => patch('nights', value)} />
+        </div>
+      </>}
+      <div className="tour-form-grid">
+        <Location title="Pickup" value={state.pickup} detail={state.pickupDetail} change={(value) => { patch('pickup', value); patch('pickupDetail', '') }} changeDetail={(value) => patch('pickupDetail', value)} />
+        <Location title="Drop-off" value={state.drop} detail={state.dropDetail} change={(value) => { patch('drop', value); patch('dropDetail', '') }} changeDetail={(value) => patch('dropDetail', value)} />
+      </div>
+      <Link className="tour-arrow" to="/licenses#trip-planner">Vehicle and room photo credits</Link>
+    </>}
+    {step === 3 && <>
+      <div className="tour-form-grid">
+        <label>Guide preference<select {...input('guide')}>{['Not required', 'Hindi', 'English', 'Other language'].map((option) => <option key={option}>{option}</option>)}</select></label>
+        {state.guide === 'Other language' && <label>Preferred language<input required maxLength={100} {...input('language')} /></label>}
+        <label>Estimated budget<select {...input('budget')}>{budgets.map((option) => <option key={option}>{option}</option>)}</select></label>
+        <label>Travel pace<select {...input('pace')}>{['Relaxed', 'Balanced', 'Maximum sightseeing'].map((option) => <option key={option}>{option}</option>)}</select></label>
+      </div>
+      <fieldset className="planner-fieldset"><legend>Meals to arrange</legend><div className="planner-chips">
+        {mealChoices.map(([id, label]) => <button key={id} type="button" aria-pressed={state.meals.includes(id)}
+          onClick={() => patch('meals', state.meals.includes(id) ? state.meals.filter((meal) => meal !== id)
+            : id === 'meal-full' ? [id] : [...state.meals.filter((meal) => meal !== 'meal-full'), id])}>{label}</button>)}
+      </div></fieldset>
+      {!!state.meals.length && <label>Dietary preferences<input maxLength={250} {...input('dietary')} placeholder="Vegetarian by default" /></label>}
+      <label>Special requests<textarea rows={3} maxLength={1800} {...input('special')} placeholder="Anything else the team should know?" /></label>
+    </>}
+    {step === 4 && <>
+      <dl className="tour-facts planner-review">{[
+        ['Destination', state.area], ['Selected stops', chosenPlaces.map((place) => place.title).join(', ') || 'Suggest a route'],
+        ['Dates', (state.date ? formatDate(state.date) : 'To be arranged') + (state.dateFlexible ? ' · Flexible' : '')],
+        ['Duration', state.duration + (Number(state.duration) === 1 ? ' day' : ' days') + (state.durationFlexible ? ' · Flexible' : '')],
+        ['Travellers', state.adults + ' adults, ' + state.children + ' children · ' + state.group],
+        ['Vehicle', vehicle.label + (manualVehicle ? ' · Confirm with team' : '')],
+        ['Hotel', hotel.label + (state.hotel === 'none' ? '' : ' · ' + state.rooms + ' room(s), ' + state.nights + ' night(s)')],
+        ['Pickup and drop', locationSummary(state)], ['Guide', state.guide === 'Other language' ? state.language : state.guide],
+        ['Meals', selectedMeals.map(([, name]) => name).join(', ') || 'Not requested'],
+        ['Pace and budget', state.pace + ' · ' + state.budget],
+      ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+      {estimate != null && <p className="planner-note">Indicative hotel subtotal <strong>{formatINR(estimate / 100)}</strong>. Your itinerary, available services and final total will be confirmed in the quote.</p>}
+      <p>The team will confirm availability and prepare your itemized quotation. No payment is required to submit this request.</p>
+      <div className="tour-form-grid">
+        <label>Contact name<input required maxLength={120} autoComplete="name" {...input('name')} /></label>
+        <label>Account email<input type="email" value={user.email} readOnly /></label>
+        <label>Contact mobile<input required type="tel" maxLength={28} autoComplete="tel" {...input('phone')} /></label>
+      </div>
+      <label className="tour-check"><input type="checkbox" required /><span>I’ve read the <Link to="/booking-policy" target="_blank" rel="noreferrer">booking and cancellation policy</Link>.</span></label>
+    </>}
+    {error && <p className="tour-error" role="alert">{error}</p>}
+    <div className="tour-actions hybrid-wizard-actions">
+      {step > 0 && <button type="button" className="tour-button tour-button-outline" onClick={() => go(step - 1)} disabled={busy}>Back</button>}
+      <button type="submit" className="tour-button" disabled={busy}>{busy ? 'Sending…' : step === 4 ? 'Request My Personalized Quote' : 'Continue'}</button>
+    </div>
+  </form>
+}
+
+function locationSummary({ pickup, drop, pickupDetail, dropDetail }) {
+  return [pickup, pickupDetail, '→', drop, dropDetail].filter(Boolean).join(' ')
+}
+
+export default function CustomTripPlanner({ item, destinations, standard }) {
+  const { currentUser, getToken, loading } = useAuth()
+  return <section className="hybrid-request-panel"><h2>Plan Your Journey</h2>
+    {loading ? <p role="status">Checking your account…</p> : !currentUser
+      ? <div className="tour-form"><p>Sign in to save your plan and receive a personalized quote.</p>
+        <Link className="tour-button" to="/login" state={{ returnTo: packagePath(item.id) + '#request-quote' }}>Sign in to plan your trip</Link></div>
+      : <Planner key={currentUser.email} item={item} destinations={destinations} standard={standard} user={currentUser} token={getToken()} />}
+  </section>
+}

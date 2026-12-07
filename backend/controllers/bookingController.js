@@ -50,7 +50,7 @@ function publicBooking(booking) {
     bookingId: booking.bookingId,
     ...(booking.service === 'tourism' && { service: booking.service, tourismReference: booking.tourismReference }),
     ...(booking.tourismPricing && { tourismStage: booking.tourismStage, tourismPricing: booking.tourismPricing,
-      tourismTravel: booking.tourismTravel, tourismActivity: booking.tourismActivity }),
+      tourismTravel: booking.tourismTravel, tourismActivity: booking.tourismActivity, tourismPriceOffer: booking.tourismPriceOffer }),
     travelDate: booking.travelDate,
     peopleCount: booking.peopleCount,
     package: booking.package,

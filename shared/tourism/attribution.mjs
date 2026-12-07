@@ -1,3 +1,5 @@
+import plannerPhotos from './planner-photo-credits.json' with { type: 'json' }
+
 export function inlineAttribution(photo) {
   return photo.inlineAttribution === true || Boolean(photo.license && !/^(CC BY(?:-SA)?\s|CC0|Public domain)/i.test(photo.license))
 }
@@ -9,7 +11,7 @@ export function modificationNotice(photo) {
 
 export function creditGroups({ destinations, packages, customTour }) {
   const tours = [...packages, ...(customTour ? [customTour] : [])]
-  return destinations.map((place) => ({
+  const groups = destinations.map((place) => ({
     id: place.id,
     title: place.title,
     photos: [
@@ -17,4 +19,5 @@ export function creditGroups({ destinations, packages, customTour }) {
       ...(place.hotels || []).flatMap((hotel) => hotel.photo ? [{ ...hotel.photo, uses: [hotel.name] }] : []),
     ].filter((photo) => photo.author || photo.source || photo.license || photo.licenseUrl || photo.modifications || photo.modificationNotice),
   })).filter((group) => group.photos.length)
+  return [...groups, { id: 'trip-planner', title: 'Trip planner vehicle and room photographs', photos: plannerPhotos }]
 }

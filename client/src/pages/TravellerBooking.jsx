@@ -8,7 +8,7 @@ import { downloadMyReceipt, fetchMyBooking } from '../services/api'
 import { formatDate, formatINR, getBookingStatus, getPaymentStatus } from '../utils/adminHelpers'
 import { CAB_EXAMPLE, cabOptions, DEFAULT_PICKUP, findHotel, hotelOptions, PACKAGE_DETAILS, PLACES_TO_VISIT, TRANSPORT_GUIDE } from '../utils/travelGuide'
 import { TRIP_SECTIONS } from '../utils/tripSections'
-import { cancelTourBooking } from '../tourism/api'
+import { acceptTourPrice, cancelTourBooking } from '../tourism/api'
 import { TourPrice } from '../tourism/HybridBooking'
 import { tourBookingState } from '../tourism/MyTours'
 import '../styles/traveller-dashboard.css'
@@ -152,14 +152,26 @@ export default function TravellerBooking() {
         <h2>Tourism booking progress</h2><p>{travelStatus}</p>
         {booking.tourismTravel && <p>Pickup {booking.tourismTravel.pickup} · Drop-off {booking.tourismTravel.drop}</p>}
         {booking.tourismPricing && <TourPrice price={booking.tourismPricing} />}
+        {booking.tourismPriceOffer && <div className="tour-form">
+          <h3>{booking.tourismPriceOffer.acceptedAt ? 'Accepted revised price' : 'Revised price offer'}</h3>
+          <p><strong>{formatINR(booking.tourismPriceOffer.totalPaise / 100)}</strong></p>
+          <p className="tour-preserve-lines">{booking.tourismPriceOffer.reason}</p>
+          {booking.status === 'pending' && booking.tourismStage === 'offer_pending' && <button className="tour-button" type="button" disabled={cancelling} onClick={async () => {
+            setCancelling(true)
+            setCancelError('')
+            try { await acceptTourPrice(bookingId, booking.tourismPriceOffer.revision, token); setRetry((value) => value + 1) }
+            catch (e) { setCancelError(e.response?.data?.message || 'Could not accept the offer. Try again.') }
+            finally { setCancelling(false) }
+          }}>Accept revised total</button>}
+        </div>}
         {Array.isArray(booking.tourismPricing?.itinerary) && <><h3>Itinerary</h3><ol className="tour-itinerary">{booking.tourismPricing.itinerary.map((day, i) => <li key={i}><strong>{day.title}</strong><p>{day.text}</p></li>)}</ol></>}
         {booking.tourismPricing?.journey && <p className="tour-preserve-lines">{booking.tourismPricing.journey}</p>}
         {[...(booking.tourismActivity || []), ...(booking.statusHistory || [])].length > 0 && <ol className="traveller-progress" aria-label="Tourism activity">
           {[...(booking.tourismActivity || []), ...(booking.statusHistory || [])].map((event, index) => <li key={index}>
-            <strong>{({ requested: 'Request received', available: 'Availability approved', payment_requested: 'Payment requested', rejected: 'Unavailable', confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled' })[event.stage || event.status] || event.status}</strong>
+            <strong>{({ requested: 'Request received', available: 'Availability approved', offer_pending: 'Revised price sent', offer_accepted: 'Revised price accepted', payment_requested: 'Payment requested', rejected: 'Unavailable', confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled' })[event.stage || event.status] || event.status}</strong>
             <span>{formatDate(event.at || event.changedAt)}</span></li>)}
         </ol>}
-        {booking.status === 'pending' && ['requested', 'available'].includes(booking.tourismStage) ? <button type="button" className="traveller-button traveller-button-secondary" disabled={cancelling} onClick={async () => {
+        {booking.status === 'pending' && ['requested', 'available', 'offer_pending'].includes(booking.tourismStage) ? <button type="button" className="traveller-button traveller-button-secondary" disabled={cancelling} onClick={async () => {
           if (!window.confirm('Cancel this unpaid tourism request?')) return
           setCancelling(true); setCancelError('')
           try { await cancelTourBooking(bookingId, token); setRetry((n) => n + 1) }

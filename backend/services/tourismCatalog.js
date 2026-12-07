@@ -145,6 +145,7 @@ function travelPackage(id, input, known, seed) {
   const days = array(input.days, 14, (day) => ({
     title: text(day?.title, 120, true), text: text(day?.text, 1500, true),
     stops: array(day?.stops, 12, (value) => catalogId(value, known)),
+    ...(day?.alternatives && { alternatives: array(day.alternatives, 12, (value) => catalogId(value, known)) }),
   }));
   if (!days.length) throw httpError(400, 'Add at least one itinerary day.');
   const pricePaise = input.pricePaise ?? null;
@@ -189,9 +190,10 @@ async function savePackagePrice(id, input) {
   }
   const priceApproved = pricePaise !== null && input?.priceApproved === true;
   const inclusions = array(input?.inclusions, 20, (value) => text(value, 250, true));
-  const fields = { pricePaise, priceApproved, inclusions };
+  const fields = { pricePaise, priceApproved, inclusions,
+    exclusions: input.exclusions === undefined ? item.exclusions : array(input.exclusions, 20, (value) => text(value, 250, true)) };
   const updated = await TourismPackage.updateOne({ _id: id, ...(item.catalogRevision && { 'content.catalogRevision': item.catalogRevision }) },
-    { $set: { 'content.pricePaise': pricePaise, 'content.priceApproved': priceApproved, 'content.inclusions': inclusions } });
+      { $set: Object.fromEntries(Object.entries(fields).map(([key, value]) => ['content.' + key, value])) });
   if (updated.matchedCount) return fields;
 
   const stored = await TourismPackage.findById(id).lean();

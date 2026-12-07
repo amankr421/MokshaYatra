@@ -257,8 +257,10 @@ function CatalogForm({ kind, current, destinations, save, busy, message, error }
         onChange={(items) => update('days', items)} render={(day, change, index) => <div className="tour-admin-stack">
           <Input label={`Day ${index + 1} title`} value={day.title} required onChange={(value) => change({ ...day, title: value })} />
           <Input label="Plan for the day" multiline value={day.text} required onChange={(value) => change({ ...day, text: value })} />
-          <Multi label="Included or optional stops" values={day.stops} options={all}
+          <Multi label="Main itinerary stops" values={day.stops} options={all}
             onChange={(value) => change({ ...day, stops: value })} />
+          <Multi label="Alternative stops" values={day.alternatives || []} options={all}
+            onChange={(value) => change({ ...day, alternatives: value })} />
         </div>} />)}
       {panel('services', <>
       {listInput('inclusions', 'Inclusions (one per line)')}
@@ -392,6 +394,7 @@ function QuoteEditor({ entry, busy, onSave }) {
   const [preview, setPreview] = useState(null)
   const [draftNote, setDraftNote] = useState('')
   const [validUntil, setValidUntil] = useState(initial?.validUntil || '')
+  const [travelDate, setTravelDate] = useState(initial?.travelDate || (entry.preferences.planner?.dateFlexible ? '' : entry.preferences.date))
   const [servicesConfirmed, setServicesConfirmed] = useState(initial?.servicesConfirmed || false)
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())
   useEffect(() => {
@@ -416,7 +419,7 @@ function QuoteEditor({ entry, busy, onSave }) {
     const charges = items.map((item) => ({ label: item.label, amountPaise: Math.round(Number(item.amount) * 100) }))
     setPreview({
       items: charges, totalPaise: charges.reduce((total, item) => total + item.amountPaise, 0),
-      journey, terms, inclusions, exclusions, validUntil, servicesConfirmed, requestKey: crypto.randomUUID(), previousRevision: initial?.revision || null,
+      journey, terms, inclusions, exclusions, validUntil, travelDate, servicesConfirmed, requestKey: crypto.randomUUID(), previousRevision: initial?.revision || null,
     })
   }}>
     {draftNote && <p>{draftNote}</p>}
@@ -431,6 +434,7 @@ function QuoteEditor({ entry, busy, onSave }) {
     <Input label="Included arrangements" value={inclusions} onChange={setInclusions} multiline maxLength={1600} />
     <Input label="Excluded arrangements" value={exclusions} onChange={setExclusions} multiline maxLength={1600} />
     <Input label="Quotation valid through" type="date" value={validUntil} onChange={setValidUntil} min={today} required />
+    <Input label="Confirmed travel date" type="date" value={travelDate} onChange={setTravelDate} min={today} required />
     <Check label="I have verified the availability of the services in this quotation" checked={servicesConfirmed} onChange={setServicesConfirmed} />
     <div className="tour-actions"><button className="tour-button" type="submit" disabled={busy || items.length === 0 || !servicesConfirmed}>Preview quotation</button></div>
   </form>

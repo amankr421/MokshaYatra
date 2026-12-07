@@ -122,7 +122,7 @@ router.post('/enquiries', requireAuth, tourismLimiter, asyncHandler(async (req, 
     date: futureDate(body.date), adults: integer(body.adults, 1, 40), children: integer(body.children, 0, 30),
     duration: integer(body.duration, 1, 14),
     pickup: text(body.pickup, 180, true), drop: text(body.drop, 180, true),
-    transport: choice(body.transport, ['Sedan', 'SUV', 'Larger group vehicle', 'No transport required']),
+    transport: choice(body.transport, ['Sedan', 'MPV', 'SUV', 'Larger group vehicle', 'No transport required']),
     accommodation: choice(body.accommodation, ['No hotel required', 'Budget', 'Standard', 'Premium']),
     guide: choice(body.guide, ['Requested', 'Not required']),
     meals: body.meals === true,
@@ -130,10 +130,24 @@ router.post('/enquiries', requireAuth, tourismLimiter, asyncHandler(async (req, 
     special: text(body.special, 1800),
     destinations: [...new Set(array(body.destinations, 23, (id) => catalogId(id, ids)))],
   };
+  if (body.planner) {
+    const planner = body.planner;
+    const meals = [...new Set(array(planner.meals, 4, (meal) => choice(meal, ['meal-breakfast', 'meal-lunch', 'meal-dinner', 'meal-full'])))];
+    if (meals.length > 1 && meals.includes('meal-full')) throw httpError(400, 'Choose the full meal plan or individual meals.');
+    preferences.planner = {
+      area: choice(planner.area, ['Gaya Ji', 'Bodh Gaya', 'Both cities']),
+      group: choice(planner.group, ['Family', 'Couple', 'Solo', 'Pilgrimage', 'Group']),
+      pace: choice(planner.pace, ['Relaxed', 'Balanced', 'Maximum sightseeing']),
+      dateFlexible: planner.dateFlexible === true, durationFlexible: planner.durationFlexible === true,
+      elderly: planner.elderly === true, accessibility: text(planner.accessibility, 500),
+      luggage: integer(planner.luggage, 0, 40), meals, dietary: text(planner.dietary, 250),
+      ...(preferences.accommodation !== 'No hotel required' && { rooms: integer(planner.rooms, 1, 40), nights: integer(planner.nights, 1, 14) }),
+    };
+  }
   try {
     await TourismEnquiry.create({
       _id: key, reference: key, userId: req.user.id, status: 'received',
-      name: `${user.firstName} ${user.lastName}`, email: user.email, phone,
+      name: text(body.name ?? `${user.firstName} ${user.lastName}`, 120, true), email: user.email, phone,
       packageId: selected.id, packageTitle: selected.title, preferences,
     });
   } catch (error) {
@@ -194,7 +208,25 @@ router.get('/admin/enquiries/:reference/draft', admin, asyncHandler(async (req, 
   const items = item?.pricePaise && p.duration === item.days.length && p.adults + p.children <= (setups.get(item.id)?.maxPeople || 4)
     ? [{ label: item.title, amountPaise: item.pricePaise }] : [];
   const extras = setups.get(entry.packageId)?.addons?.filter((extra) => extra.enabled) || [];
-  for (const kind of ['guide', 'meal', 'vehicle']) {
+  const selectedExtras = new Map(extras.map((extra) => [extra.id, extra]));
+  const planner = p.planner;
+  if (planner) {
+    const serviceIds = [
+      { MPV: 'vehicle-mpv', SUV: 'vehicle-suv' }[p.transport],
+      { Hindi: 'guide-hindi', English: 'guide-english' }[p.language],
+      { Budget: 'hotel-budget', Standard: 'hotel-standard', Premium: 'hotel-premium' }[p.accommodation],
+      ...planner.meals,
+    ];
+    for (const id of serviceIds) {
+      const extra = selectedExtras.get(id);
+      if (!extra || (extra.kind === 'vehicle' && (extra.capacity < p.adults + p.children ||
+          (extra.luggageCapacity != null && extra.luggageCapacity < planner.luggage)))) continue;
+      if (extra.kind === 'hotel' && planner.rooms * extra.capacity < p.adults + p.children) continue;
+      const quantity = { day: p.duration, 'person-day': p.duration * (p.adults + p.children), 'room-night': planner.rooms * planner.nights }[extra.unit];
+      if (quantity) items.push({ label: extra.label + ' × ' + quantity, amountPaise: quantity * extra.amountPaise });
+    }
+  }
+  for (const kind of planner ? [] : ['guide', 'meal', 'vehicle']) {
     const options = extras.filter((extra) => extra.kind === kind);
     const requested = { guide: p.guide === 'Requested', meal: p.meals === true, vehicle: p.transport === 'SUV' }[kind];
     const extra = options[0];
@@ -202,7 +234,19 @@ router.get('/admin/enquiries/:reference/draft', admin, asyncHandler(async (req, 
     const quantity = { trip: 1, day: p.duration, person: p.adults + p.children, 'person-day': p.duration * (p.adults + p.children) }[extra.unit];
     if (quantity) items.push({ label: extra.label, amountPaise: quantity * extra.amountPaise });
   }
-  res.json({ items, journey: `Requested pickup: ${p.pickup}\nRequested drop-off: ${p.drop}\nVehicle: ${p.transport}\nHotel: ${p.accommodation}\nGuide: ${p.guide}`,
+  const tripDetails = planner ? [
+    `Area: ${planner.area}. Pace: ${planner.pace}. ${p.duration} day(s)${planner.durationFlexible ? ' (flexible)' : ''}.`,
+    `Requested stops: ${p.destinations.map((id) => available.destinations.find((place) => place.id === id)?.title || id).join(', ') || 'Suggest a route'}.`,
+    `Travellers: ${p.adults} adults, ${p.children} children. ${planner.group}. ${planner.luggage} standard bags.`,
+    planner.elderly && 'Senior travellers in the group.',
+    planner.accessibility && 'Accessibility: ' + planner.accessibility,
+    planner.rooms && `Stay: ${planner.rooms} room(s) for ${planner.nights} night(s).`,
+    planner.meals.length && `Meals: ${planner.meals.map((meal) => meal.slice(5)).join(', ')}. ${planner.dietary}`,
+    p.language && 'Guide language: ' + p.language,
+    p.budget && 'Budget: ' + p.budget,
+    p.special && 'Special requests: ' + p.special,
+  ].filter(Boolean).join('\n') : '';
+  res.json({ items, journey: [`Requested pickup: ${p.pickup}\nRequested drop-off: ${p.drop}\nVehicle: ${p.transport}\nHotel: ${p.accommodation}\nGuide: ${p.guide}`, tripDetails].filter(Boolean).join('\n').slice(0, 3500),
     terms: setups.get(entry.packageId)?.terms || '',
     note: 'Confirm all arrangements and add charges for any services still missing from this draft.' });
 }));
@@ -223,6 +267,7 @@ router.put('/admin/enquiries/:reference/quotation', admin, asyncHandler(async (r
   if (Object.hasOwn(body, 'previousRevision') && body.previousRevision !== (entry.quote?.revision || null)) throw httpError(409, 'The quotation changed. Refresh before editing it.');
   const quote = {
     revision: randomUUID(), items, totalPaise, validUntil: futureDate(body.validUntil),
+    ...(body.travelDate || entry.preferences.planner?.dateFlexible ? { travelDate: futureDate(body.travelDate) } : {}),
     journey: text(body.journey, 3500, true), terms: text(body.terms, 2000, true),
     inclusions: text(body.inclusions, 1600), exclusions: text(body.exclusions, 1600),
     ...(body.requestKey && { requestKey: body.requestKey }),
@@ -246,7 +291,7 @@ router.post('/admin/enquiries/:reference/convert', admin, asyncHandler(async (re
   if (!entry || !['accepted', 'payment_pending'].includes(entry.status) || !entry.quote?.servicesConfirmed) {
     throw httpError(409, 'An accepted quotation with confirmed arrangements is required.');
   }
-  const date = futureDate(entry.preferences.date);
+  const date = futureDate(entry.quote.travelDate || entry.preferences.date);
   const settings = await getPaymentSettings();
   const localDemo = typeof MOKSHAYATRA_LOCAL_TOUR_DEMO !== 'undefined' && MOKSHAYATRA_LOCAL_TOUR_DEMO === true &&
     /^(?:127\.0\.0\.1|localhost)(?::\d+)?$/i.test(req.get('host') || '') && settings.mode === 'demo';

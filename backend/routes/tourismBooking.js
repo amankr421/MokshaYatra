@@ -33,10 +33,18 @@ function detailsFor(body, price) {
   const airportPickup = body.airportPickup === true, airportDrop = body.airportDrop === true;
   const airportTrips = Number(airportPickup) + Number(airportDrop);
   const airport = price.selections.find((extra) => extra.kind === 'airport');
+  if (airportTrips && (price.selections.some((extra) => extra.kind === 'vehicle') ||
+      [pickup, drop].some((location) => /patna|outstation/i.test(location)) ||
+      (airport?.id === 'gaya-airport-sedan' && [[pickup, airportPickup], [drop, airportDrop]]
+        .some(([location, selected]) => selected && !/\bgaya\b.*\bairport\b/i.test(location))))) {
+    throw httpError(400, 'Request a custom quote for upgraded vehicles or airport transfers outside Gaya Airport.');
+  }
   if (airportTrips !== (airport?.transfers || 0) || (/airport/i.test(pickup) && !airportPickup) || (/airport/i.test(drop) && !airportDrop)) {
     throw httpError(400, 'Select the configured airport service and match the number of airport transfers to your pickup and drop.');
   }
-  return { name, mobile, pickup, drop, airportPickup, airportDrop, notes: text(body.notes, 650) };
+  return { name, mobile, pickup, drop, airportPickup, airportDrop, luggage: body.luggage, notes: text(body.notes, 650),
+    ...(price.selections.some((entry) => entry.kind === 'meal') && { dietary: text(body.dietary, 250) || 'Vegetarian' }),
+  };
 }
 
 router.get('/standard/options', asyncHandler(async (_req, res) => {
@@ -114,7 +122,7 @@ router.patch('/standard/bookings/:bookingId/cancel', requireAuth, tourismLimiter
   const record = await Booking.findOne({ ...bookingFilter, bookingId: req.params.bookingId, userId: req.user.id });
   if (!record) throw httpError(404, 'Booking unavailable.');
   if (record.tourismStage === 'cancelled' && record.status === 'cancelled') return res.sendStatus(204);
-  if (!['requested', 'available'].includes(record.tourismStage) || record.status !== 'pending' || record.payment.mode) {
+  if (!['requested', 'available', 'offer_pending'].includes(record.tourismStage) || record.status !== 'pending' || record.payment.mode) {
     throw httpError(409, 'Contact support for cancellation after payment has been requested.');
   }
   await move(record, 'cancelled', 'cancelled');
@@ -149,7 +157,7 @@ router.get('/admin/overview', admin, asyncHandler(async (_req, res) => {
 router.get('/admin/bookings', admin, asyncHandler(async (req, res) => {
   const page = pageNumber(req.query.page);
   const search = text(req.query.search, 100);
-  const stage = choice(req.query.stage, ['requested', 'available', 'payment_requested', 'rejected', 'confirmed', 'completed', 'cancelled', 'payments'], '');
+  const stage = choice(req.query.stage, ['requested', 'available', 'offer_pending', 'payment_requested', 'rejected', 'confirmed', 'completed', 'cancelled', 'payments'], '');
   const filter = { ...bookingFilter };
   if (search) {
     const expression = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
@@ -180,6 +188,52 @@ router.patch('/admin/bookings/:bookingId/availability', admin, asyncHandler(asyn
     payment = { mode: settings.mode, paidAmount: 0, remainingAmount: record.package.price, status: 'not_submitted', transfers: [] };
   }
   await move(record, action, 'pending', payment);
+  res.sendStatus(204);
+}));
+
+async function offerBooking(req, owner) {
+  if (!bookingIdPattern.test(req.params.bookingId)) throw httpError(404, 'Booking unavailable.');
+  const record = await Booking.findOne({ ...bookingFilter, bookingId: req.params.bookingId, ...(owner && { userId: req.user.id }) });
+  if (!record?.tourismPricing?.totalPaise || !record.tourismStage) throw httpError(404, 'Standard tourism booking unavailable.');
+  if (record.status !== 'pending' || record.payment.mode || shiftDate(0) > new Date(record.travelDate).toISOString().slice(0, 10)) {
+    throw httpError(409, 'The booking can no longer be modified.');
+  }
+  return record;
+}
+
+router.post('/admin/bookings/:bookingId/price-offer', admin, asyncHandler(async (req, res) => {
+  const record = await offerBooking(req);
+  const totalPaise = req.body?.totalPaise;
+  if (!Number.isSafeInteger(totalPaise) || totalPaise < 100 || totalPaise > 100000000 || totalPaise === record.tourismPricing.totalPaise) {
+    throw httpError(400, 'Enter a revised total different from the original estimate.');
+  }
+  const reason = text(req.body?.reason, 650, true);
+  if (!['requested', 'available'].includes(record.tourismStage) || record.tourismPriceOffer) throw httpError(409, 'A revised offer cannot be sent for this booking.');
+  const revision = hash(record.bookingId + ':' + totalPaise + ':' + reason);
+  const result = await Booking.updateOne({ _id: record._id, tourismStage: record.tourismStage, status: 'pending', ...Booking.activeFilter() }, { $set: {
+    tourismStage: 'offer_pending', tourismPriceOffer: { revision, totalPaise, reason, offeredAt: new Date() },
+    tourismActivity: [...(record.tourismActivity || []), { stage: 'offer_pending', at: new Date() }],
+  } });
+  if (!result.matchedCount) throw httpError(409, 'The booking changed. Refresh and try again.');
+  res.sendStatus(204);
+}));
+
+router.post('/standard/bookings/:bookingId/price-offer', requireAuth, tourismLimiter, asyncHandler(async (req, res) => {
+  const record = await offerBooking(req, true);
+  const offer = record.tourismPriceOffer;
+  if (!offer || offer.revision !== req.body?.revision || req.body?.accept !== true) throw httpError(409, 'Review the current price offer and explicitly accept it.');
+  if (offer.acceptedAt) return res.sendStatus(204);
+  if (record.tourismStage !== 'offer_pending') throw httpError(409, 'This price offer is unavailable.');
+  const amount = offer.totalPaise / 100;
+  const changed = await Booking.updateOne({
+    _id: record._id, tourismStage: 'offer_pending', status: 'pending', 'tourismPriceOffer.revision': offer.revision, ...Booking.activeFilter(),
+  }, { $set: {
+    tourismStage: 'available', 'tourismPriceOffer.acceptedAt': new Date(), 'package.price': amount, 'payment.remainingAmount': amount,
+    tourismActivity: [...(record.tourismActivity || []), { stage: 'offer_accepted', at: new Date() }],
+  } });
+  if (!changed.matchedCount && !await Booking.exists({ _id: record._id, 'tourismPriceOffer.revision': offer.revision, 'tourismPriceOffer.acceptedAt': { $ne: null } })) {
+    throw httpError(409, 'The booking changed. Refresh and try again.');
+  }
   res.sendStatus(204);
 }));
 

@@ -29,3 +29,11 @@ After production approval:
 5. If application rollback is needed, turn off new standard requests and check for outstanding standard bookings before rolling back the Worker. Keep the additive migration and recorded data. An older Worker lacks the standard-stage payment safeguards.
 
 No payment-provider setup, new secrets or cron schedule changes are required.
+
+## Interactive planner launch
+
+Migration `0008_tourism_launch_configuration.sql` adds a revised-price notification kind and trigger, and stages owner-approved configuration for the three existing tourism packages. It preserves bookings, quotations, destinations, customer and payment records. The staged price and service records initially leave standard requests off. Deploy the Worker that understands the new rules, then run `wrangler d1 execute DB --remote --file scripts/activate-tourism-launch.sql`. Activation targets only the three pending launch records. A later admin save supersedes that package's staging marker.
+
+Before applying the migration, save a D1 Time Travel bookmark and export the three matching rows from `tourism_packages` and any `tourism-pricing:` rows from `site_content`. Keep that backup private. If you need to stop new requests, disable standard booking for the three packages in Tourism Management. To roll back prices, restore only the backed-up tourism fields after checking for subsequent edits. Keep the newer Worker while any revised offers remain pending, as the older Worker does not provide the acceptance controls. D1 Time Travel restores the whole database and can overwrite intervening customer activity. Reserve it for incident recovery after reviewing the effects of a full restore.
+
+For the launch smoke test, apply the migrations and the activation SQL to a fresh isolated local database, start the fixture Worker on port 4497 with the local Demo define documented above and run `node scripts/check-tourism-launch.mjs` with the seeded local administrator. The script uses synthetic accounts and transfer references. Production continues to use its existing payment mode. Custom quotation conversion requires Live configuration on production, while the isolated Worker can use its explicit Demo override.

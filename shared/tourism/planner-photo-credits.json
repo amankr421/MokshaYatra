@@ -1,0 +1,72 @@
+[
+  {
+    "src": "/images/trip-planner/sedan.webp",
+    "caption": "AC Sedan example",
+    "author": "Biswarup Ganguly",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Maruti_Suzuki_Dzire_VXi_VVT_%28front%29.JPG",
+    "modifications": "Resized and encoded as WebP. Cards may crop the display.",
+    "uses": []
+  },
+  {
+    "src": "/images/trip-planner/mpv.webp",
+    "caption": "Family MPV example",
+    "author": "RichardSummersault",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Suzuki_Ertiga_%28Front%29_%282%29%2C_Jakarta%2C_Indonesia.jpg",
+    "modifications": "Resized and encoded as WebP. Cards may crop the display.",
+    "uses": []
+  },
+  {
+    "src": "/images/trip-planner/suv.webp",
+    "caption": "Premium SUV example",
+    "author": "Premnath Kudva",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Toyota_Innova_Crysta_2.4_Z_front_right.jpg",
+    "modifications": "Resized and encoded as WebP. Cards may crop the display.",
+    "uses": []
+  },
+  {
+    "src": "/images/trip-planner/tempo.webp",
+    "caption": "Tempo Traveller example",
+    "author": "OnkelFordTaunus",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:ForceTravellerfront.JPG",
+    "modifications": "Resized and encoded as WebP. Cards may crop the display.",
+    "uses": []
+  },
+  {
+    "src": "/images/trip-planner/budget.webp",
+    "caption": "Budget room example",
+    "author": "Paul Sableman",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Hotel_Room_%2837456623550%29.jpg",
+    "modifications": "Resized and encoded as WebP. Cards may crop the display.",
+    "uses": []
+  },
+  {
+    "src": "/images/trip-planner/standard.webp",
+    "caption": "Standard room example",
+    "author": "Prabhat12",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Deluxe_room.jpg",
+    "modifications": "Resized and encoded as WebP. Cards may crop the display.",
+    "uses": []
+  },
+  {
+    "src": "/images/trip-planner/premium.webp",
+    "caption": "Premium room example",
+    "author": "Shixart1985",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Modern_hotel_room_with_large_window_and_stylish_furnishings_near_a_city_center_during_daytime.jpg",
+    "modifications": "Resized and encoded as WebP. Cards may crop the display.",
+    "uses": []
+  }
+]

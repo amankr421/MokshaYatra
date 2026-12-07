@@ -5,6 +5,7 @@ import { formatDate, formatINR } from '../utils/adminHelpers'
 import { bookStandardTour, estimateTour, standardTourOptions } from './api'
 import { packagePath } from './catalog'
 import { TourPhoto } from './visuals'
+import { ChoiceCards, Progress, TravellerCounter, offsetDate, rateText, stays, vehicles } from './PlannerControls'
 
 const errorText = (e) => e.response?.data?.message || 'Could not complete the request. Please try again.'
 const currency = (paise) => formatINR(paise / 100)
@@ -12,10 +13,10 @@ const steps = ['Trip', 'Travellers', 'Add-ons', 'Price', 'Review']
 const unitLabel = { 'person-day': 'person per day', 'room-night': 'room per night' }
 const bookingURL = (id) => '/dashboard/bookings/' + encodeURIComponent(id)
 
-export function TourActions({ item, inline = false }) {
+export function TourActions({ item, inline = false, enabled }) {
   const url = inline ? '' : packagePath(item.id)
   return <div className="tour-actions hybrid-actions">
-    {!item.quoteOnly && <Link className="tour-button" to={url + '#book-tour'}>Book Now</Link>}
+    {!item.quoteOnly && enabled === true && <Link className="tour-button" to={url + '#book-tour'}>Book Now</Link>}
     <Link className="tour-button tour-button-outline" to={url + '#request-quote'}>Customize Your Trip</Link>
   </div>
 }
@@ -75,7 +76,7 @@ export function CompareTours({ options, destinations }) {
       <div className="hybrid-scroll" tabIndex={0} role="region" aria-label="Travel package comparison">
         <table><thead><tr><th scope="col">Package details</th>{options.packages.map((p) => <th scope="col" key={p.id}>
           <span className="hybrid-compare-name">{p.title}</span><span className="hybrid-compare-price">{p.pricePaise ? 'From ' + currency(p.pricePaise) : 'Request a quote'}</span>
-          {p.pricePaise > 0 && <small>per group</small>}<TourActions item={p} />
+          {p.pricePaise > 0 && <small>per group</small>}<TourActions item={p} enabled={p.standard.enabled} />
         </th>)}</tr></thead>
           <tbody>{rows.map(([label, field]) => <tr key={label}><th scope="row">{label}</th>{options.packages.map((p) => <td key={p.id}>{field(p)}</td>)}</tr>)}</tbody>
         </table>
@@ -141,7 +142,7 @@ function BookingSummary({ item, photo, fields, selected, price }) {
 function StandardWizard({ item, photo, user, token }) {
   const [fields, setFields] = useState({
     date: '', adults: 1, children: 0, name: [user.firstName, user.lastName].join(' '), phone: user.phone || '',
-    pickup: '', drop: '', airportPickup: false, airportDrop: false, notes: '',
+    pickup: '', drop: '', airportPickup: false, airportDrop: false, luggage: 1, notes: '', dietary: '',
   })
   const [services, setServices] = useState({})
   const [step, setStep] = useState(0)
@@ -163,12 +164,16 @@ function StandardWizard({ item, photo, user, token }) {
     if (extra.kind === 'airport') return transfers && activeAirport === extra.id ? [{ extra, id: extra.id, transfers }] : []
     return services[extra.id] ? [{ ...services[extra.id], extra }] : []
   })
+  const currentVehicle = selected.find(({ extra }) => extra.kind === 'vehicle')?.extra
+  const currentHotel = selected.find(({ extra }) => extra.kind === 'hotel')
   const changeService = (extra, value) => {
     setPrice(null)
     setServices((current) => {
       const next = { ...current }
       if (value && extra.kind !== 'other') {
-        for (const choice of setup.addons) if (choice.kind === extra.kind) delete next[choice.id]
+        for (const choice of setup.addons) {
+          if (choice.kind === extra.kind && (extra.kind !== 'meal' || choice.mealPlan || extra.mealPlan)) delete next[choice.id]
+        }
       }
       if (value) next[extra.id] = value
       else delete next[extra.id]
@@ -181,7 +186,8 @@ function StandardWizard({ item, photo, user, token }) {
   }
   const field = (key, numeric = false) => ({ value: fields[key], onChange: (event) => patch(key, numeric && event.target.value !== '' ? Number(event.target.value) : event.target.value) })
   const checked = (key) => ({ checked: fields[key], onChange: (event) => patch(key, event.target.checked) })
-  const payload = () => ({ ...fields, airportPickup, airportDrop, services: selected.map(({ extra, ...entry }) => entry), packageId: item.id })
+  const payload = () => ({ ...fields, airportPickup, airportDrop, services: selected.map(({ extra, ...entry }) => extra.kind === 'hotel'
+    ? { ...entry, checkIn: entry.checkIn || fields.date, checkOut: offsetDate(entry.checkIn || fields.date, entry.nights) } : entry), packageId: item.id })
   const goTo = (index) => {
     setStep(index)
     requestAnimationFrame(() => heading.current?.focus())
@@ -222,14 +228,13 @@ function StandardWizard({ item, photo, user, token }) {
     <Link className="tour-button" to={bookingURL(finished)}>Track booking {finished}</Link>
   </div>
   return <div className="hybrid-wizard-layout"><form className="tour-form hybrid-wizard" onSubmit={next}>
-    <ol className="hybrid-steps" aria-label="Booking progress">{steps.map((label, index) =>
-      <li key={label} aria-current={step === index ? 'step' : undefined} data-completed={index < step}><span>{index < step ? '✓' : index + 1}</span>{label}</li>)}</ol>
+    <Progress labels={steps} step={step} />
     <h3 className="hybrid-step-title" ref={heading} tabIndex={-1}>{['Trip details', 'Traveller and pickup details', 'Choose your services', 'Confirm your price', 'Review your request'][step]}</h3>
     {step === 0 && <div className="tour-form-grid">
       <label>Package<input value={item.title} readOnly /></label>
       <label>Travel date<input type="date" min={setup.earliest} required {...field('date')} /></label>
-      <label>Adults<input type="number" min="1" max={setup.maxPeople} required {...field('adults', true)} /></label>
-      <label>Children<input type="number" min="0" max={setup.maxPeople - fields.adults} required {...field('children', true)} /></label>
+      <TravellerCounter label="Adults" min={1} max={setup.maxPeople - fields.children} value={fields.adults} onChange={(value) => patch('adults', value)} />
+      <TravellerCounter label="Children" min={0} max={setup.maxPeople - fields.adults} value={fields.children} onChange={(value) => patch('children', value)} />
     </div>}
     {step === 1 && <div className="tour-form-grid">
       <label>Traveller name<input required maxLength={120} autoComplete="name" {...field('name')} /></label>
@@ -238,30 +243,56 @@ function StandardWizard({ item, photo, user, token }) {
       <label>Drop-off location<input required maxLength={180} {...field('drop')} /></label>
       <label className="tour-check"><input type="checkbox" {...checked('airportPickup')} checked={airportPickup} disabled={/airport/i.test(fields.pickup)} />Airport pickup</label>
       <label className="tour-check"><input type="checkbox" {...checked('airportDrop')} checked={airportDrop} disabled={/airport/i.test(fields.drop)} />Airport drop-off</label>
-      <label>Vehicle preference<select value={selected.find(({ extra }) => extra.kind === 'vehicle')?.id || ''}
-        onChange={(event) => {
-          const choice = setup.addons.find((extra) => extra.id === event.target.value)
-          if (choice) changeService(choice, { id: choice.id })
-          else {
-            const previous = selected.find(({ extra }) => extra.kind === 'vehicle')
-            if (previous) changeService(previous.extra, null)
-          }
-        }}>
-        <option value="">Standard vehicle · {setup.vehicleCapacity} seats</option>
-        {setup.addons.filter((item) => item.kind === 'vehicle').map((extra) => <option key={extra.id} value={extra.id}>{extra.label} · {extra.capacity} seats</option>)}
-      </select></label>
+      <TravellerCounter label="Standard luggage bags" min={0} max={40} value={fields.luggage} onChange={(value) => patch('luggage', value)} />
       <label>Special arrangements<textarea rows={2} maxLength={650} {...field('notes')} /></label>
     </div>}
     {step === 2 && <>
-      <p>{selected.find(({ extra }) => extra.kind === 'vehicle')?.extra.label || item.transport || 'Standard vehicle included'}</p>
+      <ChoiceCards title="Vehicle" name="standard-vehicle" value={currentVehicle?.id || 'sedan'} onChange={(id) => {
+        const extra = setup.addons.find((option) => option.id === id)
+        if (extra) changeService(extra, { id })
+        else if (currentVehicle) changeService(currentVehicle, null)
+      }} choices={[
+        { ...vehicles[0], details: setup.vehicleCapacity + ' travellers' + (setup.luggageCapacity != null ? ' · up to ' + setup.luggageCapacity + ' bags' : ''), rate: 'Included' },
+        ...setup.addons.filter((extra) => extra.kind === 'vehicle').map((extra) => ({
+          ...vehicles.find((vehicle) => vehicle.id === extra.id), id: extra.id, label: extra.label,
+          details: extra.capacity + ' travellers' + (extra.luggageCapacity != null ? ' · up to ' + extra.luggageCapacity + ' bags' : ''),
+          rate: 'Upgrade ' + rateText(extra) + ' / ' + extra.unit,
+        })),
+      ]} />
+      {setup.addons.some((extra) => extra.kind === 'hotel') && <ChoiceCards title="Optional accommodation" name="standard-stay"
+        value={currentHotel?.id || 'none'} onChange={(id) => {
+          const extra = setup.addons.find((option) => option.id === id)
+          if (extra) changeService(extra, { id, rooms: Math.ceil(travellers / extra.capacity), nights: 1, checkIn: fields.date })
+          else if (currentHotel) changeService(currentHotel.extra, null)
+        }} choices={[stays[0], ...setup.addons.filter((extra) => extra.kind === 'hotel').map((extra) => ({
+          ...stays.find((stay) => stay.id === extra.id), id: extra.id, label: extra.label,
+          rate: 'From ' + rateText(extra) + ' / ' + (unitLabel[extra.unit] || extra.unit),
+        }))]} />}
+      {currentHotel && <>
+        <p>Room images represent the category. The team will confirm the property and available facilities.</p>
+        <div className="tour-form-grid">
+          <TravellerCounter label="Rooms" min={Math.ceil(travellers / currentHotel.extra.capacity)} max={travellers} value={currentHotel.rooms}
+            onChange={(rooms) => changeService(currentHotel.extra, { ...services[currentHotel.id], rooms })} />
+          <label>Check-in<input type="date" min={fields.date} required value={currentHotel.checkIn || fields.date} onChange={(event) =>
+            changeService(currentHotel.extra, { ...services[currentHotel.id], checkIn: event.target.value })} /></label>
+          <label>Nights<input type="number" min="1" max={item.days.length + Number(selected.find(({ extra }) => extra.kind === 'sightseeing')?.days || 0)} required value={currentHotel.nights}
+            onChange={(event) => changeService(currentHotel.extra, { ...services[currentHotel.id], nights: Number(event.target.value) })} /></label>
+          <label>Check-out<input type="date" min={offsetDate(currentHotel.checkIn || fields.date, 1)} required value={offsetDate(currentHotel.checkIn || fields.date, currentHotel.nights)}
+            onChange={(event) => changeService(currentHotel.extra, { ...services[currentHotel.id],
+              nights: (Date.parse(event.target.value) - Date.parse(currentHotel.checkIn || fields.date)) / 86400000 || 0 })} /></label>
+        </div>
+      </>}
       {transfers > 0 && (airports.length > 1 ? <label>Airport transfer service<select required value={activeAirport} onChange={(event) => {
         setPrice(null)
         setServices((current) => ({ ...current, airport: { id: event.target.value } }))
       }}><option value="">Choose a transfer service</option>{airports.map((extra) => <option key={extra.id} value={extra.id}>{extra.label} · {currency(extra.amountPaise)} per transfer</option>)}</select></label>
         : <p>{airports[0]?.label} · {transfers} {transfers === 1 ? 'transfer' : 'transfers'} for your selected locations</p>)}
+      {transfers > 0 && currentVehicle && <p className="planner-note">Upgraded airport transfers need a <Link to="#request-quote">custom quote</Link>. Choose the sedan for an automatically priced Gaya Airport transfer.</p>}
       {!setup.addons.some((extra) => !['vehicle', 'airport'].includes(extra.kind)) && <p>Use Customize Your Trip to request other arrangements.</p>}
-      {setup.addons.filter((extra) => !['vehicle', 'airport'].includes(extra.kind)).map((extra) => <AddOn key={extra.id} extra={extra} selection={services[extra.id]}
+      {setup.addons.filter((extra) => !['vehicle', 'airport', 'hotel'].includes(extra.kind)).map((extra) => <AddOn key={extra.id} extra={extra} selection={services[extra.id]}
         travellers={travellers} onChange={(value) => changeService(extra, value)} />)}
+      {selected.some(({ extra }) => extra.kind === 'meal') && <label>Dietary preferences<input maxLength={250} {...field('dietary')} placeholder="Vegetarian by default · add any dietary needs here" /></label>}
+      <Link className="tour-arrow" to="/licenses#trip-planner">Vehicle and room photo credits</Link>
     </>}
     {step === 3 && <TourPrice price={price} showBreakdown={false} />}
     {step === 4 && <>
@@ -269,7 +300,7 @@ function StandardWizard({ item, photo, user, token }) {
       <p>{fields.name} · {fields.adults + fields.children} travellers · {fields.phone}</p>
       <p>Pickup {fields.pickup} · Drop-off {fields.drop}</p>
       <TourPrice price={price} showBreakdown={false} />
-      <label className="tour-check"><input required type="checkbox" />I accept the booking terms and understand that availability must be confirmed before payment.</label>
+      <label className="tour-check"><input required type="checkbox" /><span>I accept the booking terms and the <Link to="/booking-policy" target="_blank" rel="noreferrer">booking and cancellation policy</Link>. Payment opens only after approval.</span></label>
     </>}
     {error && <p className="tour-error" role="alert">{error}</p>}
     <div className="tour-actions hybrid-wizard-actions">

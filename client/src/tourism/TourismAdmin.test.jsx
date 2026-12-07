@@ -59,9 +59,12 @@ test('edits package stops with search and opens hidden tabs with invalid fields'
   fireEvent.click(await screen.findByRole('button', { name: 'Edit Bodh Gaya Explorer' }))
   openTab('Itinerary')
   const itinerary = within(screen.getByRole('tabpanel'))
-  fireEvent.change(itinerary.getByRole('searchbox'), { target: { value: 'thai' } })
-  expect(itinerary.queryByRole('checkbox', { name: 'Great Buddha' })).not.toBeInTheDocument()
-  fireEvent.click(itinerary.getByRole('checkbox', { name: 'Thai Temple (draft)' }))
+  const mainStops = within(itinerary.getByRole('group', { name: 'Main itinerary stops' }))
+  const alternativeStops = within(itinerary.getByRole('group', { name: 'Alternative stops' }))
+  fireEvent.change(mainStops.getByRole('searchbox'), { target: { value: 'thai' } })
+  expect(mainStops.queryByRole('checkbox', { name: 'Great Buddha' })).not.toBeInTheDocument()
+  fireEvent.click(mainStops.getByRole('checkbox', { name: 'Thai Temple (draft)' }))
+  fireEvent.click(alternativeStops.getByRole('checkbox', { name: 'Great Buddha' }))
   openTab('Photos')
   fireEvent.change(within(screen.getByRole('tabpanel')).getByLabelText('Destination cover image'), { target: { value: '' } })
   openTab('Basic Info')
@@ -71,6 +74,6 @@ test('edits package stops with search and opens hidden tabs with invalid fields'
   fireEvent.change(within(screen.getByRole('tabpanel')).getByLabelText('Destination cover image'), { target: { value: 'great-buddha' } })
   fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
   await waitFor(() => expect(saveTourCatalog).toHaveBeenCalledWith('packages', 'bodh-gaya', expect.objectContaining({
-    pricePaise: 299900, priceApproved: true, days: [{ ...startingPackage.days[0], stops: ['great-buddha', 'thai-temple'] }],
+    pricePaise: 299900, priceApproved: true, days: [{ ...startingPackage.days[0], stops: ['great-buddha', 'thai-temple'], alternatives: ['great-buddha'] }],
   })))
 })

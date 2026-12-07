@@ -1,35 +1,56 @@
 import React, { useEffect, useState } from 'react'
 import { formatDate, formatINR } from '../utils/adminHelpers'
 import { updateBookingStatus } from '../services/api'
-import { decideAvailability, saveTourBasePrice, saveTourPricing, tourBookings, tourOverview, tourPricing } from './api'
+import { decideAvailability, proposeTourPrice, saveTourBasePrice, saveTourPricing, tourBookings, tourOverview, tourPricing } from './api'
 import { TourPrice } from './HybridBooking'
 import { TourismInbox } from './TourismAdmin'
 import '../styles/tourism-hybrid.css'
 
 const tabs = { overview: 'Overview', enquiries: 'Enquiries', quotes: 'Quotations', bookings: 'Tourism Bookings', payments: 'Payments', pricing: 'Pricing and Services' }
-const stages = { requested: 'Awaiting availability', available: 'Approved · payment not requested', payment_requested: 'Payment requested',
+const stages = { requested: 'Awaiting availability', available: 'Approved · payment not requested', offer_pending: 'Revised offer awaiting customer', payment_requested: 'Payment requested',
   rejected: 'Unavailable', confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled' }
 const kinds = { vehicle: 'Vehicle upgrade', hotel: 'Hotel category', guide: 'Guide', meal: 'Meals', airport: 'Airport transfer',
   sightseeing: 'Additional sightseeing day', other: 'Other service' }
 const units = { trip: 'Per trip', person: 'Per person', room: 'Per room', night: 'Per night', day: 'Per day',
   transfer: 'Per transfer', 'person-day': 'Per person per day', 'room-night': 'Per room per night' }
+const pricingFields = (item) => ({ enabled: false, maxPeople: 4, vehicleCapacity: 4, leadDays: 1, terms: '', addons: [], ...item.standard })
+const baseFields = (item, base) => ({ base, priceApproved: item.priceApproved === true, inclusions: item.inclusions, exclusions: item.exclusions })
 const message = (error) => error.response?.data?.message || 'Could not complete the request. Try again.'
 const stageFor = (item) => item.status !== 'pending' ? stages[item.status] || item.status : stages[item.tourismStage] || 'Awaiting payment'
 
 function PricingEditor({ item, busy, run }) {
   const [catalog, setCatalog] = useState(item)
-  const [draft, setDraft] = useState({ enabled: false, maxPeople: 4, vehicleCapacity: 4, leadDays: 1, terms: '', addons: [], ...item.standard })
+  const [draft, setDraft] = useState(() => pricingFields(item))
   const [saved, setSaved] = useState('')
   const [base, setBase] = useState(item.pricePaise == null ? '' : String(item.pricePaise / 100))
+  const [savedRules, setSavedRules] = useState(() => JSON.stringify(pricingFields(item)))
+  const [savedBase, setSavedBase] = useState(() => JSON.stringify(baseFields(item, base)))
+  const dirty = savedRules !== JSON.stringify(draft) || savedBase !== JSON.stringify(baseFields(catalog, base))
+  const [samplePeople, setSamplePeople] = useState(2)
+  const [sampleService, setSampleService] = useState('')
+  const sampleExtra = draft.addons.find((entry) => entry.id === sampleService && entry.enabled)
+  const sampleDays = catalog.days.length
+  const sampleUnits = sampleExtra && { trip: 1, person: samplePeople, day: sampleExtra.kind === 'sightseeing' ? 1 : sampleDays,
+    'person-day': samplePeople * sampleDays, room: Math.ceil(samplePeople / (sampleExtra.capacity || 2)), 'room-night': Math.ceil(samplePeople / (sampleExtra.capacity || 2)),
+    transfer: 1, night: 1 }[sampleExtra.unit]
+  useEffect(() => {
+    if (!dirty) return
+    const warn = (event) => { event.preventDefault(); event.returnValue = '' }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [dirty])
   const field = (key, number) => ({ value: draft[key], onChange: (event) => setDraft({ ...draft, [key]: number ? Number(event.target.value) : event.target.value }) })
   function changeAddon(index, change) { setDraft({ ...draft, addons: draft.addons.map((extra, pos) => pos === index ? { ...extra, ...change } : extra) }) }
-  return <div className="tour-admin-stack">
+  return <div className="tour-admin-stack" data-pricing-dirty={dirty}>
+    {dirty && <p role="status">You have unsaved pricing changes.</p>}
     <form className="tour-form" onSubmit={(event) => {
       event.preventDefault()
       run(async () => {
         const { data } = await saveTourBasePrice(item.id, { pricePaise: base === '' ? null : Math.round(Number(base) * 100),
-          priceApproved: catalog.priceApproved, inclusions: catalog.inclusions.filter((line) => line.trim()) })
-        setCatalog({ ...catalog, ...data }); setSaved('Package price and inclusions saved.')
+          priceApproved: catalog.priceApproved, inclusions: catalog.inclusions.filter((line) => line.trim()),
+          exclusions: catalog.exclusions.filter((line) => line.trim()) })
+        const updated = { ...catalog, ...data }
+        setCatalog(updated); setSavedBase(JSON.stringify(baseFields(updated, base))); setSaved('Package price and terms of inclusion saved.')
       })
     }}>
       <h3>Base package</h3>
@@ -39,22 +60,31 @@ function PricingEditor({ item, busy, run }) {
       </div>
       <label>Included services, one per line<textarea rows={4} value={catalog.inclusions.join('\n')}
         onChange={(e) => setCatalog({ ...catalog, inclusions: e.target.value.split('\n') })} /></label>
+      <label>Excluded services, one per line<textarea rows={4} value={catalog.exclusions.join('\n')}
+        onChange={(e) => setCatalog({ ...catalog, exclusions: e.target.value.split('\n') })} /></label>
       <button className="tour-button" disabled={busy}>Save package price and inclusions</button>
     </form>
     <form className="tour-form" onSubmit={(event) => {
       event.preventDefault()
-      run(async () => { await saveTourPricing(item.id, draft); setSaved('Standard booking rules and rates saved.') })
+      run(async () => { await saveTourPricing(item.id, draft); setSavedRules(JSON.stringify(draft)); setSaved('Standard booking rules and rates saved.') })
     }}>
       <h3>Availability and booking rules</h3>
       <label className="tour-check"><input type="checkbox" checked={draft.enabled} onChange={(e) => setDraft({ ...draft, enabled: e.target.checked })} />Allow standard booking requests for this package</label>
       <div className="tour-form-grid">
         <label>Maximum party size<input type="number" min="1" max="40" required {...field('maxPeople', true)} /></label>
         <label>Standard vehicle seats<input type="number" min="1" max="40" required {...field('vehicleCapacity', true)} /></label>
+        <label>Standard vehicle luggage bags<input type="number" min="0" max="40" value={draft.luggageCapacity ?? ''} onChange={(e) =>
+          setDraft({ ...draft, luggageCapacity: e.target.value === '' ? undefined : Number(e.target.value) })} /></label>
         <label>Minimum advance booking days<input type="number" min="0" max="60" required {...field('leadDays', true)} /></label>
       </div>
       <label>Booking terms<textarea required maxLength={2000} rows={3} {...field('terms')} /></label>
       <h3>Optional services and rates</h3>
-      {draft.addons.map((extra, index) => <fieldset className="hybrid-addon" key={extra.indexKey || extra.id + ':' + index}>
+      {Object.entries({
+        Transportation: ['vehicle', 'airport'], Accommodation: ['hotel'], Guides: ['guide'], Meals: ['meal'], 'Other services': ['sightseeing', 'other'],
+      }).map(([group, types]) => draft.addons.some((extra) => types.includes(extra.kind)) && <section className="tour-admin-stack" key={group}>
+      <h4>{group}</h4>
+      {draft.addons.map((extra, index) => types.includes(extra.kind) && <fieldset className="hybrid-addon" key={extra.indexKey || extra.id + ':' + index}>
+        <legend>{extra.enabled ? 'Enabled' : 'Disabled'}</legend>
         <div className="tour-form-grid">
           <label>Service name<input required maxLength={100} value={extra.label} onChange={(e) => changeAddon(index, { label: e.target.value })} /></label>
           <label>Service type<select value={extra.kind} onChange={(e) => {
@@ -67,10 +97,14 @@ function PricingEditor({ item, busy, run }) {
           <label>Pricing unit<select value={extra.unit} onChange={(e) => changeAddon(index, { unit: e.target.value })}>
             {Object.entries(units).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>
           {['hotel', 'vehicle'].includes(extra.kind) && <label>Capacity<input type="number" value={extra.capacity || 1} min="1" max="40" required onChange={(e) => changeAddon(index, { capacity: Number(e.target.value) })} /></label>}
+          {extra.kind === 'vehicle' && <label>Luggage bags<input type="number" min="0" max="40" value={extra.luggageCapacity ?? ''} onChange={(e) =>
+            changeAddon(index, { luggageCapacity: e.target.value === '' ? undefined : Number(e.target.value) })} /></label>}
+          {extra.kind === 'meal' && <label className="tour-check"><input type="checkbox" checked={!!extra.mealPlan} onChange={(e) =>
+            changeAddon(index, { mealPlan: e.target.checked })} />Full meal plan</label>}
           <label className="tour-check"><input type="checkbox" checked={extra.enabled} onChange={(e) => changeAddon(index, { enabled: e.target.checked })} />Enable for standard bookings</label>
         </div>
         <button className="tour-button tour-button-outline" type="button" onClick={() => setDraft({ ...draft, addons: draft.addons.filter((_, pos) => pos !== index) })}>Remove service</button>
-      </fieldset>)}
+      </fieldset>)}</section>)}
       <div className="tour-actions">
         <button className="tour-button tour-button-outline" type="button" disabled={draft.addons.length >= 24} onClick={() => setDraft({
           ...draft, addons: [...draft.addons, { id: crypto.randomUUID(), label: '', kind: 'other', unit: 'trip', amountPaise: null, enabled: false, capacity: 1 }],
@@ -78,6 +112,16 @@ function PricingEditor({ item, busy, run }) {
         <button className="tour-button" disabled={busy}>Save booking rules and rates</button>
       </div>
     </form>
+    <section className="tour-form" onChange={(event) => event.stopPropagation()}>
+      <h3>Sample pricing</h3>
+      <div className="tour-form-grid">
+        <label>Travellers<input type="number" min="1" max={draft.maxPeople} value={samplePeople} onChange={(e) => setSamplePeople(Number(e.target.value))} /></label>
+        <label>Sample optional service<select value={sampleService} onChange={(e) => setSampleService(e.target.value)}>
+          <option value="">Base package only</option>{draft.addons.filter((extra) => extra.enabled).map((extra) => <option key={extra.id} value={extra.id}>{extra.label}</option>)}
+        </select></label>
+      </div>
+      <p>{sampleDays} day(s) · {formatINR(Number(base) + ((sampleExtra?.amountPaise || 0) * (sampleUnits || 0) / 100))} indicative total</p>
+    </section>
     {saved && <p className="tour-success" role="status">{saved}</p>}
   </div>
 }
@@ -92,8 +136,11 @@ function Pricing({ run, busy, error }) {
   }, [])
   if (!packages) return error ? null : <p role="status">Loading pricing…</p>
   const item = packages.find((entry) => entry.id === id)
-  return <><label className="hybrid-pricing-select">Package<select value={id} onChange={(e) => setId(e.target.value)}>
-    {packages.map((entry) => <option key={entry.id} value={entry.id}>{entry.title}</option>)}
+  return <><label className="hybrid-pricing-select">Package<select value={id} onChange={(e) => {
+    if (document.querySelector('[data-pricing-dirty=true]') && !window.confirm('Discard unsaved pricing changes and switch packages?')) return
+    setId(e.target.value)
+  }}>
+    {packages.map((entry) => <option key={entry.id} value={entry.id}>{entry.title} · {entry.pricePaise ? formatINR(entry.pricePaise / 100) : 'Price pending'} · {entry.standard.enabled ? 'Enabled' : 'Disabled'}</option>)}
   </select></label>{item && <PricingEditor key={id} item={item} run={run} busy={busy} />}</>
 }
 
@@ -129,11 +176,26 @@ function BookingList({ payments, revision, reload, run, busy, onOpenBooking, ses
       <p>{selected.bookingId} · {formatDate(selected.travelDate)} · {selected.peopleCount} travellers</p>
       <p>{selected.name} · {selected.email} · {selected.mobile}</p>
       {selected.tourismTravel && <p>Pickup {selected.tourismTravel.pickup} · Drop-off {selected.tourismTravel.drop} {selected.tourismTravel.notes}</p>}
+      {selected.tourismTravel?.dietary && <p>Dietary preferences · {selected.tourismTravel.dietary}</p>}
       {selected.tourismPricing && <TourPrice price={selected.tourismPricing} />}
+      {selected.tourismPriceOffer && <p>Revised total <strong>{formatINR(selected.tourismPriceOffer.totalPaise / 100)}</strong> · {selected.tourismPriceOffer.acceptedAt ? 'Accepted' : 'Awaiting acceptance'}<br />{selected.tourismPriceOffer.reason}</p>}
+      {selected.status === 'pending' && ['requested', 'available'].includes(selected.tourismStage) && !selected.tourismPriceOffer && <form className="tour-form" key={selected.bookingId} onSubmit={(event) => {
+        event.preventDefault()
+        const fields = new FormData(event.currentTarget)
+        run(async () => {
+          await proposeTourPrice(selected.bookingId, { totalPaise: Math.round(Number(fields.get('total')) * 100), reason: fields.get('reason') })
+          reload()
+        })
+      }}>
+        <h4>Send a revised price</h4>
+        <label>Revised total in INR<input name="total" type="number" min="1" step=".01" required /></label>
+        <label>Explain every price change<textarea name="reason" required maxLength={650} rows={3} /></label>
+        <button className="tour-button tour-button-outline" disabled={busy}>Send for customer acceptance</button>
+      </form>}
       {!!selected.tourismPricing?.selections?.length && <p>Selected services: {selected.tourismPricing.selections.map((extra) => extra.label).join(', ')}</p>}
       <h4>Activity</h4>
       <ol>{[...(selected.tourismActivity || []), ...(selected.statusHistory || [])].map((entry, index) =>
-        <li key={index}>{stages[entry.stage || entry.status] || entry.status} · {formatDate(entry.at || entry.changedAt)}</li>)}</ol>
+        <li key={index}>{entry.stage === 'offer_accepted' ? 'Revised price accepted' : stages[entry.stage || entry.status] || entry.status} · {formatDate(entry.at || entry.changedAt)}</li>)}</ol>
       <p>Payment {payment.status.replaceAll('_', ' ')} · {formatINR(payment.paidAmount || 0)} verified</p>
       <div className="tour-actions">
         {selected.status === 'pending' && (selected.tourismStage === 'requested' ? <>

@@ -23,6 +23,8 @@ export const cancelTourBooking = (id, token) => api.patch(path + '/standard/book
 export const tourOverview = (signal) => api.get(path + '/admin/overview', { signal }).then(data)
 export const tourBookings = (params, signal) => api.get(path + '/admin/bookings', { params, signal }).then(data)
 export const decideAvailability = (id, action) => api.patch(path + '/admin/bookings/' + encodeURIComponent(id) + '/availability', { action })
+export const proposeTourPrice = (id, fields) => api.post(path + '/admin/bookings/' + encodeURIComponent(id) + '/price-offer', fields)
+export const acceptTourPrice = (id, revision, token) => api.post(path + '/standard/bookings/' + encodeURIComponent(id) + '/price-offer', { revision, accept: true }, { headers: auth(token) })
 export const tourPricing = (signal) => api.get(path + '/admin/pricing', { signal }).then(data)
 export const saveTourPricing = (id, fields) => api.put(path + '/admin/pricing/' + encodeURIComponent(id), fields).then(data)
 export const saveTourBasePrice = (id, fields) => api.patch(path + '/admin/pricing/' + encodeURIComponent(id) + '/package', fields).then(data)
