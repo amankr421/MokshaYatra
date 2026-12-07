@@ -190,6 +190,8 @@ test('admin authorization, safe action validation, scheduling, campaign retry an
   expect((await operator('post', '/campaigns').send(pending)).status).toBe(202);
   expect((await operator('post', '/campaigns').send(cancelled)).status).toBe(202);
   expect((await operator('patch', `/campaigns/${cancelled.id}/cancel`)).status).toBe(204);
+  expect((await operator('get', '/campaigns?status=active')).body.items.map(({ id }) => id)).toEqual([pending.id]);
+  expect((await operator('put', '/settings/password_changed').send({ enabled: false })).status).toBe(400);
   await runCampaigns(db, date - 1);
   expect(noticeKinds()).toEqual([]);
   await Promise.all([runCampaigns(db, date), runCampaigns(db, date)]);
@@ -213,6 +215,11 @@ test('immediate and segmented sends plus bounded cursor fan-out', async () => {
   const pilgrimage = campaign({ audience: 'pilgrimage' });
   const tourism = campaign({ audience: 'tourism' });
   const pending = campaign({ audience: 'pending_payment' });
+  expect((await request(app).get(control + '/recipient-count?audience=all')).status).toBe(401);
+  expect((await operator('get', '/recipient-count?audience=all')).body).toEqual({ count: 2 });
+  for (const audience of ['pilgrimage', 'tourism', 'pending_payment', `individual&targetId=${bob}`]) {
+    expect((await operator('get', `/recipient-count?audience=${audience}`)).body).toEqual({ count: 1 });
+  }
   for (const fields of [individual, pilgrimage, tourism, pending]) expect((await operator('post', '/campaigns').send(fields)).status).toBe(202);
   const deliveries = (user) => sqlite.prepare('SELECT campaign_id FROM notifications WHERE user_id = ? AND campaign_id IS NOT NULL ORDER BY id').all(user).map((row) => row.campaign_id);
   expect(deliveries(alice)).toEqual([pilgrimage.id, pending.id]);

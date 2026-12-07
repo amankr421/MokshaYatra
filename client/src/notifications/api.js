@@ -15,6 +15,7 @@ export const notificationStats = (signal) => api.get(admin + '/stats', { signal 
 export const notificationHistory = (params, signal) => api.get(admin + '/history', { params, signal }).then(data)
 export const notificationCampaigns = (params, signal) => api.get(admin + '/campaigns', { params, signal }).then(data)
 export const notificationCustomers = (search) => api.get(admin + '/customers', { params: { search } }).then(data)
+export const notificationRecipientCount = (audience, targetId) => api.get(admin + '/recipient-count', { params: { audience, targetId } }).then(data)
 export const notificationSettings = (signal) => api.get(admin + '/settings', { signal }).then(data)
 export const setNotificationSetting = (kind, enabled) => api.put(`${admin}/settings/${encodeURIComponent(kind)}`, { enabled })
 export const sendNotificationCampaign = (fields) => api.post(admin + '/campaigns', fields).then(data)

@@ -5,20 +5,27 @@ const pendingBalance = `json_extract(b.payload, '$.payment.mode') = 'live'
 const sliceUsers = `SELECT id FROM users WHERE id > c.cursor
   AND (c.audience <> 'individual' OR id = c.target_id) ORDER BY id LIMIT 100`;
 
-async function deliverCampaign(db, id, now) {
-  const statements = [
-    db.prepare(`INSERT OR IGNORE INTO notifications(user_id, event_key, kind, category, priority, title, message, action_url, campaign_id)
-      SELECT u.id, 'campaign:' || c.id, 'announcement', c.category, c.priority, c.title, c.message, c.action_url, c.id
-      FROM notification_campaigns c JOIN users u ON u.id IN (${sliceUsers})
-      WHERE c.id = ? AND c.status IN ('pending', 'sending') AND c.scheduled_at <= ?
-        AND (c.audience IN ('all', 'individual') OR
+const matchesAudience = `(c.audience = 'all' OR (c.audience = 'individual' AND u.id = c.target_id) OR
           (c.audience = 'tourism' AND EXISTS (SELECT 1 FROM tourism_enquiries t
             WHERE json_extract(t.payload, '$.userId') = u.id AND json_extract(t.payload, '$.status') <> 'cancelled')) OR
           EXISTS (SELECT 1 FROM bookings b WHERE json_extract(b.payload, '$.userId') = u.id
             AND json_extract(b.payload, '$.deletedAt') IS NULL AND json_extract(b.payload, '$.status') <> 'cancelled'
             AND ((c.audience = 'tourism' AND json_extract(b.payload, '$.service') = 'tourism') OR
               (c.audience = 'pilgrimage' AND coalesce(json_extract(b.payload, '$.service'), 'pilgrimage') <> 'tourism') OR
-              (c.audience = 'pending_payment' AND ${activeBooking} AND ${pendingBalance}))))`).bind(id, now),
+              (c.audience = 'pending_payment' AND ${activeBooking} AND ${pendingBalance}))))`;
+
+function countRecipients(db, audience, target) {
+  return db.prepare(`SELECT count(*) AS count FROM (SELECT ? AS audience, ? AS target_id) c
+    JOIN users u WHERE ${matchesAudience}`).bind(audience, target).first();
+}
+
+async function deliverCampaign(db, id, now) {
+  const statements = [
+    db.prepare(`INSERT OR IGNORE INTO notifications(user_id, event_key, kind, category, priority, title, message, action_url, campaign_id)
+      SELECT u.id, 'campaign:' || c.id, 'announcement', c.category, c.priority, c.title, c.message, c.action_url, c.id
+      FROM notification_campaigns c JOIN users u ON u.id IN (${sliceUsers})
+      WHERE c.id = ? AND c.status IN ('pending', 'sending') AND c.scheduled_at <= ?
+        AND ${matchesAudience}`).bind(id, now),
     db.prepare(`UPDATE notification_campaigns AS c SET
       status = CASE WHEN (SELECT count(*) FROM (${sliceUsers})) = 100 THEN 'sending' ELSE 'sent' END,
       cursor = coalesce((SELECT max(id) FROM (${sliceUsers})), c.cursor)
@@ -59,4 +66,4 @@ async function runReminders(db, now) {
     ORDER BY c.event_key LIMIT 150`).bind(dateAfter(now, 7), dateAfter(now, 3), dateAfter(now, 1)).run();
 }
 
-module.exports = { deliverCampaign, runCampaigns, runReminders };
+module.exports = { countRecipients, deliverCampaign, runCampaigns, runReminders };

@@ -3,7 +3,7 @@ const asyncHandler = require('../middleware/asyncHandler');
 const { requireAuth } = require('../middleware/auth');
 const { requireAdminSession } = require('../controllers/adminController');
 const { database } = require('../d1/context');
-const { deliverCampaign } = require('../d1/notifications');
+const { countRecipients, deliverCampaign } = require('../d1/notifications');
 const httpError = require('../services/httpError');
 const { notificationReadLimiter, notificationWriteLimiter, notificationAdminReadLimiter, notificationAdminWriteLimiter } = require('../d1/rateLimits');
 
@@ -98,6 +98,12 @@ customer.patch('/:id/read', notificationWriteLimiter, changeOne('read_at'));
 customer.delete('/:id', notificationWriteLimiter, changeOne('deleted_at'));
 
 admin.use(asyncHandler(requireAdminSession));
+admin.get('/recipient-count', notificationAdminReadLimiter, asyncHandler(async (req, res) => {
+  const audience = choice(req.query.audience, audiences);
+  const target = audience === 'individual' ? text(req.query.targetId, 24, true) : null;
+  if (target && !customerId.test(target)) throw httpError(400, 'Choose an existing customer.');
+  res.json(await countRecipients(database(), audience, target));
+}));
 admin.get('/stats', notificationAdminReadLimiter, asyncHandler(async (_req, res) => {
   const [delivery, scheduled] = await database().batch([
     database().prepare(`SELECT count(*) AS total, count(read_at) AS read, count(*) - count(read_at) AS unread
@@ -141,6 +147,7 @@ admin.get('/settings', notificationAdminReadLimiter, asyncHandler(async (_req, r
 
 admin.put('/settings/:kind', notificationAdminWriteLimiter, asyncHandler(async (req, res) => {
   if (typeof req.body?.enabled !== 'boolean') throw httpError(400, 'Select whether the notification is enabled.');
+  if (req.params.kind === 'password_changed' && !req.body.enabled) throw httpError(400, 'Password change alerts must stay enabled.');
   const { meta } = await database().prepare('UPDATE notification_kinds SET enabled = ? WHERE kind = ?')
     .bind(Number(req.body.enabled), req.params.kind).run();
   if (!meta.changes) throw httpError(404, 'Automatic notification unavailable.');
@@ -149,14 +156,14 @@ admin.put('/settings/:kind', notificationAdminWriteLimiter, asyncHandler(async (
 
 admin.get('/campaigns', notificationAdminReadLimiter, asyncHandler(async (req, res) => {
   const page = number(req.query.page, 1, 10000);
-  const status = choice(req.query.status, ['pending', 'sending', 'sent', 'cancelled'], '');
+  const status = choice(req.query.status, ['active', 'pending', 'sending', 'sent', 'cancelled'], '');
   const search = text(req.query.search, 120).toLowerCase();
   const { results } = await database().prepare(`SELECT c.id, c.title, c.message, c.category, c.priority, c.audience, c.scheduled_at, c.status,
     (SELECT count(*) FROM notifications n WHERE n.campaign_id = c.id) AS recipients,
     (SELECT count(*) FROM notifications n WHERE n.campaign_id = c.id AND n.read_at IS NOT NULL) AS read
-    FROM notification_campaigns c WHERE 1 ${status ? 'AND c.status = ?' : ''}
+    FROM notification_campaigns c WHERE 1 ${status === 'active' ? "AND c.status IN ('pending', 'sending')" : status ? 'AND c.status = ?' : ''}
       ${search ? "AND instr(lower(c.title || ' ' || c.message), ?) > 0" : ''}
-    ORDER BY c.created_at DESC, c.id DESC LIMIT ? OFFSET ?`).bind(...(status ? [status] : []),
+    ORDER BY ${status === 'active' ? 'c.scheduled_at ASC' : 'c.created_at DESC'}, c.id DESC LIMIT ? OFFSET ?`).bind(...(status && status !== 'active' ? [status] : []),
     ...(search ? [search] : []), pageSize + 1, (page - 1) * pageSize).all();
   sendPage(res, results, page);
 }));
