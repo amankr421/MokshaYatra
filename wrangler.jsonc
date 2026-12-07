@@ -24,7 +24,7 @@
     { "type": "Data", "globs": ["**/*.ttf", "**/assets/images/temple 2.jpg"], "fallthrough": true },
     { "type": "Text", "globs": ["**/MokshaYatra_Gaya_Knowledge_Cleaned.csv"], "fallthrough": true }
   ],
-  "triggers": { "crons": ["39 * * * *"] },
+  "triggers": { "crons": ["39 * * * *", "*/5 * * * *"] },
   "assets": {
     "directory": "./client/dist",
     "binding": "ASSETS",

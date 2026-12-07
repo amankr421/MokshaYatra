@@ -7,7 +7,7 @@ const dateTime = new Intl.DateTimeFormat('en-IN', {
 
 const categories = { booked: 'Booking customer', account: 'Signed-in customer', legacy: 'Older guest enquiry' }
 
-export default function EnquiryThread({ item, admin = false, busy, onReply, onResolve }) {
+export default function EnquiryThread({ item, admin = false, busy, onReply, onResolve, initiallyOpen }) {
   const [draft, setDraft] = useState('')
   const messages = [{ author: 'customer', message: item.message, createdAt: item.createdAt }, ...item.replies]
   const latest = messages.at(-1)
@@ -20,7 +20,7 @@ export default function EnquiryThread({ item, admin = false, busy, onReply, onRe
   }
 
   return (
-    <details className="enquiry-thread">
+    <details className="enquiry-thread" open={initiallyOpen}>
       <summary>
         <span className="enquiry-summary-title">{admin && <strong>{item.name}</strong>}<span>{item.message}</span></span>
         <span className="enquiry-summary-meta">

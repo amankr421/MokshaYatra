@@ -7,6 +7,7 @@ const ITEMS = [
   ['payments', 'fa-credit-card', 'Payments'],
   ['security', 'fa-shield-alt', 'Security'],
   ['enquiries', 'fa-envelope', 'Enquiries'],
+  ['notifications', 'fa-bell', 'Notifications'],
   ['tourismInbox', 'fa-compass', 'Tourism enquiries'],
   ['tourismDestinations', 'fa-map-marker-alt', 'Destinations'],
   ['tourismPackages', 'fa-suitcase', 'Travel packages'],

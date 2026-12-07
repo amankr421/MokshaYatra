@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useBooking } from '../context/BookingContext'
 import SectionReveal from '../components/common/SectionReveal'
@@ -15,6 +15,9 @@ export default function Dashboard() {
   const { currentUser, getToken, logout } = useAuth()
   const { openPayment, bookingRevision } = useBooking()
   const { imageFor } = useSiteContent()
+  const [search] = useSearchParams()
+  const thread = search.get('thread') || undefined
+  const tour = search.get('tour') || undefined
   const token = getToken()
   const [page, setPage] = useState(1)
   const [result, setResult] = useState(null)
@@ -86,8 +89,8 @@ export default function Dashboard() {
           <button type="button" disabled={page * result.limit >= result.total} onClick={() => changePage(page + 1)}>Next</button>
         </nav>
       )}
-      <MyEnquiries token={token} onSessionExpired={logout} />
-      <MyTours token={token} openPayment={openPayment} bookingRevision={bookingRevision} logout={logout} />
+      <MyEnquiries key={thread || 'enquiries'} token={token} onSessionExpired={logout} thread={thread} />
+      <MyTours key={tour || 'tourism'} token={token} openPayment={openPayment} bookingRevision={bookingRevision} logout={logout} tour={tour} />
     </main>
   )
 }

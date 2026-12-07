@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useBooking } from '../context/BookingContext'
 import { cssImage, useSiteContent } from '../context/SiteContentContext'
@@ -56,6 +56,7 @@ export default function TravellerBooking() {
   const [downloading, setDownloading] = useState(null)
   const [retry, setRetry] = useState(0)
   const [searchParams, setSearchParams] = useSearchParams()
+  const { hash } = useLocation()
   const tourism = booking?.service === 'tourism'
   const section = tourism ? 'payment' : TRIP_SECTIONS.find(([id]) => id === searchParams.get('section'))?.[0] ?? 'overview'
 
@@ -72,6 +73,11 @@ export default function TravellerBooking() {
     return () => controller.abort()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bookingId, token, bookingRevision, retry])
+
+  useEffect(() => {
+    if (booking?.bookingId !== bookingId || !hash.startsWith('#receipt-')) return
+    document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'center' })
+  }, [booking, bookingId, hash])
 
   async function download(transfer) {
     setReceiptError('')
@@ -157,7 +163,7 @@ export default function TravellerBooking() {
           <h3>Transfer history</h3>
           {!payments.length && <p>No transfer submitted yet.</p>}
           {!!payments.length && <ul className="traveller-transfers">{payments.map((transfer) => (
-            <li key={transfer.id}>
+            <li key={transfer.id} id={`receipt-${transfer.id}`}>
               <strong>{formatINR(transfer.amountPaise / 100)} · {transfer.method === 'bank' ? 'Bank transfer' : 'UPI'}</strong>
               <span>{transfer.status === 'approved' ? 'Verified' : transfer.status === 'pending' ? 'Awaiting verification' : 'Rejected'} · {formatDate(transfer.reviewedAt || transfer.submittedAt)}</span>
               <span>UTR {transfer.reference}</span>

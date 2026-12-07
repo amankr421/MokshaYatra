@@ -17,6 +17,7 @@ import '../../styles/admin-operations.css'
 
 const TourismInbox = lazy(() => import('../../tourism/TourismAdmin').then((module) => ({ default: module.TourismInbox })))
 const TourismCatalogAdmin = lazy(() => import('../../tourism/TourismAdmin').then((module) => ({ default: module.TourismCatalogAdmin })))
+const AdminNotifications = lazy(() => import('../../notifications/AdminNotifications'))
 
 const OPTIONS = {
   bookings: [['pending', 'Requested'], ['contacted', 'Contacted'], ['confirmed', 'Confirmed'], ['completed', 'Completed'], ['cancelled', 'Cancelled']],
@@ -62,7 +63,7 @@ export default function AdminDashboard() {
   const [reportDates, setReportDates] = useState({ from: '', to: '' })
 
   useEffect(() => {
-    if (section.startsWith('tourism') || ['settings', 'security', 'reviews', 'website'].includes(section)) return
+    if (section.startsWith('tourism') || ['settings', 'security', 'reviews', 'website', 'notifications'].includes(section)) return
     const abort = new AbortController()
     const timer = setTimeout(async () => {
       try {
@@ -186,6 +187,9 @@ export default function AdminDashboard() {
             : section === 'security' ? <AdminSecurityPanel admin={currentAdmin} sessionExpired={sessionExpired} />
             : section === 'website' ? <WebsitePanel sessionExpired={sessionExpired} />
             : section === 'reviews' ? <ReviewModeration sessionExpired={sessionExpired} />
+            : section === 'notifications' ? <Suspense fallback={<p className="admin-inset" role="status">Loading…</p>}>
+              <AdminNotifications sessionExpired={sessionExpired} />
+            </Suspense>
             : section.startsWith('tourism') ? <Suspense fallback={<p className="admin-inset" role="status">Loading…</p>}>
               {section === 'tourismInbox' ? <TourismInbox sessionExpired={sessionExpired} onOpenBooking={openTourismBooking} bookingRevision={revision} />
                 : <TourismCatalogAdmin key={section} sessionExpired={sessionExpired} kind={section === 'tourismDestinations' ? 'destinations' : 'packages'} />}

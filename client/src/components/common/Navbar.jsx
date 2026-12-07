@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext'
 import SiteImage from './SiteImage'
 import { useTourismCatalog } from '../../tourism/catalog'
 import { DestinationSearch } from '../../tourism/visuals'
+import { NotificationBell } from '../../notifications/CustomerNotifications'
 
 const NAV_LINKS = [
   ['home', 'Home'], ['ritual', 'Pind Daan & Rituals'], ['/destinations', 'Explore Destinations'],
@@ -83,11 +84,14 @@ export default function Navbar() {
           <SiteImage src="/assets/images/navbarlogo.png" alt="" width={32} height={32} />
           <span>MokshaYatra</span>
         </Link>
+        <div className="site-nav-actions">
+        {currentUser && <NotificationBell />}
         <button type="button" className={`site-menu-trigger${initial ? ' site-menu-trigger-account' : ''}`}
           aria-label="Open navigation" aria-haspopup="dialog"
           aria-expanded={menuOpen} aria-controls="site-menu" onClick={openMenu}>
           {initial ? <b aria-hidden="true">{initial}</b> : <><span aria-hidden="true" /><span aria-hidden="true" /></>}
         </button>
+        </div>
       </header>
       <dialog ref={dialogRef} className="site-menu-drawer" id="site-menu" aria-labelledby="site-menu-heading"
         onClose={() => setMenuOpen(false)} onClick={(event) => { if (event.target === event.currentTarget) closeMenu() }}>
@@ -113,6 +117,7 @@ export default function Navbar() {
             {currentUser ? <>
               <p className="site-menu-user">{currentUser.firstName} {currentUser.lastName}</p>
               <Link to="/dashboard" aria-current={onDashboard ? 'page' : undefined} onClick={closeOnNavigate}>My Account<span aria-hidden="true">↗</span></Link>
+              <Link to="/dashboard/notifications" onClick={closeOnNavigate}>Notifications<span aria-hidden="true">↗</span></Link>
               <button type="button" onClick={handleLogout}>Sign out<span aria-hidden="true">↗</span></button>
             </> : <Link to="/login" onClick={closeOnNavigate}>My Account · Sign In<span aria-hidden="true">↗</span></Link>}
           </div>

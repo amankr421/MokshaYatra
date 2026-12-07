@@ -27,6 +27,10 @@ function limitRequests(group, max, interval, message, key) {
 
 module.exports = {
   countRequest,
+  notificationReadLimiter: limitRequests('notificationRead', 90, 600000, 'Too many notification requests.', (req) => req.user.id),
+  notificationWriteLimiter: limitRequests('notificationWrite', 60, 600000, 'Too many notification changes.', (req) => req.user.id),
+  notificationAdminReadLimiter: limitRequests('notificationAdminRead', 120, 600000, 'Too many notification requests.', (req) => req.admin.id),
+  notificationAdminWriteLimiter: limitRequests('notificationAdminWrite', 30, 600000, 'Too many notification changes.', (req) => req.admin.id),
   recoveryRequestLimiter: limitRequests('recoveryRequestIp', 8, 900000, 'Too many requests. Please try again in a few minutes.'),
   recoveryResetLimiter: limitRequests('recoveryResetIp', 15, 900000, 'Too many requests. Please try again in a few minutes.'),
   authLimiter: limitRequests('auth', 10, 900000, 'Too many attempts. Please try again in a few minutes.'),

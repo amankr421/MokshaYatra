@@ -129,7 +129,14 @@ router.post('/enquiries', requireAuth, tourismLimiter, asyncHandler(async (req, 
   res.status(201).json({ reference });
 }));
 
-router.get('/enquiries/mine', requireAuth, asyncHandler((req, res) => list(req, res, { userId: req.user.id })));
+router.get('/enquiries/mine', requireAuth, asyncHandler((req, res) => {
+  const filter = { userId: req.user.id };
+  if (req.query.tour !== undefined) {
+    if (typeof req.query.tour !== 'string' || !/^MYT-[A-F0-9]{24}$/.test(req.query.tour)) throw httpError(404, 'Tourism enquiry unavailable.');
+    filter._id = req.query.tour;
+  }
+  return list(req, res, filter);
+}));
 
 router.post('/enquiries/:reference/decision', requireAuth, tourismLimiter, asyncHandler(async (req, res) => {
   const id = reference(req);

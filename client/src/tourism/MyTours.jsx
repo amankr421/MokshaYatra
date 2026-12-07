@@ -17,7 +17,7 @@ export function QuoteSummary({ quote }) {
   </div>
 }
 
-export default function MyTours({ token, openPayment, bookingRevision, logout }) {
+export default function MyTours({ token, openPayment, bookingRevision, logout, tour }) {
   const [data, setData] = useState(null)
   const [page, setPage] = useState(1)
   const [revision, setRevision] = useState(0)
@@ -28,7 +28,7 @@ export default function MyTours({ token, openPayment, bookingRevision, logout })
   useEffect(() => {
     if (!token) return
     const controller = new AbortController()
-    myTours(token, page, controller.signal).then((result) => { if (!controller.signal.aborted) setData(result) })
+    myTours(token, page, controller.signal, tour).then((result) => { if (!controller.signal.aborted) setData(result) })
       .catch((e) => {
         if (controller.signal.aborted) return
         if (e.response?.status === 401) logout()
@@ -37,7 +37,7 @@ export default function MyTours({ token, openPayment, bookingRevision, logout })
     return () => controller.abort()
     // The session callback is only used when authentication expires.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, page, revision, bookingRevision])
+  }, [token, page, revision, bookingRevision, tour])
 
   function refresh() {
     setError(''); setRevision((n) => n + 1)
@@ -64,10 +64,11 @@ export default function MyTours({ token, openPayment, bookingRevision, logout })
       </div>
     </div>
     {error && <p className="tour-error" role="alert">{error}</p>}
+    {tour && <Link to="/dashboard#my-tours">Show all tourism enquiries</Link>}
     {notice && <p className="tour-success" role="status">{notice}</p>}
     {!data && !error && <p role="status">Loading tourism enquiries…</p>}
-    {data?.data.length === 0 && <p>Your tour enquiries and quotes will appear here.</p>}
-    {data?.data.map((entry) => <details key={entry.reference} className="enquiry-thread tour-request-card">
+    {data?.data.length === 0 && <p>{tour ? 'This tourism enquiry is unavailable.' : 'Your tour enquiries and quotes will appear here.'}</p>}
+    {data?.data.map((entry) => <details key={entry.reference} className="enquiry-thread tour-request-card" open={tour ? true : undefined}>
       <summary><strong>{entry.packageTitle}</strong> · {formatDate(entry.preferences.date)} · {tourStatuses[entry.status]}
         <small className="tour-source">{entry.reference}</small></summary>
       <div className="enquiry-thread-body">

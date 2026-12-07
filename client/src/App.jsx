@@ -24,6 +24,8 @@ import Policies from './pages/Policies'
 import PaymentPage from './pages/PaymentPage'
 import BookingEntry from './pages/BookingEntry'
 import TravellerBooking from './pages/TravellerBooking'
+import { NotificationProvider } from './notifications/NotificationContext'
+import { AllNotifications } from './notifications/CustomerNotifications'
 
 const Destinations = lazy(() => import('./tourism/Destinations'))
 const TravelPackages = lazy(() => import('./tourism/TravelPackages'))
@@ -69,6 +71,7 @@ function AppRoutes() {
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/book" element={<ProtectedRoute><SiteLayout><BookingEntry /></SiteLayout></ProtectedRoute>} />
       <Route path="/dashboard" element={<ProtectedRoute><SiteLayout showFooter={false}><Dashboard /></SiteLayout></ProtectedRoute>} />
+      <Route path="/dashboard/notifications" element={<ProtectedRoute><SiteLayout showFooter={false}><AllNotifications /></SiteLayout></ProtectedRoute>} />
       <Route path="/dashboard/bookings/:bookingId" element={<ProtectedRoute><SiteLayout showFooter={false}><TravellerBooking /></SiteLayout></ProtectedRoute>} />
       <Route path="/payment" element={<SiteLayout><PaymentPage /></SiteLayout>} />
       <Route path="/privacy" element={<SiteLayout><Policies kind="privacy" /></SiteLayout>} />
@@ -90,7 +93,7 @@ export default function App() {
       <ToastProvider>
         <AuthProvider>
           <BookingProvider>
-            <SiteContentProvider><AppRoutes /></SiteContentProvider>
+            <SiteContentProvider><NotificationProvider><AppRoutes /></NotificationProvider></SiteContentProvider>
           </BookingProvider>
         </AuthProvider>
       </ToastProvider>

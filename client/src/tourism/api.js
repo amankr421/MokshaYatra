@@ -5,7 +5,7 @@ const path = '/api/tourism'
 const data = (response) => response.data
 
 export const requestQuote = (fields, token) => api.post(path + '/enquiries', fields, { headers: auth(token) }).then(data)
-export const myTours = (token, page, signal) => api.get(path + '/enquiries/mine', { headers: auth(token), params: { page }, signal }).then(data)
+export const myTours = (token, page, signal, tour) => api.get(path + '/enquiries/mine', { headers: auth(token), params: { page, tour }, signal }).then(data)
 export const answerQuote = (reference, decision, revision, token) => api.post(`${path}/enquiries/${encodeURIComponent(reference)}/decision`, { decision, revision }, { headers: auth(token) })
 export const getTourAdminCatalog = (signal) => api.get(path + '/admin/catalog', { signal }).then(data)
 export const saveTourCatalog = (kind, id, fields) => api.put(`${path}/admin/catalog/${kind}/${encodeURIComponent(id)}`, fields).then(data)

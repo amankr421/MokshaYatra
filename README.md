@@ -276,6 +276,35 @@ ai-service/   Python + FastAPI: RAG chatbot + ML recommender + AI router (Phases
    gap, not just a test artifact. Fixed; the backend test suite runtime
    dropped from timing out to 11 seconds as direct evidence of the fix.
 
+## In-app notifications on Cloudflare
+
+Customers can use the bell or open `/dashboard/notifications`. Admins can
+manage delivery, schedules and automatic categories under **Notifications**.
+The migration starts recording new events after it is applied. It leaves
+historical bookings and payments intact and does not backfill notifications.
+The existing payment workflow has no refund event to subscribe to.
+
+Schedules entered in the admin panel use India Standard Time. The Worker
+processes campaign batches every five minutes. Large campaigns can take
+multiple runs. The existing hourly trigger checks reminders against travel
+dates in Asia/Kolkata. The feature needs no new secrets or email service.
+
+After approval for production, record the current D1 recovery point and
+confirm that `DB` points to the existing `mokshayatra` database. Review and
+apply the additive migration before publishing the Worker code.
+
+```sh
+npx wrangler@4.171.0 d1 migrations list DB --remote
+npx wrangler@4.171.0 d1 migrations apply DB --remote
+```
+
+Publish the tested code through the existing Cloudflare Git integration, or
+build with `npm run build` and deploy with `npx wrangler@4.171.0 deploy`.
+Verify both cron triggers, a customer notification page and the protected
+admin Notifications section. If the Worker is rolled back, the additive
+tables can remain in place. The D1 triggers continue recording enabled
+automatic events independently of the Worker version.
+
 ## Quick start — all three services together
 
 ```bash

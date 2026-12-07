@@ -6,6 +6,7 @@ import assistant from './services/workersAi.js';
 import knowledgeCsv from '../ai-service/data/raw/MokshaYatra_Gaya_Knowledge_Cleaned.csv';
 import { renderReceipt } from './d1/receipt.mjs';
 import { isTourismPublicPath, tourismPublic } from './tourismPublic.mjs';
+import notifications from './d1/notifications.js';
 
 const port = 3000;
 receipt.configureReceipt(renderReceipt);
@@ -28,11 +29,13 @@ export default {
       assistant.workersAi.run(env.AI && { binding: env.AI, knowledge }, () => handler.fetch(request, env, context))));
   },
   async scheduled(event, env) {
+    if (event.cron === '*/5 * * * *') return notifications.runCampaigns(env.DB, event.scheduledTime);
     const cutoff = new Date(event.scheduledTime).toISOString();
     await env.DB.batch([
       env.DB.prepare("DELETE FROM bookings WHERE json_extract(payload, '$.purgeAt') IS NOT NULL AND json_extract(payload, '$.purgeAt') <= ?").bind(cutoff),
       env.DB.prepare('DELETE FROM request_limits WHERE expires <= ?').bind(event.scheduledTime),
       env.DB.prepare('DELETE FROM customer_password_resets WHERE expires_at <= ?').bind(Math.floor(event.scheduledTime / 1000)),
     ]);
+    await notifications.runReminders(env.DB, event.scheduledTime);
   },
 };

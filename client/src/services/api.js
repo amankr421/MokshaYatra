@@ -64,8 +64,8 @@ export function submitEnquiry(message, token) {
   return api.post('/api/enquiries', { message }, { headers: auth(token) }).then((res) => res.data)
 }
 
-export function fetchMyEnquiries(token, page, signal) {
-  return api.get('/api/enquiries/mine', { headers: auth(token), params: { page }, signal }).then((res) => res.data)
+export function fetchMyEnquiries(token, page, signal, thread) {
+  return api.get('/api/enquiries/mine', { headers: auth(token), params: { page, thread }, signal }).then((res) => res.data)
 }
 
 export function replyToEnquiry(id, message, token) {

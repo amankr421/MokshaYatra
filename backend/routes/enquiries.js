@@ -51,6 +51,10 @@ router.post('/', requireAuth, enquiryLimiter, asyncHandler(async (req, res) => {
 router.get('/mine', requireAuth, asyncHandler(async (req, res) => {
   const page = pageNumber(req.query.page);
   const filter = { userId: req.user.id };
+  if (req.query.thread !== undefined) {
+    if (typeof req.query.thread !== 'string' || !/^[a-f0-9]{24}$/i.test(req.query.thread)) throw httpError(404, 'Enquiry unavailable.');
+    filter._id = req.query.thread;
+  }
   const [data, total] = await Promise.all([
     Enquiry.find(filter).sort({ lastActivityAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).lean(),
     Enquiry.countDocuments(filter),
