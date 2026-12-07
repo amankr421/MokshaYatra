@@ -228,6 +228,7 @@ class Account extends Record {
 }
 class User extends Account {
   static table = 'users';
+  static hashPassword(password) { return hashPassword(password); }
   toSafeObject() {
     const { id, firstName, lastName, email, phone, createdAt } = this;
     return { id, firstName, lastName, email, phone, createdAt };

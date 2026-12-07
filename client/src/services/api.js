@@ -82,6 +82,14 @@ export function loginUser(payload) {
   return api.post('/api/auth/login', payload).then((res) => res.data)
 }
 
+export function requestPasswordReset(email) {
+  return api.post('/api/auth/forgot-password', { email }).then((res) => res.data)
+}
+
+export function resetCustomerPassword(token, password) {
+  return api.post('/api/auth/reset-password', { token, password }).then((res) => res.data)
+}
+
 export function fetchCurrentUser(token) {
   return api.get('/api/auth/me', { headers: { Authorization: `Bearer ${token}` } }).then((res) => res.data)
 }

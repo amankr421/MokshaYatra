@@ -16,6 +16,7 @@ import ChatWidget from './components/chatbot/ChatWidget'
 import Home from './pages/Home'
 import Login from './pages/Login'
 import Register from './pages/Register'
+import { ForgotPassword, ResetPassword } from './pages/PasswordRecovery'
 import Dashboard from './pages/Dashboard'
 import AdminLogin from './pages/admin/AdminLogin'
 import AdminDashboard from './pages/admin/AdminDashboard'
@@ -64,6 +65,8 @@ function AppRoutes() {
       <Route path="/travel-packages/:slug?" element={<SiteLayout><Suspense fallback={<main className="site-info-page" role="status">Loading travel packages…</main>}><TravelPackages /></Suspense></SiteLayout>} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/book" element={<ProtectedRoute><SiteLayout><BookingEntry /></SiteLayout></ProtectedRoute>} />
       <Route path="/dashboard" element={<ProtectedRoute><SiteLayout showFooter={false}><Dashboard /></SiteLayout></ProtectedRoute>} />
       <Route path="/dashboard/bookings/:bookingId" element={<ProtectedRoute><SiteLayout showFooter={false}><TravellerBooking /></SiteLayout></ProtectedRoute>} />

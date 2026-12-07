@@ -1,6 +1,7 @@
 const { AsyncLocalStorage } = require('node:async_hooks');
 
 const databaseContext = new AsyncLocalStorage();
+const executionContext = new AsyncLocalStorage();
 
 function database() {
   const db = databaseContext.getStore();
@@ -8,4 +9,8 @@ function database() {
   return db;
 }
 
-module.exports = { database, databaseContext };
+function defer(task) {
+  executionContext.getStore().waitUntil(task);
+}
+
+module.exports = { database, databaseContext, executionContext, defer };

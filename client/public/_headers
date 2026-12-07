@@ -2,6 +2,14 @@
   X-Robots-Tag: noindex
 /register
   X-Robots-Tag: noindex
+/forgot-password
+  X-Robots-Tag: noindex
+  Referrer-Policy: no-referrer
+  Cache-Control: no-store
+/reset-password
+  X-Robots-Tag: noindex
+  Referrer-Policy: no-referrer
+  Cache-Control: no-store
 /book
   X-Robots-Tag: noindex
 /payment

@@ -50,7 +50,7 @@ export default function Login() {
               </div>
             </div>
             <div className="form-options">
-              <Link to="/#contact" className="forgot-password">Get sign-in help</Link>
+              <Link to="/forgot-password" state={{ email }} className="forgot-password">Forgot your password?</Link>
             </div>
             <button type="submit" className="auth-btn" disabled={busy}>
               <span className="btn-text">{busy ? 'Signing in…' : 'Sign In'}</span>

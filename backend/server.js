@@ -147,6 +147,10 @@ if (hasSite) {
   app.use(express.static(dist, { index: false }));
   app.get('/destinations/photo-credits', (req, res) => res.redirect(301, '/licenses'));
   app.get('/licenses', (req, res) => res.sendFile(index));
+  app.get(['/forgot-password', '/reset-password'], (_req, res) => {
+    res.set({ 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store' });
+    res.sendFile(index);
+  });
   app.get(['/', '/login', '/register', '/book', '/dashboard', '/dashboard/bookings/:bookingId', '/payment', '/privacy', '/terms', '/booking-policy', '/admin/login', '/admin/dashboard'], (req, res) => {
     if (!indexable || req.path.startsWith('/admin') || req.path.startsWith('/dashboard') || ['/login', '/register', '/book', '/payment'].includes(req.path)) res.set('X-Robots-Tag', 'noindex');
     res.sendFile(index);

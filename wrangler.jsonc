@@ -9,6 +9,7 @@
   "vars": {
     "NODE_ENV": "production",
     "CLIENT_URL": "https://mokshayatra.pages.dev,https://mokshayatra.aman06052004.workers.dev",
+    "PASSWORD_RECOVERY_ORIGIN": "https://mokshayatra.pages.dev",
     "PAYMENT_DEMO_DEFAULT": "true",
     "AI_ENABLED": "true"
   },

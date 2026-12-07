@@ -1,18 +1,23 @@
 const { createHash } = require('node:crypto');
 const { database } = require('./context');
 
+async function countRequest(group, key, interval) {
+  const now = Date.now();
+  const id = createHash('sha256').update(`${group}:${key}`).digest('hex');
+  const { hits, expires } = await database().prepare(`INSERT INTO request_limits(id, hits, expires) VALUES (?, 1, ?)
+    ON CONFLICT(id) DO UPDATE SET hits = CASE WHEN expires <= ? THEN 1 ELSE hits + 1 END,
+    expires = CASE WHEN expires <= ? THEN excluded.expires ELSE expires END RETURNING hits, expires`)
+    .bind(id, now + interval, now, now).first();
+  return { hits, retryAfter: Math.max(1, Math.ceil((expires - now) / 1000)) };
+}
+
 function limitRequests(group, max, interval, message, key) {
   return async (req, res, next) => {
-    const now = Date.now();
     const address = key ? key(req) : req.get('CF-Connecting-IP') || req.ip || 'unknown';
-    const id = createHash('sha256').update(`${group}:${address}`).digest('hex');
     try {
-      const { hits, expires } = await database().prepare(`INSERT INTO request_limits(id, hits, expires) VALUES (?, 1, ?)
-        ON CONFLICT(id) DO UPDATE SET hits = CASE WHEN expires <= ? THEN 1 ELSE hits + 1 END,
-        expires = CASE WHEN expires <= ? THEN excluded.expires ELSE expires END RETURNING hits, expires`)
-        .bind(id, now + interval, now, now).first();
+      const { hits, retryAfter } = await countRequest(group, address, interval);
       if (hits <= max) return next();
-      res.set('Retry-After', String(Math.ceil((expires - now) / 1000)));
+      res.set('Retry-After', String(retryAfter));
       return res.status(429).json({ success: false, message });
     } catch (error) {
       return next(error);
@@ -21,6 +26,9 @@ function limitRequests(group, max, interval, message, key) {
 }
 
 module.exports = {
+  countRequest,
+  recoveryRequestLimiter: limitRequests('recoveryRequestIp', 8, 900000, 'Too many requests. Please try again in a few minutes.'),
+  recoveryResetLimiter: limitRequests('recoveryResetIp', 15, 900000, 'Too many requests. Please try again in a few minutes.'),
   authLimiter: limitRequests('auth', 10, 900000, 'Too many attempts. Please try again in a few minutes.'),
   adminFreshLimiter: limitRequests('adminVerification', 10, 900000, 'Too many verification attempts. Please try again in a few minutes.', (req) => req.admin.id),
   aiLimiter: limitRequests('chat', 20, 60000, 'Too many requests. Please slow down.'),

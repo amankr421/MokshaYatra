@@ -20,6 +20,15 @@ router.post(
   asyncHandler(register)
 );
 router.post('/login', authLimiter, validateStringFields(['email', 'password']), asyncHandler(login));
+if (typeof MOKSHAYATRA_D1 !== 'undefined' && MOKSHAYATRA_D1) {
+  const { recoveryRequestLimiter, recoveryResetLimiter } = require('../d1/rateLimits');
+  const { requestReset, resetPassword } = require('../controllers/customerRecovery');
+  router.post('/forgot-password', recoveryRequestLimiter, asyncHandler(requestReset));
+  router.post('/reset-password', recoveryResetLimiter, asyncHandler(resetPassword));
+} else {
+  router.post(['/forgot-password', '/reset-password'], (_req, res) =>
+    res.status(503).json({ success: false, message: 'Password recovery email is currently unavailable. Please try again later or contact MokshaYatra.' }));
+}
 router.get('/me', requireAuth, asyncHandler(me));
 
 module.exports = router;

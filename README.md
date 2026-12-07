@@ -86,8 +86,9 @@ so the forms and admin session use the same browser origin.
   production domain and check `/robots.txt` and `/sitemap.xml`.
 - Customer login and registration are available by default. The owner-only
   dashboard is implemented. If you disable account creation for a deployment,
-  set `PUBLIC_CUSTOMER_ACCOUNTS=false`. Automatic email verification and
-  password recovery still require setup.
+  set `PUBLIC_CUSTOMER_ACCOUNTS=false`. Customer password recovery uses D1 and
+  Google Apps Script. See [Customer password recovery](#customer-password-recovery)
+  for setup. Automatic email verification is separate.
 - Keep `AI_ENABLED=false` until a supported Gemini model and usage limits are
   validated. For AI production use, keep the Python service private, configure
   `AI_ENV=production` and set the same `AI_INTERNAL_TOKEN` of at least 32
@@ -140,6 +141,79 @@ skip subsequent TOTP prompts for seven days. Signing in again replaces the
 previous session. Changing the password or revoking access clears both
 credentials on the server. Payment settings and admin security changes always
 require the current password and a fresh authenticator code in production.
+
+### Customer password recovery
+
+Customer recovery uses the existing Worker and D1 binding. The public login
+page links to `/forgot-password` and emails link to `/reset-password`.
+The migration `backend/d1/migrations/0005_customer_password_resets.sql` adds
+a table for reset token hashes. Each token expires after 15 minutes and is
+replaced when a new one is issued. A D1 transaction checks and consumes the
+token, updates the password and revokes earlier customer sessions. It uses the
+existing customer password rules and password hashing.
+
+**Set up the Gmail sender**
+
+1. Sign in to [Google Apps Script](https://script.google.com/home) as
+   `mokshayatra.support@gmail.com`. Create a standalone project, put
+   [recovery-mail.gs](scripts/apps-script/recovery-mail.gs) into `Code.gs`,
+   and save it. Gmail sends from the Google account that deploys the script.
+2. Generate a fresh shared secret locally with
+   `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`.
+   In the Apps Script project's **Project Settings → Script properties**, set
+   `RECOVERY_MAIL_SHARED_SECRET` to that 64-character value. Keep it out of
+   source files, chat and logs.
+3. Choose **Deploy → New deployment → Web app**. Select **Execute as Me** and
+   **Who has access → Anyone**, then authorize the MailApp sending permission
+   as the account owner. Copy the deployed URL ending in `/exec`. The
+   Worker calls it without a Google session. The script accepts only valid
+   HMAC-signed requests and rejects expired or replayed requests before sending.
+   [Google web app deployment](https://developers.google.com/apps-script/guides/web)
+4. Add the same `RECOVERY_MAIL_SHARED_SECRET` and the `/exec` URL as
+   `RECOVERY_MAIL_WEB_APP_URL` in **Workers & Pages → mokshayatra → Settings →
+   Variables and Secrets**. Use the prompts if configuring with Wrangler.
+   [Cloudflare Worker secrets](https://developers.cloudflare.com/workers/configuration/secrets/)
+
+   ```sh
+   npx wrangler secret put RECOVERY_MAIL_SHARED_SECRET
+   npx wrangler secret put RECOVERY_MAIL_WEB_APP_URL
+   ```
+
+   `PASSWORD_RECOVERY_ORIGIN` is already set to
+   `https://mokshayatra.pages.dev` in `wrangler.jsonc`. If the public site moves,
+   change this value and add the exact HTTPS origin to `CLIENT_URL`.
+
+**Deploy and verify**
+
+1. Run the client and backend test suites, build the frontend and verify the
+   Worker bundle with `npx wrangler deploy --dry-run`. For a disposable D1
+   test database, use `npx wrangler d1 migrations apply DB --local --persist-to tmp/customer-recovery-check`.
+2. Confirm the `DB` binding still points to the existing production D1
+   database. Apply its pending migrations **before** deploying the updated
+   Worker. Push the tested code through the existing GitHub deployment, or
+   deploy the built Worker manually if needed.
+
+   ```sh
+   npx wrangler d1 migrations apply DB --remote
+   # For manual deployment, after the frontend build only:
+   npx wrangler deploy
+   ```
+
+3. Use a test customer account and a real inbox to verify both the reset link
+   and the password change notification. Confirm the old password, old
+   session and used link are rejected. Use current builds that retain the
+   customer-session check for any rollback after serving live resets.
+
+Without the mail settings the endpoints return “password recovery email is
+currently unavailable.” With settings present, the reset request response
+is conditional and identical for known and unknown addresses. It does not
+confirm delivery. A rejected send invalidates that request's token and
+records a generic Worker warning. A failed confirmation email leaves the
+new password active. Personal Gmail accounts have an Apps Script quota of
+100 recipients per day. A completed reset uses two sends. If the quota runs
+out, delivery fails and the request is not queued. Check Apps Script
+executions and test real delivery to Gmail and Outlook before launch.
+[Apps Script quotas](https://developers.google.com/apps-script/guides/services/quotas)
 
 ## Earlier implementation history
 
