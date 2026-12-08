@@ -33,4 +33,4 @@ export const getCheckoutOptions = (signal) => api.get(path + '/checkout/options'
 export const adminCheckout = (signal) => api.get(path + '/admin/checkout', { signal }).then(data)
 export const saveCheckout = (fields) => api.put(path + '/admin/checkout', fields).then(data)
 export const getAvailability = (day, signal) => api.get(path + '/admin/availability/' + encodeURIComponent(day), { signal }).then(data)
-export const saveAvailability = (day, capacities) => api.put(path + '/admin/availability/' + encodeURIComponent(day), { capacities }).then(data)
+export const saveAvailability = (day, capacities, endDay) => api.put(path + '/admin/availability/' + encodeURIComponent(day), { capacities, endDay }).then(data)

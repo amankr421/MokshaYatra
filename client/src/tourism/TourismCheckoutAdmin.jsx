@@ -8,6 +8,9 @@ export function AvailabilityCalendar({ run, busy }) {
   const [day, setDay] = useState(indiaDay)
   const [data, setData] = useState(null)
   const [limits, setLimits] = useState({})
+  const [bulk, setBulk] = useState(false)
+  const [endDay, setEndDay] = useState('')
+  const [bulkLimits, setBulkLimits] = useState({})
   const [message, setMessage] = useState('')
   useEffect(() => {
     if (!day) return
@@ -24,25 +27,47 @@ export function AvailabilityCalendar({ run, busy }) {
     })
     return () => controller.abort()
   }, [day])
+  const values = bulk ? bulkLimits : limits
+  const setValues = bulk ? setBulkLimits : setLimits
   return <form className="tour-form" onSubmit={(event) => {
     event.preventDefault()
+    if (bulk && !window.confirm('Apply these resource limits to every date from ' + day + ' through ' + endDay + '?')) return
     run(async () => {
-      setData(await saveAvailability(day, limits))
-      setMessage('Availability saved.')
+      const updated = await saveAvailability(day, values, bulk ? endDay : undefined)
+      setData(updated)
+      setLimits(Object.fromEntries(updated.capacities.map(({ resource, capacity }) => [resource, capacity])))
+      setMessage(bulk ? 'Availability saved from ' + day + ' through ' + endDay + '.' : 'Availability saved.')
     })
   }}>
     <h3>Availability calendar</h3>
-    <p>Enter confirmed inventory only. Blank or zero keeps a resource unavailable for direct booking. Use the booking limit to cap total trips across vehicle categories.</p>
+    <p>Enter confirmed inventory only. Zero closes a resource to new bookings. The booking limit caps total trips across vehicle categories.</p>
+    <label className="tour-check"><input type="checkbox" checked={bulk} disabled={busy} onChange={(event) => {
+      setBulk(event.target.checked)
+      setEndDay(day)
+      setBulkLimits({})
+      setMessage('')
+    }} />Apply to a date range</label>
     <div className="tour-actions">
       <button type="button" className="tour-button tour-button-outline" disabled={busy || day <= indiaDay()} aria-label="Previous day" onClick={() => setDay(offsetDate(day, -1))}>←</button>
-      <label>Travel date<input disabled={busy} required type="date" min={indiaDay()} value={day} onChange={(e) => setDay(e.target.value)} /></label>
+      <label>{bulk ? 'Start date' : 'Travel date'}<input disabled={busy} required type="date" min={indiaDay()} value={day} onChange={(e) => setDay(e.target.value)} /></label>
       <button type="button" className="tour-button tour-button-outline" disabled={busy || !day} aria-label="Next day" onClick={() => setDay(offsetDate(day, 1))}>→</button>
     </div>
+    {bulk && <><label>End date<input required type="date" min={day} max={offsetDate(day, 30)} value={endDay} disabled={busy}
+      onChange={(event) => setEndDay(event.target.value)} /></label>
+      <p>Up to 31 dates, including both ends. Only filled fields are updated. To close a resource across the range, enter 0.</p></>}
     {data && <><div className="tour-form-grid">
       {data.resources.map(([id, label]) => <label key={id}>{label}<input type="number" min="0" max="999"
-        value={limits[id] ?? ''} onChange={(e) => setLimits((current) => ({ ...current, [id]: Number(e.target.value) }))} />
-        <small>{data.capacities.find((row) => row.resource === id)?.reserved || 0} reserved or on hold</small></label>)}
-    </div><button className="tour-button" disabled={busy || !Object.keys(limits).length}>Save availability</button></>}
+        value={values[id] ?? ''} onChange={(event) => {
+          const { value } = event.target
+          setValues((current) => {
+            const next = { ...current }
+            if (value === '') delete next[id]
+            else next[id] = Number(value)
+            return next
+          })
+        }} />
+        {!bulk && <small>{data.capacities.find((row) => row.resource === id)?.reserved || 0} reserved or on hold</small>}</label>)}
+    </div><button className="tour-button" disabled={busy || !Object.keys(values).length}>{bulk ? 'Save availability for date range' : 'Save availability'}</button></>}
     {message && <p role="status">{message}</p>}
   </form>
 }

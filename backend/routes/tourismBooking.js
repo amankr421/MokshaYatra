@@ -22,7 +22,7 @@ async function priceRequest(fields) {
   const [published, setups] = await Promise.all([catalog(), readSetups()]);
   if (fields.checkout === true) {
     if (!checkout.enabled) throw httpError(503, 'Direct checkout is unavailable.');
-    const config = await checkout.settings();
+    const config = await checkout.settings(published);
     const calculatePrice = () => {
       const item = published.packages.find((entry) => standardIds.has(entry.id) && entry.id === fields.packageId);
       if (!item) throw httpError(404, 'Choose a published tourism package.');
@@ -40,7 +40,6 @@ async function priceRequest(fields) {
     const resources = checkout.requirements(price, travel);
     const settings = await getPaymentSettings();
     const reason = config.closed ? 'Direct checkout is temporarily closed.'
-      : settings.mode === 'live' ? 'Direct tourism payments have not been enabled for Live mode.'
       : !paymentMethods(settings).length ? 'Payment instructions are currently unavailable.'
       : !await checkout.availability(resources) ? 'The team needs to confirm availability for these dates and services.' : '';
     const payment = checkout.checkoutQuote(price, config);
@@ -138,7 +137,8 @@ router.get('/checkout/options', asyncHandler(async (_req, res) => {
 router.get('/admin/checkout', admin, asyncHandler(async (_req, res) => res.json(await checkout.settings())));
 router.put('/admin/checkout', admin, asyncHandler(async (req, res) => res.json(await checkout.saveSettings(req.body || {}))));
 router.get('/admin/availability/:day', admin, asyncHandler(async (req, res) => res.json(await checkout.calendar(req.params.day))));
-router.put('/admin/availability/:day', admin, asyncHandler(async (req, res) => res.json(await checkout.saveCalendar(req.params.day, req.body?.capacities))));
+router.put('/admin/availability/:day', admin, asyncHandler(async (req, res) =>
+  res.json(await checkout.saveCalendar(req.params.day, req.body?.capacities, req.body?.endDay))));
 
 function publicTour(booking) {
   const { _id, userId, requestKey, ...data } = booking;

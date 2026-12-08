@@ -36,6 +36,10 @@ counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)))
 const hmac = createHmac('sha1', '12345678901234567890').update(counter).digest()
 const code = String((hmac.readUInt32BE(hmac.at(-1) & 15) & 0x7fffffff) % 1000000).padStart(6, '0')
 await send('POST', '/api/admin/login', 200, { email: 'operator@example.test', password, code })
+useFixture((db) => db.prepare("DELETE FROM site_content WHERE id='tourism-checkout'").run())
+const defaults = await send('GET', api + '/checkout/options', 200)
+assert.deepEqual(Object.values(defaults.custom).map((route) => route.basePaise), [249900, 299900, 599900])
+assert.ok(Object.values(defaults.custom).every((route) => route.enabled && route.allowedStops.length > 0))
 await send('PUT', api + '/admin/checkout', 200, { advanceEnabled: true, percentage: 25, minimumPaise: 0, balanceDays: 1 }, 'admin')
 const first = await register()
 const second = await register()
@@ -79,6 +83,17 @@ const id = race[index].bookingId
 assert.equal((await submit(fields, index === 0 ? quote : otherQuote, owner, 'advance', 200, keys[index])).bookingId, id)
 await send('GET', payPath(id), 404, null, other)
 await send('PUT', api + '/admin/availability/' + date, 409, { capacities: { sedan: 0 } }, 'admin')
+await send('PUT', api + '/admin/availability/' + day(8), 200, {
+  endDay: day(9), capacities: { sedan: 2, 'hotel-standard': 3, 'guide-hindi': 1 },
+}, 'admin')
+for (const offset of [8, 9]) {
+  const calendar = await send('GET', api + '/admin/availability/' + day(offset), 200, null, 'admin')
+  assert.equal(calendar.capacities.find((entry) => entry.resource === 'hotel-standard').capacity, 3)
+}
+await send('PUT', api + '/admin/availability/' + day(9), 409, { endDay: date, capacities: { sedan: 0 } }, 'admin')
+const unchanged = await send('GET', api + '/admin/availability/' + day(9), 200, null, 'admin')
+assert.equal(unchanged.capacities.find((entry) => entry.resource === 'sedan').capacity, 2)
+await send('PUT', api + '/admin/availability/' + day(9), 400, { endDay: day(40), capacities: { sedan: 2 } }, 'admin')
 assert.equal((await checkout(id, owner)).data.checkout.dueNow, 624.75)
 const ref = 'DEMO' + randomUUID().replaceAll('-', '').slice(0, 16)
 await transfer(id, owner, 249900, ref, 400)

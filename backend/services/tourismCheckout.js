@@ -1,6 +1,6 @@
 const { database } = require('../d1/context');
 const { SiteContent } = require('../persistence');
-const { dateOnly, text, array, choice } = require('./tourismCatalog');
+const { catalog, dateOnly, text, array, choice } = require('./tourismCatalog');
 const { shiftDate, readSetups, setupFor, calculate, standardIds } = require('./tourismPricing');
 const httpError = require('./httpError');
 
@@ -11,6 +11,7 @@ const isoDay = (date, offset) => new Date(Date.parse(date) + offset * 86400000).
 const holdSeconds = 30 * 60;
 const nowSeconds = () => Math.floor(Date.now() / 1000);
 const areas = ['Gaya Ji', 'Bodh Gaya', 'Both cities'];
+const routeIds = ['gaya-ji-darshan', 'bodh-gaya-explorer', 'gaya-bodh-gaya-complete-tour'];
 const resourcePattern = /^(bookings|sedan|[a-z0-9-]{1,36})$/;
 
 function number(value, min, max, label) {
@@ -22,8 +23,22 @@ function policy(input) {
     minimumPaise: number(input.minimumPaise, 0, 100000000, 'the minimum advance'),
     balanceDays: number(input.balanceDays, 0, 30, 'the balance deadline') };
 }
-async function settings() {
-  return (await SiteContent.findById(key).lean())?.data || { ...defaultPolicy, packages: {}, custom: {}, closed: false };
+async function settings(publishedCatalog) {
+  const stored = (await SiteContent.findById(key).lean())?.data;
+  if (stored) return stored;
+  const published = publishedCatalog || await catalog();
+  const visible = new Set(published.destinations.map((place) => place.id));
+  const custom = {};
+  for (const [index, area] of areas.entries()) {
+    const pack = published.packages.find((item) => item.id === routeIds[index]);
+    if (!pack?.pricePaise) continue;
+    custom[area] = {
+      enabled: true, packageId: pack.id, basePaise: pack.pricePaise, vehicleId: 'sedan', maxStopsPerDay: 8, maxDistanceKm: 80, maxHours: 8,
+      allowedStops: [...new Set(pack.days.flatMap((day) => [...day.stops, ...(day.alternatives || [])]))].filter((id) => visible.has(id)),
+      included: pack.inclusions.filter((line) => !/sedan|hours/i.test(line)), includedAddons: [],
+    };
+  }
+  return { ...defaultPolicy, packages: {}, custom, closed: false };
 }
 
 async function saveSettings(input) {
@@ -171,10 +186,13 @@ async function calendar(day) {
   }
   return { capacities: results, resources: [...resources] };
 }
-async function saveCalendar(day, capacities) {
+async function saveCalendar(day, capacities, endDay) {
   if (!enabled) throw httpError(503, 'Availability requires the Cloudflare database.');
   const date = dateOnly(day);
-  if (date < shiftDate(0) || date > shiftDate(379)) throw httpError(400, 'Choose a future date within the booking calendar.');
+  const end = endDay == null ? date : dateOnly(endDay);
+  if (date < shiftDate(0) || end > shiftDate(379) || end < date || end > isoDay(date, 30)) {
+    throw httpError(400, 'Choose an inclusive date range of up to 31 days within the booking calendar.');
+  }
   const { resources } = await calendar(date);
   const known = new Set(resources.map(([id]) => id));
   const entries = Object.entries(capacities || {});
@@ -184,9 +202,12 @@ async function saveCalendar(day, capacities) {
     return [id, number(quantity, 0, 999, 'the availability limit')];
   }));
   try {
-    await database().prepare(`INSERT INTO tourism_capacity(day,resource,capacity)
-      SELECT ?,key,value FROM json_each(?) WHERE true
-      ON CONFLICT(day,resource) DO UPDATE SET capacity=excluded.capacity`).bind(date, JSON.stringify(limits)).run();
+    await database().prepare(`WITH RECURSIVE days(day) AS (
+      VALUES (?) UNION ALL SELECT date(day,'+1 day') FROM days WHERE day < ?
+    )
+    INSERT INTO tourism_capacity(day,resource,capacity)
+      SELECT days.day,key,value FROM days CROSS JOIN json_each(?) WHERE true
+      ON CONFLICT(day,resource) DO UPDATE SET capacity=excluded.capacity`).bind(date, end, JSON.stringify(limits)).run();
   } catch (error) {
     if (String(error.message).includes('TOURISM_CAPACITY_IN_USE')) throw httpError(409, 'A limit cannot be lower than existing reservations.');
     throw error;
