@@ -162,6 +162,16 @@ router.get('/enquiries/mine', requireAuth, asyncHandler((req, res) => {
   if (req.query.tour !== undefined) {
     if (typeof req.query.tour !== 'string' || !/^MYT-[A-F0-9]{24}$/.test(req.query.tour)) throw httpError(404, 'Tourism enquiry unavailable.');
     filter._id = req.query.tour;
+  } else {
+    const today = todayInIndia();
+    switch (req.query.state) {
+      case 'review': filter.status = { $in: ['received', 'under_review'] }; break;
+      case 'quote': filter.status = 'quoted'; filter['quote.validUntil'] = { $gte: today }; break;
+      case 'expired': filter.status = 'quoted'; filter['quote.validUntil'] = { $lt: today }; break;
+      case 'accepted': filter.status = 'accepted'; break;
+      case 'linked': filter.status = 'payment_pending'; break;
+      case 'closed': filter.status = { $in: ['declined', 'cancelled'] }; break;
+    }
   }
   return list(req, res, filter);
 }));

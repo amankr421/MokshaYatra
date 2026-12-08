@@ -3,11 +3,11 @@ import { Link } from 'react-router-dom'
 import { fetchMyEnquiries, replyToEnquiry, submitEnquiry } from '../../services/api'
 import EnquiryThread from '../common/EnquiryThread'
 
-export default function MyEnquiries({ token, onSessionExpired, thread }) {
+export default function MyEnquiries({ token, onSessionExpired, thread, booking, unreadThreads }) {
   const [result, setResult] = useState(null)
   const [page, setPage] = useState(1)
   const [revision, setRevision] = useState(0)
-  const [draft, setDraft] = useState('')
+  const [draft, setDraft] = useState(booking ? 'Booking ' + booking + '\n' : '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -61,7 +61,7 @@ export default function MyEnquiries({ token, onSessionExpired, thread }) {
   return (
     <section id="my-enquiries" className="traveller-card my-enquiries" aria-labelledby="my-enquiries-heading">
       <div className="enquiries-heading">
-        <h2 id="my-enquiries-heading">My enquiries</h2>
+        <h2 id="my-enquiries-heading">Conversations with MokshaYatra</h2>
         <button type="button" className="traveller-button traveller-button-secondary" onClick={refresh}>Refresh replies</button>
       </div>
       {thread ? <Link to="/dashboard#my-enquiries">Show all enquiries</Link> : <form className="enquiry-compose" onSubmit={start}>
@@ -74,7 +74,7 @@ export default function MyEnquiries({ token, onSessionExpired, thread }) {
       {error && <p role="alert">{error}</p>}
       {!result && !error && <p role="status">Loading enquiries…</p>}
       {result?.data.length === 0 && <p>{thread ? 'This enquiry is unavailable.' : 'Your enquiries and replies will appear here.'}</p>}
-      {result?.data.map((item) => <EnquiryThread key={item._id} item={item} busy={busy} initiallyOpen={!!thread}
+      {result?.data.map((item) => <EnquiryThread key={item._id} item={item} busy={busy} initiallyOpen={!!thread} unread={unreadThreads?.has(item._id)}
         onReply={(id, message) => send(() => replyToEnquiry(id, message, token), 'Reply sent.')} />)}
       {result && (page > 1 || page * result.limit < result.total) && (
         <nav className="enquiry-pagination" aria-label="Enquiry pages">

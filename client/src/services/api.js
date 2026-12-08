@@ -46,6 +46,10 @@ export function fetchMyBookings(token, page = 1) {
   return api.get('/api/bookings/mine', { headers: auth(token), params: { page } }).then((res) => res.data)
 }
 
+export function fetchCustomerTrips(token, page, signal) {
+  return api.get('/api/bookings/mine', { headers: auth(token), params: { service: 'all', page, limit: 50 }, signal }).then((res) => res.data)
+}
+
 export function fetchMyBooking(id, token, signal) {
   return api.get(`/api/bookings/${encodeURIComponent(id)}`, { headers: auth(token), signal }).then((res) => res.data)
 }

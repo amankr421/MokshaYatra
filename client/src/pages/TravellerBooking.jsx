@@ -2,16 +2,15 @@ import React, { useEffect, useState } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useBooking } from '../context/BookingContext'
-import { cssImage, useSiteContent } from '../context/SiteContentContext'
 import SiteImage from '../components/common/SiteImage'
-import { downloadMyConfirmation, downloadMyReceipt, fetchMyBooking } from '../services/api'
-import { formatDate, formatINR, getBookingStatus, getPaymentStatus } from '../utils/adminHelpers'
+import { formatDate, formatINR } from '../utils/adminHelpers'
 import { CAB_EXAMPLE, cabOptions, DEFAULT_PICKUP, findHotel, hotelOptions, PACKAGE_DETAILS, PLACES_TO_VISIT, TRANSPORT_GUIDE } from '../utils/travelGuide'
-import { TRIP_SECTIONS } from '../utils/tripSections'
 import { acceptTourPrice, cancelTourBooking } from '../tourism/api'
-import { TourPrice } from '../tourism/TourPrice'
-import { tourBookingState } from '../tourism/MyTours'
+import { useTourismCatalog } from '../tourism/catalog'
+import { BookingDocuments, DashboardState, Icon, PaymentSummary, Status, TripImage, closed, dashboardLink, remaining, tripDate,
+  tripLink, tripTitle, useCustomerTrip } from '../components/booking/CustomerDashboard'
 import '../styles/traveller-dashboard.css'
+import '../styles/customer-journeys.css'
 
 function DetailsList({ entries }) {
   return (
@@ -47,71 +46,108 @@ function PlaceCard({ item, icon, linkLabel }) {
   )
 }
 
+const eventLabels = { requested: 'Request received', available: 'Availability approved', offer_pending: 'Revised price sent', offer_accepted: 'Revised price accepted', payment_requested: 'Payment requested', rejected: 'Unavailable', confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled', contacted: 'Team contacted you', pending: 'Booking created' }
+const baseTabs = [['overview', 'Overview', 'fa-compass'], ['itinerary', 'Itinerary', 'fa-map'], ['arrangements', 'Arrangements', 'fa-car'],
+  ['payment', 'Payments', 'fa-wallet'], ['documents', 'Documents', 'fa-file-alt'], ['support', 'Support', 'fa-headset']]
+
+function TripTimeline({ booking }) {
+  const { payment, status } = booking
+  const stopped = status === 'cancelled' || booking.tourismStage === 'rejected'
+  const fullyPaid = payment.paidAmount > 0 && remaining(booking) === 0
+  const verified = payment.paidAmount > 0
+  const steps = [
+    [['requested', 'available', 'offer_pending'].includes(booking.tourismStage) || booking.tourismReference ? 'Request received' : 'Booked', true, formatDate(booking.createdAt)],
+    [verified ? (fullyPaid ? 'Paid in full' : 'Advance verified') : 'Payment', verified,
+      verified ? formatINR(payment.paidAmount) + ' verified' : payment.status === 'pending' ? 'Awaiting verification' : payment.mode ? 'Awaiting transfer' : 'No transfer verified'],
+    ['Confirmed', ['confirmed', 'completed'].includes(status), ['confirmed', 'completed'].includes(status) ? 'Booking confirmed' : ''],
+    [stopped ? (status === 'cancelled' ? 'Cancelled' : 'Unavailable') : 'Completed', status === 'completed', ''],
+  ]
+  const current = stopped ? steps.length - 1 : status === 'completed' ? -1 : steps.findIndex(([, done]) => !done)
+  return <ol className="journey-timeline" aria-label="Booking progress">{steps.map(([label, done, note], index) =>
+    <li key={label} data-done={done} data-terminal={stopped && index === steps.length - 1} aria-current={index === current ? 'step' : undefined}>
+      <span className="journey-step-dot">{done ? <Icon name="fa-check" /> : stopped && index === steps.length - 1 ? <Icon name="fa-times" /> : index + 1}</span>
+      <strong>{label}</strong>{note && <small>{note}</small>}
+    </li>)}</ol>
+}
+
+function TourismArrangements({ booking }) {
+  const { trip = {}, tourismTravel: travel = {}, tourismPricing: pricing = {} } = booking
+  const selected = pricing.selections || []
+  const vehicle = selected.find((service) => service.kind === 'vehicle')
+  const vehicleName = vehicle?.label.replace(/ upgrade$/i, '') || trip.cabType ||
+    ({ sedan: 'Private AC sedan', 'vehicle-mpv': 'Family MPV', 'vehicle-suv': 'Premium SUV' }[pricing.baseVehicle])
+  const inclusions = (pricing.inclusions || []).filter((line) => !vehicle || !/\b(?:sedan|private ac cab)\b/i.test(line))
+  const imported = pricing.journey && !selected.length
+  return <section className="traveller-card journey-section">
+    <h2>Travel arrangements</h2>
+    <DetailsList entries={[
+      ['Pickup', travel.pickup || trip.pickupPoint], ['Drop-off', travel.drop], ['Vehicle', vehicleName], ['Pickup time (IST)', trip.pickupTime],
+      ...selected.filter((service) => service.kind !== 'vehicle').map((service) => [
+        ({ hotel: 'Hotel', guide: 'Guide', meal: 'Meal', airport: 'Airport transfer', other: 'Add-on', sightseeing: 'Sightseeing' })[service.kind] || 'Service',
+        service.label + (service.kind === 'hotel' ? ' · ' + service.rooms + ' room(s), ' + service.nights + ' night(s)' : ''),
+      ]),
+      ...[['Hotel reservation', trip.hotelName], ['Driver', trip.driverName], ['Dietary needs', travel.dietary]].filter(([, value]) => !!value),
+    ]} />
+    {!imported && !!inclusions.length && <><h3>Included in your trip</h3><ul>{inclusions.map((line, index) => <li key={index}>{line}</li>)}</ul></>}
+    {imported && <><h3>Agreed arrangements</h3><p className="tour-preserve-lines">{pricing.journey}</p></>}
+    {travel.notes && <p className="traveller-note">{travel.notes}</p>}
+  </section>
+}
+
+function PriceBreakdown({ booking }) {
+  const pricing = booking.tourismPricing
+  if (!pricing?.items?.length) return null
+  const currentTotal = Math.round(booking.package.price * 100)
+  return <section className="traveller-card journey-section"><h2>Itemized price</h2>
+    <dl className="traveller-details">{pricing.items.map((line, index) => <div key={index}><dt>{line.label}{line.quantity > 1 ? ' × ' + line.quantity : ''}</dt><dd>{formatINR(line.amountPaise / 100)}</dd></div>)}
+      <div><dt>Booking total</dt><dd>{formatINR(booking.package.price)}</dd></div>
+    </dl>
+    {currentTotal !== pricing.totalPaise && <p>The line items are from your original estimate. The booking total reflects the accepted revision.</p>}
+    {(pricing.exclusions?.length > 0 || pricing.terms) && <details className="journey-disclosure"><summary>Terms and exclusions</summary>
+      {!!pricing.exclusions?.length && <ul>{pricing.exclusions.map((line, index) => <li key={index}>{line}</li>)}</ul>}{pricing.terms && <p>{pricing.terms}</p>}
+    </details>}
+  </section>
+}
+
 export default function TravellerBooking() {
   const { bookingId } = useParams()
   const { getToken, logout } = useAuth()
-  const { openPayment, bookingRevision } = useBooking()
-  const { imageFor } = useSiteContent()
+  const { bookingRevision } = useBooking()
   const token = getToken()
-  const [booking, setBooking] = useState(null)
-  const [loadError, setLoadError] = useState('')
-  const [receiptError, setReceiptError] = useState('')
-  const [downloading, setDownloading] = useState(null)
-  const [retry, setRetry] = useState(0)
-  const [cancelError, setCancelError] = useState('')
-  const [cancelling, setCancelling] = useState(false)
-  const [searchParams, setSearchParams] = useSearchParams()
+  const detail = useCustomerTrip(bookingId, token, bookingRevision, logout)
+  const booking = detail.data
+  const catalog = useTourismCatalog()
+  const [actionError, setActionError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [searchParams] = useSearchParams()
   const { hash } = useLocation()
   const tourism = booking?.service === 'tourism'
-  const section = tourism ? 'payment' : TRIP_SECTIONS.find(([id]) => id === searchParams.get('section'))?.[0] ?? 'overview'
+  const pilgrimageTabs = [['hotel', 'Hotel', 'fa-bed'], ['cab', 'Cab & pickup', 'fa-car'], ['sightseeing', 'Sightseeing', 'fa-map-marked-alt']]
+  const tabs = tourism ? baseTabs : [...baseTabs.filter(([id]) => id !== 'arrangements'), ...pilgrimageTabs]
+  const requested = searchParams.get('section')
+  const section = hash.startsWith('#receipt-') ? 'documents' : tabs.some(([id]) => id === requested) ? requested : 'overview'
 
   useEffect(() => {
-    const controller = new AbortController()
-    setLoadError('')
-    fetchMyBooking(bookingId, token, controller.signal).then(({ data }) => {
-      if (!controller.signal.aborted) setBooking(data)
-    }).catch((error) => {
-      if (controller.signal.aborted) return
-      if (error.response?.status === 401) logout()
-      else setLoadError(error.response?.status === 404 ? 'This booking is unavailable for your account.' : 'Could not load the trip details.')
-    })
-    return () => controller.abort()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bookingId, token, bookingRevision, retry])
+    if (!booking || !hash.startsWith('#receipt-')) return
+    const target = document.getElementById(hash.slice(1))
+    target?.scrollIntoView({ block: 'center' })
+    target?.focus({ preventScroll: true })
+  }, [booking, hash])
 
-  useEffect(() => {
-    if (booking?.bookingId !== bookingId || !hash.startsWith('#receipt-')) return
-    document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'center' })
-  }, [booking, bookingId, hash])
-
-  async function download(transfer) {
-    setReceiptError('')
-    setDownloading(transfer?.id || 'confirmation')
-    try {
-      const pdf = transfer ? await downloadMyReceipt(bookingId, transfer.id, token) : await downloadMyConfirmation(bookingId, token)
-      const url = URL.createObjectURL(pdf)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = transfer ? `${transfer.receiptNumber || 'MokshaYatra-receipt'}.pdf` : `${bookingId}-confirmation.pdf`
-      link.click()
-      setTimeout(() => URL.revokeObjectURL(url), 1000)
-    } catch {
-      setReceiptError(transfer ? 'Could not download this receipt. Please try again.' : 'Could not download your booking confirmation. Please try again.')
-    } finally {
-      setDownloading(null)
-    }
+  async function act(operation) {
+    setBusy(true)
+    setActionError('')
+    try { await operation(); detail.refresh() }
+    catch (error) { setActionError(error.response?.data?.message || 'Could not update this booking. Please try again.') }
+    finally { setBusy(false) }
   }
 
-  if (loadError || booking?.bookingId !== bookingId) {
-    return <main className="traveller-dashboard">
-      <Link to="/dashboard">Back to My Bookings</Link>
-      {loadError
-        ? <p role="alert">{loadError} <button type="button" onClick={() => setRetry((value) => value + 1)}>Retry</button></p>
-        : <p role="status">Loading your trip…</p>}
-    </main>
-  }
+  if (!booking) return <main className="traveller-dashboard journey-booking">
+    <Link to={dashboardLink('trips')} className="journey-text-link">Back to My Trips</Link>
+    {detail.error ? <DashboardState title={detail.error} onRetry={detail.refresh} /> : <DashboardState loading title="Loading your trip" />}
+  </main>
 
-  const { trip = {}, payment, traveller } = booking
+  const { trip = {}, traveller } = booking
   const plan = PACKAGE_DETAILS.find(({ key }) => key === booking.package.type)
   const hotel = findHotel(trip.hotelName)
   const savedStops = (trip.sightseeing || []).map((stop) => {
@@ -119,117 +155,73 @@ export default function TravellerBooking() {
     return { ...place, ...stop, photo: stop.photoUrl || place?.photo, imageKey: stop.photoUrl ? undefined : place?.imageKey, credit: stop.photoUrl ? undefined : place?.credit }
   })
   const suggestedPlaces = PLACES_TO_VISIT.filter(({ name }) => !savedStops.some((stop) => stop.name.toLowerCase() === name.toLowerCase()))
-  const payments = payment.transfers || []
-  const total = booking.package.price
-  const travelStatus = tourism ? tourBookingState(booking) : getBookingStatus(booking).text
-  const proposedDayTwo = new Date(Date.parse(booking.travelDate) + 86400000)
-  const steps = [
-    ['Booked', formatDate(booking.createdAt)],
-    ['First payment verified', payment.paidAmount > 0 ? 'Verified' : 'Pending'],
-    ['Trip', travelStatus],
-    ['Final balance', payment.remainingAmount === 0 ? 'Paid' : `${formatINR(payment.remainingAmount)} due`],
-  ]
+  const proposedDayTwo = Date.parse(booking.travelDate) + 86400000
+  const canCancel = tourism && !closed(booking) && booking.status === 'pending' && ['requested', 'available', 'offer_pending'].includes(booking.tourismStage)
+  const activeOffer = tourism && booking.status === 'pending' && booking.tourismStage === 'offer_pending' && booking.tourismPriceOffer
+  const activity = [...(booking.tourismActivity || []), ...(booking.statusHistory || [])].sort((a, b) => Date.parse(b.at || b.changedAt) - Date.parse(a.at || a.changedAt))
 
-  return (
-    <main className="traveller-dashboard">
-      <div className="traveller-page-heading traveller-hero traveller-hero-trip motion-intro" style={{ '--site-cover': cssImage(imageFor('/assets/images/mahabodhi.png', 'trip-cover.jpg')) }}>
-        <div>
-          <Link to={tourism ? '/dashboard#my-tour-bookings' : '/dashboard'}>← {tourism ? 'My Tourism Bookings' : 'My Bookings'}</Link>
-          <h1>{tourism ? booking.package.type : `Gaya Ji · ${booking.package.type} package`}</h1>
-          <p>{formatDate(booking.travelDate)} · {booking.peopleCount} traveller(s) · {travelStatus}</p>
-          <p className="traveller-reference">{bookingId}</p>
-        </div>
-        <button className="traveller-button traveller-button-secondary" type="button" onClick={() => setRetry((value) => value + 1)}>Refresh trip details</button>
-      </div>
-      {!tourism && <nav className="traveller-sections" aria-label="Trip categories">
-        {TRIP_SECTIONS.map(([id, label, icon]) => <button key={id} type="button" aria-pressed={section === id}
-          onClick={() => setSearchParams(id === 'overview' ? {} : { section: id }, { replace: true })}><i className={'fas ' + icon} aria-hidden="true" /> {label}</button>)}
-      </nav>}
-      {!tourism && <ol className="traveller-progress" aria-label="Booking progress">
-        {steps.map(([label, value]) => <li key={label}><strong>{label}</strong><span>{value}</span></li>)}
-      </ol>}
-      {tourism && <section className="traveller-card my-enquiries">
-        <h2>Tourism booking progress</h2><p>{travelStatus}</p>
-        {booking.tourismTravel && <p>Pickup {booking.tourismTravel.pickup} · Drop-off {booking.tourismTravel.drop}</p>}
-        {booking.tourismPricing && <TourPrice price={booking.tourismPricing} />}
-        {booking.tourismPriceOffer && <div className="tour-form">
-          <h3>{booking.tourismPriceOffer.acceptedAt ? 'Accepted revised price' : 'Revised price offer'}</h3>
-          <p><strong>{formatINR(booking.tourismPriceOffer.totalPaise / 100)}</strong></p>
-          <p className="tour-preserve-lines">{booking.tourismPriceOffer.reason}</p>
-          {booking.status === 'pending' && booking.tourismStage === 'offer_pending' && <button className="tour-button" type="button" disabled={cancelling} onClick={async () => {
-            setCancelling(true)
-            setCancelError('')
-            try { await acceptTourPrice(bookingId, booking.tourismPriceOffer.revision, token); setRetry((value) => value + 1) }
-            catch (e) { setCancelError(e.response?.data?.message || 'Could not accept the offer. Try again.') }
-            finally { setCancelling(false) }
-          }}>Accept revised total</button>}
-        </div>}
-        {Array.isArray(booking.tourismPricing?.itinerary) && <><h3>Itinerary</h3><ol className="tour-itinerary">{booking.tourismPricing.itinerary.map((day, i) => <li key={i}><strong>{day.title}</strong><p>{day.text}</p></li>)}</ol></>}
-        {booking.tourismPricing?.journey && <p className="tour-preserve-lines">{booking.tourismPricing.journey}</p>}
-        {[...(booking.tourismActivity || []), ...(booking.statusHistory || [])].length > 0 && <ol className="traveller-progress" aria-label="Tourism activity">
-          {[...(booking.tourismActivity || []), ...(booking.statusHistory || [])].map((event, index) => <li key={index}>
-            <strong>{({ requested: 'Request received', available: 'Availability approved', offer_pending: 'Revised price sent', offer_accepted: 'Revised price accepted', payment_requested: 'Payment requested', rejected: 'Unavailable', confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled' })[event.stage || event.status] || event.status}</strong>
-            <span>{formatDate(event.at || event.changedAt)}</span></li>)}
-        </ol>}
-        {booking.status === 'pending' && ['requested', 'available', 'offer_pending'].includes(booking.tourismStage) ? <button type="button" className="traveller-button traveller-button-secondary" disabled={cancelling} onClick={async () => {
-          if (!window.confirm('Cancel this unpaid tourism request?')) return
-          setCancelling(true); setCancelError('')
-          try { await cancelTourBooking(bookingId, token); setRetry((n) => n + 1) }
-          catch (e) { setCancelError(e.response?.data?.message || 'Could not cancel the booking.') }
-          finally { setCancelling(false) }
-        }}>Cancel unpaid request</button> : !['cancelled', 'completed'].includes(booking.status) && booking.tourismStage !== 'rejected' && <Link to="/booking-policy">Changes and cancellation policy</Link>}
-        {cancelError && <p role="alert">{cancelError}</p>}
-      </section>}
-
-      <div key={section} data-motion="focus" className={section === 'overview' ? 'traveller-booking-grid' : 'traveller-booking-grid traveller-booking-grid-single'}>
-        {(section === 'overview' || section === 'payment') && (!tourism || payment.mode || payments.length > 0) && <section className="traveller-card">
-          <h2>Payment tracker</h2>
-          <p>{getPaymentStatus(booking).text}{payment.mode === 'demo' ? ' · Demo booking' : ''}</p>
-          <dl className="traveller-amounts">
-            <div><dt>Package total</dt><dd>{formatINR(total)}</dd></div>
-            <div><dt>Verified paid</dt><dd>{formatINR(payment.paidAmount)}</dd></div>
-            <div><dt>Balance due</dt><dd>{formatINR(payment.remainingAmount)}</dd></div>
-            {booking.checkout?.balanceDeadline && payment.remainingAmount > 0 && <div><dt>Balance deadline</dt><dd>{formatDate(booking.checkout.balanceDeadline)} (India time)</dd></div>}
-          </dl>
-          <progress aria-label="Verified payment progress" max={total || 1} value={payment.paidAmount} />
-          {payment.mode && !booking.checkout?.expired && booking.status !== 'cancelled' && payment.remainingAmount > 0 && (
-            <button className="traveller-button" type="button" onClick={() => openPayment(bookingId)}>
-              {payment.status === 'pending' ? 'Check pending payment' : booking.checkout && payment.paidAmount > 0 ? 'Pay remaining balance' : 'Continue payment'}
-            </button>
-          )}
-          {booking.checkout?.expired && <p>Your payment hold expired. Contact support if you already transferred money.</p>}
-          {tourism && ['confirmed', 'completed'].includes(booking.status) && payment.transfers?.some((entry) => entry.status === 'approved') &&
-            <button type="button" className="traveller-button traveller-button-secondary" disabled={!!downloading} onClick={() => download()}>
-              {downloading === 'confirmation' ? 'Downloading…' : 'Download booking confirmation (PDF)'}
-            </button>}
-          {receiptError && <p role="alert">{receiptError}</p>}
-          <h3>Transfer history</h3>
-          {!payments.length && <p>No transfer submitted yet.</p>}
-          {!!payments.length && <ul className="traveller-transfers">{payments.map((transfer) => (
-            <li key={transfer.id} id={`receipt-${transfer.id}`}>
-              <strong>{formatINR(transfer.amountPaise / 100)} · {transfer.method === 'bank' ? 'Bank transfer' : 'UPI'}</strong>
-              <span>{transfer.status === 'approved' ? 'Verified' : transfer.status === 'pending' ? 'Awaiting verification' : 'Rejected'} · {formatDate(transfer.reviewedAt || transfer.submittedAt)}</span>
-              <span>UTR {transfer.reference}</span>
-              {transfer.reason && <span>{transfer.reason}</span>}
-              {transfer.status === 'approved' && <button className="traveller-button traveller-button-secondary" type="button" disabled={downloading !== null} onClick={() => download(transfer)}>
-                {downloading === transfer.id ? 'Downloading…' : 'Download receipt'}
-              </button>}
-            </li>
-          ))}</ul>}
-        </section>}
-
-        {section === 'overview' && <section className="traveller-card">
-          <h2>Trip at a glance</h2>
-          <DetailsList entries={[
-            ['Arrival date', formatDate(booking.travelDate)], ['Destination', 'Gaya Ji, Bihar'],
-            [trip.pickupPoint ? 'Pickup point' : 'Proposed pickup point', trip.pickupPoint || DEFAULT_PICKUP],
-            ['Pickup time', trip.pickupTime], ['Booked by', traveller.name],
-            ['Mobile', traveller.mobile], ['Email', traveller.email],
-          ]} />
+  return <main className="traveller-dashboard journey-booking">
+    <Link to={dashboardLink('trips')} className="journey-text-link journey-back"><Icon name="fa-arrow-left" /> My Trips</Link>
+    <header className="journey-booking-hero">
+      <TripImage booking={booking} catalog={catalog} banner />
+      <div className="journey-booking-title"><div>
+        <span className="journey-type">{tourism ? 'Tourism booking' : 'Pind Daan booking'}</span>
+        <h1>{tripTitle(booking)}</h1>
+        <p><Icon name="fa-calendar-alt" /> {tripDate(booking)} · {booking.peopleCount} {booking.peopleCount === 1 ? 'traveller' : 'travellers'}</p>
+        <p className="journey-reference">{bookingId}</p>
+      </div><Status booking={booking} /></div>
+    </header>
+    <nav className="journey-booking-tabs" aria-label="Trip details">{tabs.map(([id, label, icon]) =>
+      <Link key={id} to={tripLink(bookingId, id === 'overview' ? '' : id)} aria-current={section === id ? 'page' : undefined}>
+        <Icon name={icon} /> {label}
+      </Link>)}</nav>
+    {activeOffer && <section className="journey-attention">
+      <h2>Revised price offer</h2><p><strong>{formatINR(activeOffer.totalPaise / 100)}</strong></p>
+      <p className="tour-preserve-lines">{activeOffer.reason}</p>
+      <button type="button" className="traveller-button" disabled={busy} onClick={() => act(() => acceptTourPrice(bookingId, activeOffer.revision, token))}>Accept revised total</button>
+    </section>}
+    {actionError && <p role="alert">{actionError}</p>}
+    {section === 'overview' && <>
+      <TripTimeline booking={booking} />
+      <div className="journey-detail-grid">
+        <PaymentSummary booking={booking} />
+        <section className="traveller-card journey-section"><h2>Lead traveller</h2>
+          <DetailsList entries={[[ 'Name', traveller?.name ], ['Travellers', booking.peopleCount], ['Mobile', traveller?.mobile], ['Email', traveller?.email]]} />
           {trip.operatorNote && <p className="traveller-note">{trip.operatorNote}</p>}
-          <h3>What your package includes</h3>
-          <ul>{plan?.features.map(({ label }) => <li key={label}>{label}</li>)}</ul>
-        </section>}
+          {!tourism && !!plan?.features.length && <><h3>Package includes</h3><ul>{plan.features.map(({ label }) => <li key={label}>{label}</li>)}</ul></>}
+        </section>
+      </div>
+      <div className="journey-detail-shortcuts">
+        {[[ 'itinerary', 'Your itinerary', 'Day-by-day plan', 'fa-map' ], [tourism ? 'arrangements' : 'cab', 'Travel arrangements', 'Pickup and transport', 'fa-car'],
+          ['documents', 'Booking documents', 'Confirmation and receipts', 'fa-file-alt'], ['support', 'Need help?', 'Contact the MokshaYatra team', 'fa-headset']].map(([id, label, description, icon]) =>
+          <Link key={id} to={tripLink(bookingId, id)}><span className="journey-slot"><Icon name={icon} /></span><span><strong>{label}</strong><small>{description}</small></span><Icon name="fa-chevron-right" /></Link>)}
+      </div>
+      {!!activity.length && <details className="traveller-card journey-disclosure"><summary>Booking activity</summary>
+        <ul>{activity.map((event, index) => <li key={index}>{eventLabels[event.stage || event.status] || event.stage || event.status} · {formatDate(event.at || event.changedAt)}</li>)}</ul>
+      </details>}
+    </>}
+    {section === 'payment' && <div className="journey-detail-grid"><PaymentSummary booking={booking} /><PriceBreakdown booking={booking} />
+      <section className="traveller-card journey-section"><h2>Transfers and receipts</h2><BookingDocuments booking={booking} token={token} showHistory={false} /></section>
+    </div>}
+    {section === 'documents' && <section className="traveller-card journey-section"><h2>Booking documents</h2><BookingDocuments booking={booking} token={token} /></section>}
+    {section === 'support' && <section className="traveller-card journey-section"><h2>Help with this trip</h2>
+      <p>Share booking reference <strong className="journey-reference">{bookingId}</strong> when contacting our team.</p>
+      <div className="traveller-actions"><Link className="traveller-button" to={dashboardLink('support', { booking: bookingId })}>Message the team</Link>
+        <Link className="traveller-button traveller-button-secondary" to="/booking-policy">Changes and cancellation policy</Link>
+        {canCancel && <button type="button" className="traveller-button traveller-button-secondary" disabled={busy} onClick={() => {
+          if (window.confirm('Cancel this unpaid tourism request?')) act(() => cancelTourBooking(bookingId, token))
+        }}>Cancel unpaid request</button>}
+      </div>
+    </section>}
+    {tourism && section === 'arrangements' && <TourismArrangements booking={booking} />}
+    {tourism && section === 'itinerary' && <section className="traveller-card journey-section">
+      <h2>Day-by-day itinerary</h2>
+      {booking.tourismPricing?.itinerary?.length ? <ol className="journey-itinerary">{booking.tourismPricing.itinerary.map((day, index) => <li key={index}>
+        <span className="journey-slot">{index + 1}</span><div><h3>{day.title}</h3><p>{day.text}</p></div>
+      </li>)}</ol> : booking.tourismPricing?.journey ? <p className="tour-preserve-lines">{booking.tourismPricing.journey}</p> :
+        <p>Your itinerary will appear here once arrangements have been shared.</p>}
+    </section>}
+    {!tourism && <>
 
         {section === 'itinerary' && <section className="traveller-card">
           <h2>Day-by-day itinerary</h2>
@@ -309,18 +301,6 @@ export default function TravellerBooking() {
             </div>
           })}
         </section>}
-
-        {section === 'overview' && <section className="traveller-card">
-          <h2>Before you travel</h2>
-          <ul>
-            <li>Keep your booking reference, government ID and train ticket handy.</li>
-            <li>Confirm pickup time, hotel check-in and the Pind Daan meeting point.</li>
-            <li>Tell the team about mobility needs or dietary requirements.</li>
-            <li>Keep your UTR and verified payment receipt.</li>
-          </ul>
-          <Link to="/#contact">Contact MokshaYatra</Link>
-        </section>}
-      </div>
-    </main>
-  )
+    </>}
+  </main>
 }

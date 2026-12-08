@@ -57,9 +57,9 @@ async function paymentInstructions(booking, settings) {
 function publicBooking(booking) {
   return {
     bookingId: booking.bookingId,
-    ...(booking.service === 'tourism' && { service: booking.service, tourismReference: booking.tourismReference }),
+    ...(booking.service === 'tourism' && { service: booking.service, tourismReference: booking.tourismReference, tourismStage: booking.tourismStage }),
     ...(booking.tourismCheckout && { checkout: checkoutPayment(booking) }),
-    ...(booking.tourismPricing && { tourismStage: booking.tourismStage, tourismPricing: booking.tourismPricing,
+    ...(booking.tourismPricing && { tourismPricing: booking.tourismPricing,
       tourismTravel: booking.tourismTravel, tourismActivity: booking.tourismActivity, tourismPriceOffer: booking.tourismPriceOffer }),
     travelDate: booking.travelDate,
     peopleCount: booking.peopleCount,
@@ -83,6 +83,11 @@ function verifiedAmount(booking) {
 
 function remainingAmount(booking) {
   return (Math.round(booking.package.price * 100) - Math.round(verifiedAmount(booking) * 100)) / 100;
+}
+
+function hasConfirmation(booking) {
+  return ['confirmed', 'completed'].includes(booking.status) &&
+    (booking.payment.transfers || []).some((transfer) => transfer.status === 'approved');
 }
 
 function adminBooking(booking) {
@@ -328,6 +333,24 @@ async function getCustomers(req, res) {
 }
 
 async function getMyBookings(req, res) {
+  if (req.query.service === 'all') {
+    return listBookings(req, res, { userId: req.user.id, ...Booking.activeFilter() }, (booking) => {
+      const { tourismPricing, tourismTravel, tourismActivity, tourismPriceOffer, ...summary } = publicBooking(booking);
+      const transfers = booking.payment.transfers || [];
+      return {
+        ...summary,
+        duration: tourismPricing?.duration || (booking.trip?.dayTwo ? 2 : booking.trip?.dayOne ? 1 : null),
+        packageId: tourismPricing?.packageId,
+        updatedAt: booking.updatedAt,
+        payment: {
+          ...summary.payment,
+          pendingAmount: transfers.filter((transfer) => transfer.status === 'pending').reduce((sum, transfer) => sum + transfer.amountPaise, 0) / 100,
+          receiptCount: transfers.filter((transfer) => transfer.status === 'approved').length,
+          confirmation: hasConfirmation(booking),
+        },
+      };
+    });
+  }
   await listBookings(req, res, { userId: req.user.id, service: { $ne: 'tourism' }, ...Booking.activeFilter() }, publicBooking);
 }
 
@@ -526,10 +549,9 @@ async function downloadOwnReceipt(req, res) {
 
 async function downloadOwnConfirmation(req, res) {
   const booking = await Booking.findOne({
-    bookingId: req.params.bookingId, userId: req.user.id, service: 'tourism', ...Booking.activeFilter(),
+    bookingId: req.params.bookingId, userId: req.user.id, ...Booking.activeFilter(),
   });
-  if (!booking || !['confirmed', 'completed'].includes(booking.status) ||
-      !booking.payment.transfers?.some((transfer) => transfer.status === 'approved')) {
+  if (!booking || !hasConfirmation(booking)) {
     throw httpError(404, 'Booking confirmation is available after payment verification.');
   }
   await streamConfirmation(res, booking, bookingPaymentMode(booking) === 'demo');

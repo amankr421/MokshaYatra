@@ -164,7 +164,9 @@ export async function renderBookingConfirmation(booking, demo, tripUrl) {
     y -= 24;
   }
   newPage();
-  paragraph(booking.package.type, { emphasis: true, size: 17 });
+  const pilgrimage = booking.service !== 'tourism';
+  const trip = booking.trip || {};
+  paragraph(pilgrimage ? booking.package.type + ' Pind Daan package' : booking.package.type, { emphasis: true, size: 17 });
   paragraph((booking.status === 'completed' ? 'Completed' : 'Confirmed') + (demo ? ' - sample booking' : ''), { emphasis: true });
   paragraph('Lead traveller: ' + booking.name + '  |  Group: ' + booking.peopleCount);
   paragraph('Travel starts: ' + indiaDate.format(new Date(booking.travelDate)) + (pricing.duration ? '  |  Duration: ' + pricing.duration + ' day(s)' : ''));
@@ -172,8 +174,10 @@ export async function renderBookingConfirmation(booking, demo, tripUrl) {
   if (travel.drop) paragraph('Drop-off: ' + travel.drop);
   section('Payment summary');
   paragraph('Booking total: ' + amount(Math.round(booking.package.price * 100)));
-  paragraph('Verified payments: ' + amount(Math.round((booking.payment.paidAmount || 0) * 100)));
-  const balance = Math.round((booking.payment.remainingAmount || 0) * 100);
+  const verified = (booking.payment.transfers || []).filter((transfer) => transfer.status === 'approved')
+    .reduce((sum, transfer) => sum + transfer.amountPaise, 0);
+  paragraph('Verified payments: ' + amount(verified));
+  const balance = Math.max(0, Math.round(booking.package.price * 100) - verified);
   paragraph('Outstanding balance: ' + amount(balance), { emphasis: true });
   if (balance > 0 && booking.tourismCheckout?.balanceDeadline) {
     paragraph('Balance due by: ' + indiaTime.format(new Date(booking.tourismCheckout.balanceDeadline)) + ' IST');
@@ -181,6 +185,16 @@ export async function renderBookingConfirmation(booking, demo, tripUrl) {
   if (pricing.inclusions?.length) {
     section('Included services');
     for (const service of pricing.inclusions) paragraph('- ' + service, { indent: 8 });
+  }
+  if (pilgrimage && [trip.hotelName, trip.cabType, trip.priestName, trip.ritualMeetingPoint].some(Boolean)) {
+    section('Confirmed arrangements');
+    for (const [label, value] of [['Hotel', trip.hotelName], ['Vehicle', trip.cabType], ['Panda Ji', trip.priestName], ['Meeting point', trip.ritualMeetingPoint]]) {
+      if (value) paragraph(label + ': ' + value);
+    }
+  }
+  if (pilgrimage && (trip.dayOne || trip.dayTwo)) {
+    section('Your itinerary');
+    [trip.dayOne, trip.dayTwo].forEach((value, index) => { if (value) paragraph('Day ' + (index + 1) + ' - ' + value); });
   }
   if (pricing.itinerary?.length || pricing.journey) {
     section('Your itinerary');
