@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useId, useRef, useState } from 'react'
 import { formatDate } from '../utils/adminHelpers'
 import { previewTour } from './api'
 import { offsetDate } from './PlannerControls'
@@ -28,23 +28,49 @@ export function useBookingDraft(fields, token) {
     refresh: () => setRevision((value) => value + 1) }
 }
 
-export function TravelCalendar({ label, date, onDate, check, earliest, latest, required, disabled }) {
+export function TravelCalendar({ label, date, onDate, check, disabled }) {
   const result = check.data || check.lastResult
   const month = result?.month
-  const [expanded, setExpanded] = useState(true)
+  const [expanded, setExpanded] = useState(false)
+  const calendar = useRef(null)
+  const trigger = useRef(null)
+  const id = useId()
+  const open = expanded && !disabled
+  useEffect(() => {
+    if (!open) return
+    function dismissOutside(event) {
+      if (!calendar.current?.contains(event.target)) setExpanded(false)
+    }
+    document.addEventListener('pointerdown', dismissOutside)
+    document.addEventListener('focusin', dismissOutside)
+    return () => {
+      document.removeEventListener('pointerdown', dismissOutside)
+      document.removeEventListener('focusin', dismissOutside)
+    }
+  }, [open])
   const next = month && monthOf(offsetDate(month, 32))
   const previous = month && monthOf(offsetDate(month, -1))
   const days = month && (Date.parse(next) - Date.parse(month)) / 86400000
   const available = new Set(result?.availableDates || [])
   function select(day) {
-    check.setMonth(monthOf(day))
     onDate(day)
+    setExpanded(false)
+    trigger.current?.focus()
   }
-  return <div className="booking-calendar" data-booking-field="date">
-    <label>{label}<input type="date" min={result?.earliest || earliest} max={result?.latest || latest}
-      disabled={disabled} required={required && !disabled} value={date} onChange={(event) => select(event.target.value)} /></label>
-    {!disabled && <details open={expanded} onToggle={(event) => setExpanded(event.currentTarget.open)}>
-      <summary>Availability calendar</summary>
+  return <div ref={calendar} className="booking-calendar" data-booking-field="date" onKeyDown={(event) => {
+    if (event.key !== 'Escape' || !open) return
+    event.stopPropagation()
+    setExpanded(false)
+    trigger.current?.focus()
+  }}>
+    <span id={id + '-label'} className="booking-calendar-label">{label}</span>
+    <button className="booking-calendar-trigger" ref={trigger} type="button" disabled={disabled}
+      aria-labelledby={id + '-label ' + id + '-value'} aria-controls={open ? id : undefined}
+      aria-expanded={open} onClick={() => setExpanded(!open)}>
+      <span id={id + '-value'}>{disabled ? 'Flexible dates' : date ? formatDate(date) : 'Choose an available date'}</span>
+      <i className="far fa-calendar-alt" aria-hidden="true" />
+    </button>
+    {open && <div id={id} className="booking-calendar-panel" role="group" aria-label="Availability calendar">
       {month && <><div className="booking-calendar-nav">
         <button type="button" aria-label="Previous month" disabled={previous < monthOf(result.earliest)} onClick={() => check.setMonth(previous)}>‹</button>
         <strong>{monthLabel.format(new Date(month))}</strong>
@@ -63,7 +89,7 @@ export function TravelCalendar({ label, date, onDate, check, earliest, latest, r
       <small>{available.size ? 'Choose an enabled date. Availability reflects your current selections.' : 'No matching start dates this month. Browse another month or change your selections.'}</small></>}
       {check.pending && <p role="status">Checking dates and services…</p>}
       {check.error && <p role="alert">Couldn’t check availability. <button type="button" onClick={check.refresh}>Retry</button></p>}
-    </details>}
+    </div>}
   </div>
 }
 

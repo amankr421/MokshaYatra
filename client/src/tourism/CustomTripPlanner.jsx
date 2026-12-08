@@ -239,8 +239,7 @@ function Planner({ item, destinations, standard, user, token, profiles }) {
       <div data-booking-field="travellers"><TravellerCounter label="Adults" value={state.adults} min={1} max={40} onChange={(value) => patch('adults', value)} /></div>
       <TravellerCounter label="Children" value={state.children} min={0} max={30} onChange={(value) => patch('children', value)} />
       <div className="tour-form-grid">
-        <TravelCalendar label="Preferred travel date" date={state.date} onDate={changeDate} check={check}
-          earliest={recommended?.standard.earliest || indiaDay()} latest={recommended?.standard.latest} required disabled={state.dateFlexible} />
+        <TravelCalendar label="Preferred travel date" date={state.date} onDate={changeDate} check={check} disabled={state.dateFlexible} />
         <label>Type of trip<select {...input('group')}>{groupTypes.map((type) => <option key={type}>{type}</option>)}</select></label>
         <label className="tour-check"><input type="checkbox" {...checkbox('dateFlexible')} />My dates are flexible</label>
         <label className="tour-check"><input type="checkbox" {...checkbox('elderly')} />Travelling with senior guests</label>

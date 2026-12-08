@@ -85,12 +85,14 @@
 .tour-status-badge { display: inline-block; border-radius: 1rem; padding: .18rem .55rem; background: #f5e8cf; color: var(--tour-brand, #682018); font-weight: 600; }
 .booking-wide { grid-column: 1 / -1; }
 .booking-step-fields { display: grid; gap: 1rem; min-width: 0; }
-.booking-calendar { min-width: 0; grid-column: 1 / -1; max-width: 29rem; color: var(--tour-wine); }
-.booking-calendar details { margin-top: .5rem; padding: .75rem; border: 1px solid var(--tour-edge); border-radius: .6rem; background: #fffbef; }
-.booking-calendar summary { cursor: pointer; font-weight: 600; }
+.booking-calendar { min-width: 0; grid-column: 1 / -1; max-width: 29rem; color: var(--tour-wine); position: relative; }
+.booking-calendar-label { display: block; margin-bottom: .35rem; font-weight: 600; }
+.booking-calendar-panel { position: absolute; z-index: 3; inset-inline: 0; top: calc(100% + .35rem); padding: .75rem; border: 1px solid var(--tour-edge); border-radius: .6rem; background: #fffbef; box-shadow: 0 .65rem 1.6rem #42291129; }
 .booking-calendar-nav { display: flex; align-items: center; justify-content: space-between; gap: .35rem; margin-top: .5rem; }
 .booking-calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .2rem; text-align: center; margin: .45rem 0; }
 .booking-calendar button { min-height: 2.25rem; border: 1px solid var(--tour-edge); border-radius: .35rem; background: #fff8e7; color: inherit; cursor: pointer; padding: 0 .25rem; }
+.booking-calendar .booking-calendar-trigger { display: flex; width: 100%; min-height: 2.75rem; align-items: center; justify-content: space-between; gap: .5rem; padding: .6rem .75rem; background: #fffdf8; font: inherit; text-align: start; }
+.booking-calendar button:focus-visible { outline: 2px solid #9d621b; outline-offset: 2px; }
 .booking-calendar button:disabled { border-color: transparent; background: #f3efe6; color: #75695c; cursor: default; }
 .booking-calendar button[aria-pressed="true"] { background: #682018; color: #fff8e7; }
 .booking-calendar-nav button { min-width: 2.4rem; }

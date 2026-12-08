@@ -267,7 +267,7 @@ function StandardWizard({ item, photo, user, token }) {
     <h3 className="hybrid-step-title" ref={heading} tabIndex={-1}>{['Trip and traveller details', 'Personalize your trip', 'Review and pay'][step]}</h3>
     {step === 0 && <div className="tour-form-grid">
       <label>Package<input value={item.title} readOnly /></label>
-      <TravelCalendar label="Travel date" date={fields.date} onDate={changeDate} check={check} earliest={setup.earliest} latest={setup.latest} required />
+      <TravelCalendar label="Travel date" date={fields.date} onDate={changeDate} check={check} />
       <div className="tour-form-grid booking-wide" data-booking-field="travellers">
       <TravellerCounter label="Adults" min={1} max={setup.maxPeople - fields.children} value={fields.adults} onChange={(value) => patch('adults', value)} />
       <TravellerCounter label="Children" min={0} max={setup.maxPeople - fields.adults} value={fields.children} onChange={(value) => patch('children', value)} />
