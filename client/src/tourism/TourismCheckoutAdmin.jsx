@@ -3,6 +3,7 @@ import { adminCheckout, getAvailability, getTourAdminCatalog, saveAvailability, 
 import { indiaDay, offsetDate } from './PlannerControls'
 
 const routes = { 'Gaya Ji': 'gaya-ji-darshan', 'Bodh Gaya': 'bodh-gaya-explorer', 'Both cities': 'gaya-bodh-gaya-complete-tour' }
+const defaultBulkCapacity = 30
 
 export function AvailabilityCalendar({ run, busy }) {
   const [day, setDay] = useState(indiaDay)
@@ -27,13 +28,15 @@ export function AvailabilityCalendar({ run, busy }) {
     })
     return () => controller.abort()
   }, [day])
-  const values = bulk ? bulkLimits : limits
+  const values = bulk ? Object.fromEntries((data?.resources || []).map(([id]) => [id, bulkLimits[id] ?? defaultBulkCapacity])) : limits
+  const capacities = Object.fromEntries(Object.entries(values).filter(([, value]) => value !== ''))
   const setValues = bulk ? setBulkLimits : setLimits
   return <form className="tour-form" onSubmit={(event) => {
     event.preventDefault()
-    if (bulk && !window.confirm('Apply these resource limits to every date from ' + day + ' through ' + endDay + '?')) return
+    if (!Object.keys(capacities).length) return
+    if (bulk && !window.confirm('Apply the entered daily capacities to every date from ' + day + ' through ' + endDay + '?')) return
     run(async () => {
-      const updated = await saveAvailability(day, values, bulk ? endDay : undefined)
+      const updated = await saveAvailability(day, capacities, bulk ? endDay : undefined)
       setData(updated)
       setLimits(Object.fromEntries(updated.capacities.map(({ resource, capacity }) => [resource, capacity])))
       setMessage(bulk ? 'Availability saved from ' + day + ' through ' + endDay + '.' : 'Availability saved.')
@@ -54,20 +57,15 @@ export function AvailabilityCalendar({ run, busy }) {
     </div>
     {bulk && <><label>End date<input required type="date" min={day} max={data?.maxRangeEnd} value={endDay} disabled={busy || !data}
       onChange={(event) => setEndDay(event.target.value)} /></label>
-      <p>Apply availability for up to four calendar months, including both dates. Only filled fields are updated. Enter 0 to close a resource across the range.</p></>}
+      <p>Each resource starts at {defaultBulkCapacity} per day. Review your confirmed capacity before saving. Clear a field to skip it or enter 0 to close it across the range. You can apply up to four calendar months, including both dates.</p></>}
     {data && <><div className="tour-form-grid">
       {data.resources.map(([id, label]) => <label key={id}>{label}<input type="number" min="0" max="999"
         value={values[id] ?? ''} onChange={(event) => {
           const { value } = event.target
-          setValues((current) => {
-            const next = { ...current }
-            if (value === '') delete next[id]
-            else next[id] = Number(value)
-            return next
-          })
+          setValues((current) => ({ ...current, [id]: value === '' ? '' : Number(value) }))
         }} />
         {!bulk && <small>{data.capacities.find((row) => row.resource === id)?.reserved || 0} reserved or on hold</small>}</label>)}
-    </div><button className="tour-button" disabled={busy || !Object.keys(values).length}>{bulk ? 'Save availability for date range' : 'Save availability'}</button></>}
+    </div><button className="tour-button" disabled={busy || !Object.keys(capacities).length}>{bulk ? 'Save availability for date range' : 'Save availability'}</button></>}
     {message && <p role="status">{message}</p>}
   </form>
 }
