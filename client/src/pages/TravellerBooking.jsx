@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from 'react'
-import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useBooking } from '../context/BookingContext'
 import SiteImage from '../components/common/SiteImage'
 import { formatDate, formatINR } from '../utils/adminHelpers'
 import { CAB_EXAMPLE, cabOptions, DEFAULT_PICKUP, findHotel, hotelOptions, PACKAGE_DETAILS, PLACES_TO_VISIT, TRANSPORT_GUIDE } from '../utils/travelGuide'
-import { acceptTourPrice, cancelTourBooking } from '../tourism/api'
+import { acceptTourPrice } from '../tourism/api'
 import { useTourismCatalog } from '../tourism/catalog'
-import { BookingDocuments, DashboardState, Icon, PaymentSummary, Status, TripImage, closed, dashboardLink, remaining, tripDate,
+import { BookingActions, BookingDocuments, DashboardState, Icon, PaymentSummary, Status, TripImage, dashboardLink, remaining, tripDate,
   tripLink, tripTitle, useCustomerTrip } from '../components/booking/CustomerDashboard'
 import '../styles/traveller-dashboard.css'
 import '../styles/customer-journeys.css'
@@ -52,15 +52,18 @@ const baseTabs = [['overview', 'Overview', 'fa-compass'], ['itinerary', 'Itinera
 
 function TripTimeline({ booking }) {
   const { payment, status } = booking
-  const stopped = status === 'cancelled' || booking.tourismStage === 'rejected'
+  const terminalLabel = status === 'cancelled' ? 'Cancelled' : booking.tourismStage === 'rejected' ? 'Unavailable' :
+    booking.checkout?.expired ? 'Payment hold expired' : null
+  const stopped = !!terminalLabel
   const fullyPaid = payment.paidAmount > 0 && remaining(booking) === 0
   const verified = payment.paidAmount > 0
   const steps = [
     [['requested', 'available', 'offer_pending'].includes(booking.tourismStage) || booking.tourismReference ? 'Request received' : 'Booked', true, formatDate(booking.createdAt)],
     [verified ? (fullyPaid ? 'Paid in full' : 'Advance verified') : 'Payment', verified,
-      verified ? formatINR(payment.paidAmount) + ' verified' : payment.status === 'pending' ? 'Awaiting verification' : payment.mode ? 'Awaiting transfer' : 'No transfer verified'],
+      verified ? formatINR(payment.paidAmount) + ' verified' : payment.status === 'pending' ? 'Awaiting verification' :
+        payment.mode && !stopped ? 'Awaiting transfer' : 'No transfer verified'],
     ['Confirmed', ['confirmed', 'completed'].includes(status), ['confirmed', 'completed'].includes(status) ? 'Booking confirmed' : ''],
-    [stopped ? (status === 'cancelled' ? 'Cancelled' : 'Unavailable') : 'Completed', status === 'completed', ''],
+    [terminalLabel || 'Completed', status === 'completed', ''],
   ]
   const current = stopped ? steps.length - 1 : status === 'completed' ? -1 : steps.findIndex(([, done]) => !done)
   return <ol className="journey-timeline" aria-label="Booking progress">{steps.map(([label, done, note], index) =>
@@ -111,6 +114,7 @@ function PriceBreakdown({ booking }) {
 
 export default function TravellerBooking() {
   const { bookingId } = useParams()
+  const navigate = useNavigate()
   const { getToken, logout } = useAuth()
   const { bookingRevision } = useBooking()
   const token = getToken()
@@ -118,6 +122,7 @@ export default function TravellerBooking() {
   const booking = detail.data
   const catalog = useTourismCatalog()
   const [actionError, setActionError] = useState('')
+  const [bookingNotice, setBookingNotice] = useState('')
   const [busy, setBusy] = useState(false)
   const [searchParams] = useSearchParams()
   const { hash } = useLocation()
@@ -156,7 +161,6 @@ export default function TravellerBooking() {
   })
   const suggestedPlaces = PLACES_TO_VISIT.filter(({ name }) => !savedStops.some((stop) => stop.name.toLowerCase() === name.toLowerCase()))
   const proposedDayTwo = Date.parse(booking.travelDate) + 86400000
-  const canCancel = tourism && !closed(booking) && booking.status === 'pending' && ['requested', 'available', 'offer_pending'].includes(booking.tourismStage)
   const activeOffer = tourism && booking.status === 'pending' && booking.tourismStage === 'offer_pending' && booking.tourismPriceOffer
   const activity = [...(booking.tourismActivity || []), ...(booking.statusHistory || [])].sort((a, b) => Date.parse(b.at || b.changedAt) - Date.parse(a.at || a.changedAt))
 
@@ -171,6 +175,13 @@ export default function TravellerBooking() {
         <p className="journey-reference">{bookingId}</p>
       </div><Status booking={booking} /></div>
     </header>
+    <div className="traveller-actions journey-booking-actions">
+      <BookingActions key={bookingId} booking={booking} onClosed={(_, action) => {
+        if (action === 'delete') navigate(dashboardLink('trips'), { replace: true, state: { bookingNotice: 'Booking removed from My Trips.' } })
+        else setBookingNotice('Booking request cancelled.')
+      }} />
+    </div>
+    {bookingNotice && <p className="journey-booking-notice" role="status">{bookingNotice}</p>}
     <nav className="journey-booking-tabs" aria-label="Trip details">{tabs.map(([id, label, icon]) =>
       <Link key={id} to={tripLink(bookingId, id === 'overview' ? '' : id)} aria-current={section === id ? 'page' : undefined}>
         <Icon name={icon} /> {label}
@@ -208,9 +219,6 @@ export default function TravellerBooking() {
       <p>Share booking reference <strong className="journey-reference">{bookingId}</strong> when contacting our team.</p>
       <div className="traveller-actions"><Link className="traveller-button" to={dashboardLink('support', { booking: bookingId })}>Message the team</Link>
         <Link className="traveller-button traveller-button-secondary" to="/booking-policy">Changes and cancellation policy</Link>
-        {canCancel && <button type="button" className="traveller-button traveller-button-secondary" disabled={busy} onClick={() => {
-          if (window.confirm('Cancel this unpaid tourism request?')) act(() => cancelTourBooking(bookingId, token))
-        }}>Cancel unpaid request</button>}
       </div>
     </section>}
     {tourism && section === 'arrangements' && <TourismArrangements booking={booking} />}

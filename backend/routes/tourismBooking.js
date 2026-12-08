@@ -10,6 +10,7 @@ const { tourismLimiter, tourismPreviewLimiter } = require('../middleware/rateLim
 const asyncHandler = require('../middleware/asyncHandler');
 const httpError = require('../services/httpError');
 const checkout = require('../services/tourismCheckout');
+const { cancelOwnTourRequest } = require('../controllers/bookingController');
 const inspectDraft = require('../services/tourismDraft');
 
 const router = express.Router();
@@ -106,7 +107,9 @@ router.post('/standard/bookings', requireAuth, tourismLimiter, asyncHandler(asyn
   }
   const bookingId = 'TOUR-' + hash(req.user.id + ':standard:' + body.requestKey).slice(0, 24).toUpperCase();
   const own = { bookingId, userId: req.user.id, ...bookingFilter };
-  if (await Booking.exists(own)) return res.json({ bookingId });
+  const previous = await Booking.findOne(own).select('status customerArchivedAt').lean();
+  if (previous?.customerArchivedAt || previous?.status === 'cancelled') throw httpError(409, 'This booking attempt is closed. Start a new booking.');
+  if (previous) return res.json({ bookingId });
   if (body.acceptTerms !== true) throw httpError(400, 'Confirm the booking terms before submitting.');
   const [quote, user] = await Promise.all([priceRequest(body), User.findById(req.user.id).lean()]);
   const { price, priceKey, item } = quote;
@@ -137,7 +140,7 @@ router.post('/standard/bookings', requireAuth, tourismLimiter, asyncHandler(asyn
     });
   } catch (error) {
     if (String(error.message).includes('TOURISM_CAPACITY_UNAVAILABLE')) throw httpError(409, 'Availability just changed. Choose a different date or request a quote.');
-    if (error.code !== 11000 || !await Booking.exists(own)) throw error;
+    if (error.code !== 11000 || !await Booking.exists({ ...own, status: { $ne: 'cancelled' }, customerArchivedAt: { $exists: false } })) throw error;
     return res.json({ bookingId });
   }
   res.status(201).json({ bookingId });
@@ -174,7 +177,7 @@ function pageNumber(value) {
 
 router.get('/standard/bookings/mine', requireAuth, asyncHandler(async (req, res) => {
   const page = pageNumber(req.query.page);
-  const [rows, total] = await paginate({ ...bookingFilter, userId: req.user.id }, page);
+  const [rows, total] = await paginate({ ...bookingFilter, userId: req.user.id, customerArchivedAt: { $exists: false } }, page);
   res.json({ data: rows.map((item) => {
     const { payment, tourismCheckout, ...rest } = publicTour(item);
     return { ...rest, ...(tourismCheckout && { checkout: {
@@ -186,20 +189,7 @@ router.get('/standard/bookings/mine', requireAuth, asyncHandler(async (req, res)
 
 router.patch('/standard/bookings/:bookingId/cancel', requireAuth, tourismLimiter, asyncHandler(async (req, res) => {
   if (!bookingIdPattern.test(req.params.bookingId)) throw httpError(404, 'Booking unavailable.');
-  const record = await Booking.findOne({ ...bookingFilter, bookingId: req.params.bookingId, userId: req.user.id });
-  if (!record) throw httpError(404, 'Booking unavailable.');
-  if (record.tourismStage === 'cancelled' && record.status === 'cancelled') return res.sendStatus(204);
-  if (record.tourismCheckout && record.status === 'pending' && record.payment.status !== 'pending' && !record.payment.paidAmount) {
-    const update = await Booking.updateOne({ _id: record._id, status: 'pending', 'payment.status': record.payment.status, ...Booking.activeFilter() },
-      { $set: { status: 'cancelled', tourismStage: 'cancelled' } });
-    if (!update.matchedCount) throw httpError(409, 'The booking changed. Refresh before cancelling.');
-    return res.sendStatus(204);
-  }
-  if (!['requested', 'available', 'offer_pending'].includes(record.tourismStage) || record.status !== 'pending' || record.payment.mode) {
-    throw httpError(409, 'Contact support for cancellation after payment has been requested.');
-  }
-  await move(record, 'cancelled', 'cancelled');
-  res.sendStatus(204);
+  return cancelOwnTourRequest(req, res);
 }));
 
 async function move(record, stage, status, payment) {

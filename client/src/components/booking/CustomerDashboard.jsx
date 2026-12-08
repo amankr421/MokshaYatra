@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import React, { useEffect, useId, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { useBooking } from '../../context/BookingContext'
+import { useAuth } from '../../context/AuthContext'
 import SiteImage from '../common/SiteImage'
-import { fetchMyBooking, downloadMyConfirmation, downloadMyReceipt } from '../../services/api'
+import { fetchMyBooking, downloadMyConfirmation, downloadMyReceipt, cancelMyBookingRequest, deleteMyBooking, requestMyBookingCancellation } from '../../services/api'
 import { formatDate, formatINR } from '../../utils/adminHelpers'
 import { PhotoAttribution, TourPhoto } from '../../tourism/visuals'
 
@@ -20,9 +21,9 @@ export const tripLink = (bookingId, section) => '/dashboard/bookings/' + encodeU
 const dayFormatter = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' })
 export const indiaDateKey = (time) => dayFormatter.format(time)
 export const remaining = (booking) => Math.max(0, booking.payment.remainingAmount || 0)
-export const closed = (booking) => booking.status === 'cancelled' || booking.tourismStage === 'rejected' || !!booking.checkout?.expired
+export const closed = (booking) => !!booking.customerArchivedAt || booking.status === 'cancelled' || booking.tourismStage === 'rejected' || !!booking.checkout?.expired
 export function canPay(booking, config) {
-  return !closed(booking) && booking.payment.mode && remaining(booking) > 0 && booking.payment.status !== 'pending' &&
+  return !closed(booking) && booking.payment.mode && remaining(booking) > 0 && booking.payment.status !== 'pending' && !booking.actions?.underVerification &&
     config?.paymentMode === booking.payment.mode && !!config.paymentMethods?.length
 }
 export const paymentAction = (booking) => booking.payment.paidAmount > 0 ? 'Pay balance' : 'Continue payment'
@@ -33,8 +34,9 @@ export function tripStatus(booking) {
   if (booking.status === 'completed') return ['Completed', 'done']
   if (booking.tourismStage === 'rejected') return ['Unavailable', 'closed']
   if (booking.checkout?.expired) return ['Payment hold expired', 'closed']
+  if (booking.payment.status === 'pending' || booking.actions?.underVerification) return [
+    booking.status === 'confirmed' ? 'Confirmed · verification pending' : 'Verification pending', 'waiting']
   if (booking.status === 'confirmed') return ['Confirmed', 'good']
-  if (booking.payment.status === 'pending') return ['Verification pending', 'waiting']
   if (booking.payment.status === 'rejected') return ['Payment needs attention', 'waiting']
   if (booking.tourismStage === 'offer_pending') return ['Revised quote received', 'waiting']
   if (booking.payment.mode) return ['Awaiting payment', 'waiting']
@@ -111,7 +113,96 @@ export function DashboardState({ loading, title, message, onRetry }) {
   </div>
 }
 
-export function TripCard({ booking, catalog, compact }) {
+function bookAgainLink(booking) {
+  if (booking.service !== 'tourism') return '/book?' + new URLSearchParams({ package: booking.package.type })
+  const id = booking.tourismPricing?.packageId || booking.packageId
+  if (!id) return '/travel-packages'
+  return '/travel-packages/' + encodeURIComponent(id) + (booking.package.type.startsWith('Custom trip') ? '#request-quote' : '#book-tour')
+}
+
+const closeActions = {
+  delete: { title: 'Delete Booking', description: 'This removes the booking from My Trips, closes its payment link, and releases any reserved capacity. If you already sent money, keep the booking and contact support.' },
+  cancel: { title: 'Cancel request', description: 'Your trip request will be closed and will appear as cancelled in My Trips.' },
+  requestCancellation: { title: 'Request cancellation', description: 'The MokshaYatra team will review your request and explain any applicable charges or refund arrangements.' },
+}
+
+export function BookingActions({ booking, onClosed }) {
+  const { getToken, logout } = useAuth()
+  const { bookingClosed } = useBooking()
+  const navigate = useNavigate()
+  const dialog = useRef(null)
+  const keep = useRef(null)
+  const id = useId()
+  const [action, setAction] = useState(null)
+  const [reason, setReason] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const settings = action && closeActions[action]
+  const enabled = Object.keys(closeActions).filter((key) => booking.actions?.[key] &&
+    (key !== 'requestCancellation' || !booking.cancellationThread))
+
+  useEffect(() => {
+    if (!action) return
+    const element = dialog.current
+    element.showModal()
+    keep.current?.focus()
+    return () => element.close()
+  }, [action])
+
+  async function confirm(event) {
+    event.preventDefault()
+    if (busy) return
+    setBusy(true)
+    setError('')
+    const bookingId = booking.bookingId
+    const token = getToken()
+    try {
+      if (action === 'requestCancellation') {
+        const { thread } = await requestMyBookingCancellation(bookingId, reason, token)
+        setAction(null)
+        navigate(dashboardLink('support', { thread }))
+      } else {
+        if (action === 'delete') await deleteMyBooking(bookingId, token)
+        else await cancelMyBookingRequest(bookingId, token)
+        setAction(null)
+        onClosed?.(bookingId, action)
+        bookingClosed(bookingId)
+      }
+    } catch (err) {
+      if (err.response?.status === 401) logout()
+      else setError(err.response?.data?.message || 'Could not update this booking. Please try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return <>
+    {enabled.map((key) => <button key={key} type="button" className="traveller-button traveller-button-secondary"
+      onClick={() => { setError(''); setReason(''); setAction(key) }}>{closeActions[key].title}</button>)}
+    {booking.checkout?.expired && booking.status !== 'cancelled' && <Link className="journey-text-link" to={bookAgainLink(booking)}>Book again</Link>}
+    {booking.actions?.underVerification && !closed(booking) && <Link className="journey-text-link" to={dashboardLink('support', { booking: booking.bookingId })}>Contact support</Link>}
+    {booking.cancellationThread && <Link className="journey-text-link" to={dashboardLink('support', { thread: booking.cancellationThread })}>View cancellation request</Link>}
+    {settings && <dialog ref={dialog} className="journey-close-dialog" aria-labelledby={id + '-title'} aria-describedby={id + '-description'}
+      onCancel={(event) => { event.preventDefault(); if (!busy) setAction(null) }}>
+      <form onSubmit={confirm}>
+        <h2 id={id + '-title'}>{settings.title}</h2>
+        <p className="journey-reference">{booking.bookingId}</p>
+        <p id={id + '-description'}>{settings.description}</p>
+        {action === 'requestCancellation' && <><p><Link to="/booking-policy" target="_blank" rel="noreferrer">Read the cancellation policy</Link></p>
+          <label>Note for the team (optional)<textarea rows={3} maxLength={1200} value={reason} onChange={(event) => setReason(event.target.value)} /></label></>}
+        {error && <p role="alert">{error}</p>}
+        <div className="traveller-actions">
+          <button ref={keep} className="traveller-button traveller-button-secondary" type="button" disabled={busy} onClick={() => setAction(null)}>Keep booking</button>
+          <button className="traveller-button" type="submit" disabled={busy}>
+            {busy ? 'Working…' : action === 'requestCancellation' ? 'Send request' : settings.title}
+          </button>
+        </div>
+      </form>
+    </dialog>}
+  </>
+}
+
+export function TripCard({ booking, catalog, compact, onClosed }) {
   const { config, openPayment } = useBooking()
   const payable = canPay(booking, config)
   const transfers = booking.payment.receiptCount > 0
@@ -133,6 +224,7 @@ export function TripCard({ booking, catalog, compact }) {
           {booking.payment.status === 'pending' ? 'Track payment' : 'View trip'}
         </Link>
         {!compact && (transfers || hasConfirmation(booking)) && <Link className="journey-text-link" to={tripLink(booking.bookingId, 'documents')}>{transfers ? 'View receipts' : 'Booking documents'}</Link>}
+        {!compact && <BookingActions booking={booking} onClosed={onClosed} />}
       </div>
     </div>
   </article>

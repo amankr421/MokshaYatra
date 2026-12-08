@@ -9,6 +9,7 @@ const {
   submitTransfer, getPaymentSummary, reviewTransfer, updateBookingStatus,
   getPaymentLink, downloadReceipt, downloadOwnReceipt, downloadOwnConfirmation, readSettings, saveSettings, updateTripPlan,
   getDeletedBookings, trashBooking, restoreBooking,
+  deleteOwnBooking, cancelOwnRequest, requestOwnCancellation,
 } = require('../controllers/bookingController');
 
 const admin = asyncHandler(requireAdminSession);
@@ -22,6 +23,9 @@ router.get('/mine', requireAuth, asyncHandler(getMyBookings));
 router.get('/payment-settings', admin, asyncHandler(readSettings));
 router.put('/payment-settings', admin, adminFreshLimiter, asyncHandler(requireFreshAdmin), asyncHandler(saveSettings));
 router.get('/:bookingId', requireAuth, asyncHandler(getBookingById));
+router.delete('/:bookingId/mine', requireAuth, enquiryLimiter, asyncHandler(deleteOwnBooking));
+router.patch('/:bookingId/mine/cancel', requireAuth, enquiryLimiter, asyncHandler(cancelOwnRequest));
+router.post('/:bookingId/mine/cancellation-request', requireAuth, enquiryLimiter, asyncHandler(requestOwnCancellation));
 router.post('/:bookingId/transfers', enquiryLimiter, optionalAuth, asyncHandler(submitTransfer));
 router.get('/:bookingId/payment', enquiryLimiter, optionalAuth, asyncHandler(getPaymentSummary));
 router.get('/:bookingId/payment-link', admin, asyncHandler(getPaymentLink));

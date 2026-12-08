@@ -130,7 +130,7 @@ export function BookingProvider({ children }) {
     return perform(async () => {
       const result = await fetchPaymentSummary(bookingId, bookingAccess, getToken())
       setCheckout(result)
-      rememberPayment(result.data, result.bookingAccess)
+      if (result.payment) rememberPayment(result.data, result.bookingAccess)
     })
   }
 
@@ -150,12 +150,21 @@ export function BookingProvider({ children }) {
     setCheckout(null)
   }
 
+  function bookingClosed(bookingId) {
+    if (lastPayment()?.bookingId === bookingId) {
+      try { sessionStorage.removeItem(SAVED_PAYMENT) } catch { /* storage is optional */ }
+    }
+    setRecentPayment((current) => current?.bookingId === bookingId ? null : current)
+    if (checkout?.data?.bookingId === bookingId) closeFlow()
+    setBookingRevision((value) => value + 1)
+  }
+
   return (
     <BookingContext.Provider value={{
       config, configFailed, loadConfig, step, selectedPlan, initialTravellers, checkout,
       recentPayment: recentPayment?.userId === currentUser?.id || recentPayment?.bookingAccess ? recentPayment : null,
       busy, error, bookingRevision,
-      openPlanSelection, startBooking, submitDetails, resumePayment, openPayment, reportTransfer, closeFlow,
+      openPlanSelection, startBooking, submitDetails, resumePayment, openPayment, reportTransfer, closeFlow, bookingClosed,
     }}>
       {children}
     </BookingContext.Provider>

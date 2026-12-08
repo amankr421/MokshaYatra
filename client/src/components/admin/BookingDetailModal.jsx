@@ -33,6 +33,7 @@ export default function BookingDetailModal({ booking, busy, error, onClose, onRe
         <button type="button" className="modal-btn btn-secondary" onClick={onClose} disabled={busy}>Close</button>
       </div>
       <div className="modal-body">
+        {booking.customerArchivedAt && <p>Removed from My Trips by the customer on {formatDate(booking.customerArchivedAt)}.</p>}
         {error && <p className="admin-error" role="alert">{error}</p>}
         <dl className="admin-booking-summary">
           <dt>Reference</dt><dd>{booking.bookingId}</dd>

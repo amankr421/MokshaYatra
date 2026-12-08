@@ -54,6 +54,18 @@ export function fetchMyBooking(id, token, signal) {
   return api.get(`/api/bookings/${encodeURIComponent(id)}`, { headers: auth(token), signal }).then((res) => res.data)
 }
 
+export function deleteMyBooking(id, token) {
+  return api.delete(`/api/bookings/${encodeURIComponent(id)}/mine`, { headers: auth(token) })
+}
+
+export function cancelMyBookingRequest(id, token) {
+  return api.patch(`/api/bookings/${encodeURIComponent(id)}/mine/cancel`, {}, { headers: auth(token) })
+}
+
+export function requestMyBookingCancellation(id, reason, token) {
+  return api.post(`/api/bookings/${encodeURIComponent(id)}/mine/cancellation-request`, { reason }, { headers: auth(token) }).then((res) => res.data)
+}
+
 export function downloadMyReceipt(id, transferId, token) {
   return api.get(`/api/bookings/${encodeURIComponent(id)}/my-receipts/${encodeURIComponent(transferId)}`, {
     headers: auth(token), responseType: 'blob',

@@ -185,6 +185,7 @@ function BookingList({ queue, revision, reload, run, busy, onOpenBooking, sessio
       <button className="tour-button tour-button-outline" type="button" onClick={() => setSelected(null)}>Back to list</button>
       <h3>{selected.package.type} · {stageFor(selected)}</h3>
       <p>{selected.bookingId} · {formatDate(selected.travelDate)} · {selected.peopleCount} travellers</p>
+      {selected.customerArchivedAt && <p>Removed from My Trips by the customer on {formatDate(selected.customerArchivedAt)}.</p>}
       <p>{selected.name} · {selected.email} · {selected.mobile}</p>
       <dl className="tour-facts">{[
         ['Total', formatINR(selected.package.price)], ['Verified', formatINR(payment.paidAmount || 0)],

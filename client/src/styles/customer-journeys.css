@@ -163,3 +163,59 @@
   .journey-payment-toggle { grid-template-columns: minmax(0,1fr) minmax(0,.82fr) auto; padding: .65rem; }
   .journey-payment-toggle .journey-slot { display: none; }
 }
+
+.journey-booking-actions {
+  margin: 0 0 1rem;
+}
+
+.journey-booking-actions:empty {
+  display: none;
+}
+
+.journey-booking-notice {
+  border-left: 3px solid #b88c46;
+  padding: .7rem 1rem;
+  background: #f2e8d6;
+  color: #66251d;
+}
+
+.journey-close-dialog {
+  box-sizing: border-box;
+  width: min(31rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  padding: clamp(1rem, 4vw, 1.75rem);
+  border: 1px solid #d6bc94;
+  border-radius: 1rem;
+  background: #fbf5e9;
+  color: #66251d;
+  box-shadow: 0 1rem 3rem rgb(56 27 20 / 22%);
+}
+
+.journey-close-dialog::backdrop {
+  background: rgb(40 22 16 / 56%);
+}
+
+.journey-close-dialog h2 {
+  margin: 0 0 .4rem;
+  font-size: 1.35rem;
+}
+
+.journey-close-dialog label {
+  display: grid;
+  gap: .4rem;
+}
+
+.journey-close-dialog textarea {
+  width: 100%;
+  padding: .6rem;
+  border: 1px solid #d6bc94;
+  border-radius: .4rem;
+  background: #fffdf7;
+  font: inherit;
+  resize: vertical;
+}
+
+.journey-close-dialog .traveller-actions {
+  margin-top: 1.25rem;
+  justify-content: flex-end;
+}

@@ -4,12 +4,12 @@ import { readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
-const base = 'http://127.0.0.1:4498'
+const base = 'http://127.0.0.1:' + (process.env.TOURISM_CHECKOUT_TEST_PORT || '4498')
 const api = '/api/tourism'
 const password = 'D1-fixture-only-password'
 const offsetDays = Number(process.env.TOURISM_CHECKOUT_TEST_OFFSET || 0)
 const day = (offset) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(Date.now() + (offset + offsetDays) * 86400000)
-const fixture = 'tmp/tourism-direct/v3/d1/miniflare-D1DatabaseObject'
+const fixture = (process.env.TOURISM_CHECKOUT_TEST_STORAGE || 'tmp/tourism-direct') + '/v3/d1/miniflare-D1DatabaseObject'
 function useFixture(operation) {
   const db = new DatabaseSync(join(fixture, readdirSync(fixture).find((name) => /^[0-9a-f]{64}\.sqlite$/.test(name))))
   try { db.exec('PRAGMA busy_timeout=5000'); return operation(db) }
@@ -32,6 +32,7 @@ async function register() {
   return (await send('POST', '/api/auth/login', 200, { email, password })).token
 }
 const counter = Buffer.alloc(8)
+useFixture((db) => db.exec('DELETE FROM request_limits'))
 counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)))
 const hmac = createHmac('sha1', '12345678901234567890').update(counter).digest()
 const code = String((hmac.readUInt32BE(hmac.at(-1) & 15) & 0x7fffffff) % 1000000).padStart(6, '0')
@@ -112,6 +113,9 @@ await transfer(id, owner, 249900, ref, 400)
 await transfer(id, owner, 62475, ref)
 await transfer(id, owner, 62475, ref, 200)
 assert.equal((await checkout(id, owner)).data.status, 'pending')
+await send('DELETE', payPath(id) + '/mine', 409, null, owner)
+await send('PATCH', payPath(id) + '/mine/cancel', 409, null, owner)
+await send('POST', payPath(id) + '/mine/cancellation-request', 409, {}, owner)
 useFixture((db) => db.prepare("UPDATE bookings SET payload=json_set(payload,'$.tourismCheckout.expires',1),version=version+1 WHERE json_extract(payload,'$.bookingId')=?").run(id))
 assert.equal((await estimate(fields, other)).checkout.available, false, 'A submitted transfer still reserves the inventory after the unpaid hold window')
 assert.equal((await send('GET', api + '/admin/bookings?stage=payments', 200, null, 'admin')).data[0].bookingId, id)
@@ -279,3 +283,118 @@ const { paymentMode, packages } = await send('GET', '/api/bookings/config', 200)
 assert.equal(paymentMode, 'demo')
 assert.deepEqual(Object.keys(packages).sort(), ['Gold', 'Platinum', 'Silver'])
 console.log('Direct checkout passed: concurrent capacity, expiry, one-to-seven-day custom pricing, daily capacity, advance and balance, full payment, duplicate and overpayment rejection, PDF confirmation and receipts, notifications, and admin queues.')
+
+useFixture((db) => db.exec('DELETE FROM request_limits'))
+const ownPath = (bookingId) => payPath(bookingId) + '/mine'
+const myTrip = async (bookingId, user) => (await send('GET', payPath(bookingId), 200, null, user)).data
+const removeTrip = (bookingId, user, expected = 204) => send('DELETE', ownPath(bookingId), expected, null, user)
+const cancelRequest = (bookingId, user, expected = 204) => send('PATCH', ownPath(bookingId) + '/cancel', expected, null, user)
+const cancellation = (bookingId, user, expected) => send('POST', ownPath(bookingId) + '/cancellation-request', expected, { reason: 'Isolated Demo review' }, user)
+const recordAndHolds = (bookingId) => useFixture((db) => {
+  const row = db.prepare("SELECT id,payload FROM bookings WHERE json_extract(payload,'$.bookingId')=?").get(bookingId)
+  return { record: JSON.parse(row.payload), holds: db.prepare('SELECT count(*) AS total FROM tourism_reservations WHERE booking=?').get(row.id).total }
+})
+
+assert.equal((await myTrip(expiring, other)).actions.delete, true)
+assert.equal((await myTrip(expiring, other)).checkout.dueNow, 0)
+await removeTrip(expiring, other)
+await send('GET', payPath(expiring) + '/payment', 404, null, other)
+
+const forDeletion = { ...fields, date: day(80), services: [{ id: 'guide-hindi' }] }
+await config(forDeletion.date, { bookings: 1, sedan: 1, 'guide-hindi': 1 })
+const deletionPrice = await estimate(forDeletion, owner)
+const deletionKey = randomUUID()
+const deletionId = (await submit(forDeletion, deletionPrice, owner, 'advance', 201, deletionKey)).bookingId
+assert.equal((await checkout(deletionId, owner)).data.status, 'pending')
+assert.equal((await myTrip(deletionId, owner)).actions.delete, true)
+assert.equal(recordAndHolds(deletionId).holds, 3)
+await removeTrip(deletionId, null, 401)
+await removeTrip(deletionId, other, 404)
+await removeTrip(deletionId, owner)
+await removeTrip(deletionId, owner)
+await send('GET', payPath(deletionId), 404, null, owner)
+await send('GET', payPath(deletionId) + '/payment', 404, null, owner)
+await transfer(deletionId, owner, deletionPrice.checkout.advancePaise, 'DEMOCLOSED12', 404)
+await submit(forDeletion, deletionPrice, owner, 'advance', 409, deletionKey)
+const archived = recordAndHolds(deletionId)
+assert.equal(archived.holds, 0)
+assert.equal(archived.record.status, 'cancelled')
+assert.ok(archived.record.customerArchivedAt)
+assert.equal(archived.record.statusHistory.at(-1).actor, 'customer')
+for (const path of ['/api/bookings/mine?service=all', api + '/standard/bookings/mine']) {
+  assert.ok(!(await send('GET', path, 200, null, owner)).data.some((trip) => trip.bookingId === deletionId))
+}
+assert.ok((await send('GET', api + '/admin/bookings?stage=cancelled&search=' + deletionId, 200, null, 'admin')).data
+  .some((trip) => trip.bookingId === deletionId && trip.customerArchivedAt))
+
+const freshPrice = await estimate(forDeletion, owner)
+const racingId = (await submit(forDeletion, freshPrice, owner, 'advance')).bookingId
+const [removal, submission] = await Promise.all([
+  removeTrip(racingId, owner, [204, 409]),
+  transfer(racingId, owner, freshPrice.checkout.advancePaise, 'DEMO' + randomUUID().replaceAll('-', '').slice(0, 20), [201, 404, 409]),
+])
+assert.equal(removal.status === 204, submission.status !== 201)
+assert.equal(recordAndHolds(racingId).holds, removal.status === 204 ? 0 : 3)
+if (submission.status === 201) {
+  assert.equal((await myTrip(racingId, owner)).actions.underVerification, true)
+  await cancelRequest(racingId, owner, 409)
+  await removeTrip(racingId, owner, 409)
+  await cancellation(racingId, owner, 409)
+}
+
+await removeTrip(multiId, owner, 409)
+await cancellation(multiId, other, 404)
+const requested = await cancellation(multiId, owner, 201)
+assert.equal((await cancellation(multiId, owner, 200)).thread, requested.thread)
+assert.equal((await myTrip(multiId, owner)).cancellationThread, requested.thread)
+assert.equal((await myTrip(multiId, owner)).status, 'confirmed')
+const threadPath = '/api/enquiries/mine?thread=' + requested.thread
+assert.match((await send('GET', threadPath, 200, null, owner)).data[0].message, new RegExp(multiId))
+assert.equal((await send('GET', threadPath, 200, null, other)).data.length, 0)
+
+useFixture((db) => db.exec('DELETE FROM request_limits'))
+const regular = { ...fields, checkout: false }
+const unreviewed = (await submit(regular, await estimate(regular, owner), owner, undefined)).bookingId
+assert.equal((await myTrip(unreviewed, owner)).actions.cancel, true)
+await cancelRequest(unreviewed, other, 404)
+await cancelRequest(unreviewed, owner)
+await cancelRequest(unreviewed, owner)
+assert.equal((await myTrip(unreviewed, owner)).status, 'cancelled')
+
+const pindBody = { packageType: 'Silver', peopleCount: 1, travelDate: day(5) }
+for (const payByTransfer of [true, false]) {
+  const booking = (await send('POST', '/api/bookings', 201, { ...pindBody, requestKey: randomUUID(), payByTransfer }, other)).data
+  assert.equal(booking.actions[payByTransfer ? 'delete' : 'cancel'], true)
+  if (payByTransfer) {
+    await removeTrip(booking.bookingId, other)
+    await send('GET', payPath(booking.bookingId) + '/payment', 404, null, other)
+  } else {
+    await cancelRequest(booking.bookingId, other)
+    assert.equal((await myTrip(booking.bookingId, other)).status, 'cancelled')
+  }
+}
+
+const planner = { ...fields, date: day(42), packageId: 'bodh-gaya-explorer', requestKey: randomUUID(), duration: 1,
+  destinations: ['mahabodhi-temple'], transport: 'Sedan', accommodation: 'No hotel required', guide: 'Not required',
+  planner: { area: 'Bodh Gaya', group: 'Family', pace: 'Relaxed', dateFlexible: true, luggage: 1, meals: [] } }
+const enquiry = (await send('POST', api + '/enquiries', 201, planner, owner)).reference
+const enquiryAdminPath = api + '/admin/enquiries/' + enquiry
+const draft = await send('GET', enquiryAdminPath + '/draft', 200, null, 'admin')
+await send('PUT', enquiryAdminPath + '/quotation', 204, {
+  ...draft, servicesConfirmed: true, validUntil: day(5), travelDate: day(42), requestKey: randomUUID(),
+}, 'admin')
+const quotation = (await send('GET', api + '/enquiries/mine?tour=' + enquiry, 200, null, owner)).data[0].quote
+await send('POST', api + '/enquiries/' + enquiry + '/decision', 204, { decision: 'accepted', revision: quotation.revision }, owner)
+const committedId = (await send('POST', enquiryAdminPath + '/convert', 201, {}, 'admin')).bookingId
+assert.equal((await myTrip(committedId, owner)).actions.delete, false)
+assert.equal((await myTrip(committedId, owner)).actions.requestCancellation, true)
+await removeTrip(committedId, owner, 409)
+await cancellation(committedId, owner, 201)
+
+useFixture((db) => db.exec('DELETE FROM request_limits'))
+const customClosureId = (await submit(customCombined, await estimate(customCombined, owner), owner, 'advance')).bookingId
+assert.ok(recordAndHolds(customClosureId).holds > 7, 'The multi-day trip holds lodging, meals and transport')
+await removeTrip(customClosureId, owner)
+assert.equal(recordAndHolds(customClosureId).holds, 0)
+assert.equal((await estimate(customCombined, other)).checkout.available, true)
+console.log('Customer booking closure passed: expiry, ownership, review cancellation, Pind Daan, payment race, audit, exact inventory release, and paid cancellation requests.')

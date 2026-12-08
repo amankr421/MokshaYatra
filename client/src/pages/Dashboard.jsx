@@ -14,7 +14,7 @@ import '../styles/traveller-dashboard.css'
 import '../styles/customer-journeys.css'
 
 const pageSize = 8
-const statuses = ['All', 'Upcoming', 'Pending', 'Confirmed', 'Completed', 'Cancelled']
+const statuses = ['All', 'Upcoming', 'Pending', 'Confirmed', 'Completed', 'Expired', 'Cancelled']
 
 function useTrips(token, revision, logout) {
   const [result, setResult] = useState(null)
@@ -39,7 +39,12 @@ function useTrips(token, revision, logout) {
     load()
     return () => controller.abort()
   }, [token, revision, retry, logout])
-  return { ...result, refresh: () => { setResult(null); setRetry((value) => value + 1) } }
+  function applyClosure(bookingId, action) {
+    setResult((previous) => previous?.trips ? { trips: action === 'delete'
+      ? previous.trips.filter((trip) => trip.bookingId !== bookingId)
+      : previous.trips.map((trip) => trip.bookingId === bookingId ? { ...trip, status: 'cancelled', actions: {} } : trip) } : previous)
+  }
+  return { ...result, applyClosure, refresh: () => { setResult(null); setRetry((value) => value + 1) } }
 }
 
 function PageLinks({ page, count, setPage }) {
@@ -52,7 +57,7 @@ function PageLinks({ page, count, setPage }) {
   </nav>
 }
 
-function TripList({ trips, catalog, today, search, setSearch }) {
+function TripList({ trips, catalog, today, search, setSearch, onClosed }) {
   const filter = search.get('status') || 'All'
   const service = search.get('service') || 'all'
   const [cursor, setCursor] = useState({ filter, service, page: 1 })
@@ -60,6 +65,7 @@ function TripList({ trips, catalog, today, search, setSearch }) {
     if (service !== 'all' && (trip.service === 'tourism' ? 'tourism' : 'pind-daan') !== service) return false
     if (filter === 'Upcoming') return isUpcoming(trip, today)
     if (filter === 'Pending') return !closed(trip) && (['pending', 'contacted'].includes(trip.status) || trip.payment.status === 'pending')
+    if (filter === 'Expired') return trip.status !== 'cancelled' && !!trip.checkout?.expired
     return filter === 'All' || trip.status === filter.toLowerCase()
   })
   const page = cursor?.filter === filter && cursor.service === service ? Math.min(cursor.page, Math.max(1, Math.ceil(filtered.length / pageSize))) : 1
@@ -79,7 +85,7 @@ function TripList({ trips, catalog, today, search, setSearch }) {
       </select></label>
     </div>
     {filtered.length ? <div className="journey-trip-list">{filtered.slice((page - 1) * pageSize, page * pageSize).map((booking) =>
-      <TripCard key={booking.bookingId} booking={booking} catalog={catalog} />)}</div> :
+      <TripCard key={booking.bookingId} booking={booking} catalog={catalog} onClosed={onClosed} />)}</div> :
       <DashboardState title="No trips match this view" message="Change the filters or browse a package to plan your next journey." />}
     <PageLinks page={page} count={filtered.length} setPage={(next) => setCursor({ filter, service, page: next })} />
   </>
@@ -97,7 +103,8 @@ function PaymentDetail({ bookingId, token, revision, logout }) {
 
 function Payments({ trips, token, revision, logout, selected, select }) {
   const [current, setPage] = useState(1)
-  const rows = trips.filter((trip) => trip.payment.mode || trip.payment.receiptCount || trip.payment.pendingAmount)
+  const rows = trips.filter((trip) => (!closed(trip) && trip.payment.mode) || trip.payment.receiptCount ||
+    trip.payment.pendingAmount || trip.payment.paidAmount || trip.payment.status === 'rejected')
   const selectedIndex = rows.findIndex((booking) => booking.bookingId === selected)
   const page = selectedIndex >= 0 ? Math.floor(selectedIndex / pageSize) + 1 : Math.min(current, Math.max(1, Math.ceil(rows.length / pageSize)))
   if (!rows.length) return <DashboardState title="No payments or receipts yet" message="Payment instructions and verified receipts will appear here when available." />
@@ -122,7 +129,7 @@ function Payments({ trips, token, revision, logout, selected, select }) {
 function Overview({ trips, currentUser, catalog, today, notifications }) {
   const { config, openPayment } = useBooking()
   const summary = bookingSummary(trips, today)
-  const reminders = trips.filter((trip) => canPay(trip, config) || trip.payment.status === 'pending' || trip.tourismStage === 'offer_pending')
+  const reminders = trips.filter((trip) => !closed(trip) && (canPay(trip, config) || trip.payment.status === 'pending' || trip.tourismStage === 'offer_pending'))
     .sort((a, b) => String(a.checkout?.balanceDeadline || a.travelDate).localeCompare(String(b.checkout?.balanceDeadline || b.travelDate))).slice(0, 3)
   const upcoming = trips.filter((trip) => isUpcoming(trip, today)).sort((a, b) => Date.parse(a.travelDate) - Date.parse(b.travelDate)).slice(0, 3)
   const metrics = [
@@ -168,7 +175,8 @@ export default function Dashboard() {
   const notifications = useNotifications()
   const catalog = useTourismCatalog()
   const [search, setSearch] = useSearchParams()
-  const { hash } = useLocation()
+  const { hash, state } = useLocation()
+  const [bookingNotice, setBookingNotice] = useState('')
   const thread = search.get('thread') || undefined
   const tour = search.get('tour') || undefined
   const supportBooking = search.get('booking')
@@ -185,10 +193,15 @@ export default function Dashboard() {
     <DashboardNavigation view={view} />
     <div className="journey-main">
       {view !== 'overview' && <header className="journey-heading"><h1>{dashboardPages.find(([id]) => id === view)?.[1]}</h1></header>}
+      {(bookingNotice || state?.bookingNotice) && <p className="journey-booking-notice" role="status">{bookingNotice || state.bookingNotice}</p>}
       {['overview', 'trips', 'payments'].includes(view) && (!result.trips ?
         result.error ? <DashboardState title="Could not load your trips" onRetry={result.refresh} /> : <DashboardState loading /> :
         view === 'overview' ? <Overview trips={result.trips} currentUser={currentUser} catalog={catalog} today={today} notifications={notifications} /> :
-          view === 'trips' ? <TripList trips={result.trips} catalog={catalog} today={today} search={checkoutSearch} setSearch={(next) => { next.set('view', 'trips'); setSearch(next) }} />
+          view === 'trips' ? <TripList trips={result.trips} catalog={catalog} today={today} search={checkoutSearch}
+            setSearch={(next) => { next.set('view', 'trips'); setSearch(next) }} onClosed={(id, action) => {
+              result.applyClosure(id, action)
+              setBookingNotice(action === 'delete' ? 'Booking removed from My Trips.' : 'Booking request cancelled.')
+            }} />
             : <Payments trips={result.trips} token={token} revision={bookingRevision} logout={logout} selected={search.get('booking')}
               select={(id) => setSearch(id ? { view: 'payments', booking: id } : { view: 'payments' })} />)}
       {view === 'requests' && <MyTours key={tour || 'tourism'} token={token} bookingRevision={bookingRevision} logout={logout} tour={tour} />}

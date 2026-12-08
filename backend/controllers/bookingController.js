@@ -1,6 +1,6 @@
 const { createHash, randomUUID } = require('crypto');
 const jwt = require('jsonwebtoken');
-const { Booking, RetiredPaymentReference, User } = require('../persistence');
+const { Booking, Enquiry, RetiredPaymentReference, User } = require('../persistence');
 const packages = require('../config/packages');
 const httpError = require('../services/httpError');
 const { getPaymentSettings, updatePaymentSettings, paymentMethods, instructions } = require('../services/paymentSettings');
@@ -35,7 +35,33 @@ function checkoutPayment(booking) {
   const paid = verifiedAmount(booking);
   const expired = !paid && booking.payment.status !== 'pending' && checkout.expires * 1000 <= Date.now();
   return { method: checkout.method, expires: checkout.expires, expired, balanceDeadline: checkout.balanceDeadline,
-    dueNow: paid ? remainingAmount(booking) : checkout.payNowPaise / 100 };
+    dueNow: expired || booking.status === 'cancelled' ? 0 : paid ? remainingAmount(booking) : checkout.payNowPaise / 100 };
+}
+
+const visibleToCustomer = () => ({ ...Booking.activeFilter(), customerArchivedAt: { $exists: false } });
+const cancellationThreadId = (booking) => createHash('sha256').update('customer-cancellation:' + String(booking._id)).digest('hex').slice(0, 24);
+
+function customerBookingActions(booking) {
+  const { payment, status, tourismStage } = booking;
+  const trip = booking.trip || {};
+  const archived = !!booking.customerArchivedAt;
+  const open = ['pending', 'contacted', 'confirmed'].includes(status) && tourismStage !== 'rejected' && !archived;
+  const underVerification = payment.status === 'pending' || payment.transfers?.some((transfer) => transfer.status === 'pending');
+  const reportedPayment = Number(payment.paidAmount) > 0 || verifiedAmount(booking) > 0 ||
+    ['approved', 'partial', 'rejected'].includes(payment.status) || !!payment.transfers?.length;
+  const cleanPaymentRecord = Array.isArray(payment.transfers) && !reportedPayment && !underVerification;
+  const commitment = status === 'confirmed' || !!booking.tourismReference ||
+    !!(trip.hotelName || trip.hotelBookingRef || trip.vehicleNumber || trip.driverName || trip.driverPhone ||
+      trip.pickupTime || trip.priestName || trip.ritualTime);
+  const awaitingPayment = cleanPaymentRecord && (bookingPaymentMode(booking) || checkoutPayment(booking)?.expired) &&
+    ['not_submitted', 'not_requested'].includes(payment.status);
+  return {
+    delete: Boolean(open && !commitment && awaitingPayment),
+    cancel: Boolean(open && !commitment && cleanPaymentRecord && !awaitingPayment &&
+      (!tourismStage || ['requested', 'available', 'offer_pending'].includes(tourismStage))),
+    requestCancellation: Boolean(open && !underVerification && (reportedPayment || commitment)),
+    underVerification: Boolean(underVerification),
+  };
 }
 
 function paymentReferenceDigest(reference) {
@@ -59,6 +85,7 @@ function publicBooking(booking) {
     bookingId: booking.bookingId,
     ...(booking.service === 'tourism' && { service: booking.service, tourismReference: booking.tourismReference, tourismStage: booking.tourismStage }),
     ...(booking.tourismCheckout && { checkout: checkoutPayment(booking) }),
+    actions: customerBookingActions(booking),
     ...(booking.tourismPricing && { tourismPricing: booking.tourismPricing,
       tourismTravel: booking.tourismTravel, tourismActivity: booking.tourismActivity, tourismPriceOffer: booking.tourismPriceOffer }),
     travelDate: booking.travelDate,
@@ -169,7 +196,7 @@ async function createBooking(req, res) {
     return bookingCreated(res, booking, 201, settings);
   } catch (error) {
     if (error.code !== 11000 || !error.keyPattern?.requestKey) throw error;
-    const booking = await Booking.findOne({ requestKey: fields.requestKey, ...Booking.activeFilter() });
+    const booking = await Booking.findOne({ requestKey: fields.requestKey, status: { $ne: 'cancelled' }, ...visibleToCustomer() });
     if (!booking || String(booking.userId) !== userId) {
       throw httpError(409, 'This booking attempt is already in use.');
     }
@@ -334,7 +361,7 @@ async function getCustomers(req, res) {
 
 async function getMyBookings(req, res) {
   if (req.query.service === 'all') {
-    return listBookings(req, res, { userId: req.user.id, ...Booking.activeFilter() }, (booking) => {
+    return listBookings(req, res, { userId: req.user.id, ...visibleToCustomer() }, (booking) => {
       const { tourismPricing, tourismTravel, tourismActivity, tourismPriceOffer, ...summary } = publicBooking(booking);
       const transfers = booking.payment.transfers || [];
       return {
@@ -351,15 +378,18 @@ async function getMyBookings(req, res) {
       };
     });
   }
-  await listBookings(req, res, { userId: req.user.id, service: { $ne: 'tourism' }, ...Booking.activeFilter() }, publicBooking);
+  await listBookings(req, res, { userId: req.user.id, service: { $ne: 'tourism' }, ...visibleToCustomer() }, publicBooking);
 }
 
 async function getBookingById(req, res) {
-  const booking = await Booking.findOne({ bookingId: req.params.bookingId, userId: req.user.id, ...Booking.activeFilter() });
+  const booking = await Booking.findOne({ bookingId: req.params.bookingId, userId: req.user.id, ...visibleToCustomer() });
   if (!booking) throw httpError(404, 'Booking not found.');
   const data = publicBooking(booking);
+  const thread = data.actions.requestCancellation
+    ? await Enquiry.exists({ _id: cancellationThreadId(booking), userId: req.user.id }) : null;
   res.json({ success: true, data: {
     ...data,
+    ...(thread && { cancellationThread: cancellationThreadId(booking) }),
     traveller: { name: booking.name, email: booking.email, mobile: booking.mobile },
     trip: booking.trip || {},
     statusHistory: booking.statusHistory.map(({ status, changedAt }) => ({ status, changedAt })),
@@ -374,6 +404,56 @@ async function getBookingById(req, res) {
   } });
 }
 
+async function closeCustomerBooking(req, res, archive, legacyTourism = false) {
+  const booking = await Booking.findOne({
+    bookingId: req.params.bookingId, userId: req.user.id, ...Booking.activeFilter(),
+    ...(legacyTourism && { service: 'tourism' }),
+  }).select('+payment.verifiedReferences');
+  if (!booking) throw httpError(404, 'Booking not found.');
+  if (archive ? booking.customerArchivedAt : booking.status === 'cancelled') return res.sendStatus(204);
+  const actions = customerBookingActions(booking);
+  if (actions.underVerification) throw httpError(409, 'This transfer is awaiting verification. Contact support for help with this booking.');
+  if (archive ? !actions.delete : !actions.cancel && !(legacyTourism && actions.delete)) {
+    throw httpError(409, archive ? 'This booking is no longer eligible for deletion. Open the trip for available options.' :
+      'This booking cannot be cancelled directly. Open the trip for available options.');
+  }
+  const changedAt = new Date();
+  booking.status = 'cancelled';
+  if (booking.tourismStage) booking.tourismStage = 'cancelled';
+  booking.statusHistory = [...(booking.statusHistory || []), { status: 'cancelled', changedAt, changedBy: req.user.id, actor: 'customer' }];
+  if (archive) booking.customerArchivedAt = changedAt;
+  // The version check also guards transfer submissions. D1 releases inventory on this same status update.
+  await saveBooking(booking);
+  return res.sendStatus(204);
+}
+
+async function deleteOwnBooking(req, res) { return closeCustomerBooking(req, res, true); }
+async function cancelOwnRequest(req, res) { return closeCustomerBooking(req, res, false); }
+async function cancelOwnTourRequest(req, res) { return closeCustomerBooking(req, res, false, true); }
+
+async function requestOwnCancellation(req, res) {
+  const booking = await Booking.findOne({ bookingId: req.params.bookingId, userId: req.user.id, ...visibleToCustomer() });
+  if (!booking) throw httpError(404, 'Booking not found.');
+  const _id = cancellationThreadId(booking);
+  const filter = { _id, userId: req.user.id };
+  if (await Enquiry.exists(filter)) return res.json({ thread: _id });
+  if (!customerBookingActions(booking).requestCancellation) {
+    throw httpError(409, 'This booking is no longer eligible for a cancellation request. Contact support for help.');
+  }
+  const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
+  if (reason.length > 1200) throw httpError(400, 'Keep the cancellation note within 1,200 characters.');
+  const message = `Cancellation request for booking ${booking.bookingId}\nTravel date: ${indiaDate.format(new Date(booking.travelDate))}` +
+    (reason ? '\n\n' + reason : '');
+  const createdAt = new Date();
+  try {
+    await Enquiry.create({ ...filter, name: booking.name, email: booking.email, message, createdAt, lastActivityAt: createdAt, replies: [], replyCount: 0 });
+    return res.status(201).json({ thread: _id });
+  } catch (error) {
+    if (error.code !== 11000 || !await Enquiry.exists(filter)) throw error;
+    return res.json({ thread: _id });
+  }
+}
+
 function canUseBookingAccess(req) {
   const access = req.get('X-Booking-Access');
   if (!access) return false;
@@ -386,7 +466,7 @@ function canUseBookingAccess(req) {
 }
 
 async function accessiblePayment(req) {
-  const filter = { bookingId: req.params.bookingId, ...Booking.activeFilter() };
+  const filter = { bookingId: req.params.bookingId, ...visibleToCustomer() };
   const legacyAccess = canUseBookingAccess(req);
   if (req.user && legacyAccess) filter.$or = [{ userId: req.user.id }, { userId: null }];
   else if (req.user) filter.userId = req.user.id;
@@ -425,7 +505,7 @@ async function submitTransfer(req, res) {
     return res.json({ success: true, data: publicBooking(booking) });
   }
   const settings = await getPaymentSettings();
-  if (!bookingPaymentMode(booking) || bookingPaymentMode(booking) !== settings.mode || booking.status === 'cancelled') {
+  if (!bookingPaymentMode(booking) || bookingPaymentMode(booking) !== settings.mode || booking.status === 'cancelled' || !Array.isArray(booking.payment.transfers)) {
     throw httpError(409, 'Payment submissions are unavailable for this booking. Contact support with your booking ID if you have already transferred money.');
   }
   const direct = checkoutPayment(booking);
@@ -612,4 +692,5 @@ module.exports = {
   getDeletedBookings, trashBooking, restoreBooking,
   submitTransfer, getPaymentSummary, reviewTransfer, updateBookingStatus,
   getPaymentLink, downloadReceipt, downloadOwnReceipt, downloadOwnConfirmation, readSettings, saveSettings, updateTripPlan,
+  deleteOwnBooking, cancelOwnRequest, cancelOwnTourRequest, requestOwnCancellation,
 };
