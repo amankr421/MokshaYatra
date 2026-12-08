@@ -59,7 +59,7 @@ async function saveSetup(id, input) {
   return data;
 }
 
-function calculate(item, setup, fields) {
+function calculate(item, setup, fields, included = new Set()) {
   if (!item?.pricePaise || !setup?.enabled) throw httpError(409, 'Standard booking is currently unavailable. Request a custom quotation.');
   const date = dateOnly(fields.date);
   if (date < setup.earliest || date > shiftDate(366)) throw httpError(400, 'Choose a travel date within the booking window.');
@@ -109,7 +109,8 @@ function calculate(item, setup, fields) {
       stay = { checkIn, checkOut };
     }
     if (extra.kind === 'vehicle') { capacity = extra.capacity; luggageCapacity = extra.luggageCapacity; }
-    items.push({ label: extra.label, unit: extra.unit, quantity, ratePaise: extra.amountPaise, amountPaise: quantity * extra.amountPaise });
+    const ratePaise = included.has(extra.id) ? 0 : extra.amountPaise;
+    items.push({ label: included.has(extra.id) ? extra.label + ' (included)' : extra.label, unit: extra.unit, quantity, ratePaise, amountPaise: quantity * ratePaise });
     selections.push({ id: extra.id, label: extra.label, kind: extra.kind,
       ...(extra.kind === 'hotel' && { rooms, nights, ...stay }), ...(extra.kind === 'airport' && { transfers }), ...(extra.kind === 'sightseeing' && { days: entry.days }) });
   }

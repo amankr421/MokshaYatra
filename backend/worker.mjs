@@ -34,6 +34,7 @@ export default {
     await env.DB.batch([
       env.DB.prepare("DELETE FROM bookings WHERE json_extract(payload, '$.purgeAt') IS NOT NULL AND json_extract(payload, '$.purgeAt') <= ?").bind(cutoff),
       env.DB.prepare('DELETE FROM request_limits WHERE expires <= ?').bind(event.scheduledTime),
+      env.DB.prepare('DELETE FROM tourism_reservations WHERE expires <= ?').bind(Math.floor(event.scheduledTime / 1000)),
       env.DB.prepare('DELETE FROM customer_password_resets WHERE expires_at <= ?').bind(Math.floor(event.scheduledTime / 1000)),
     ]);
     await notifications.runReminders(env.DB, event.scheduledTime);

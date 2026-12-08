@@ -30,6 +30,7 @@ const bookingSchema = new mongoose.Schema({
   tourismStage: String,
   tourismPricing: mongoose.Schema.Types.Mixed,
   tourismPriceOffer: mongoose.Schema.Types.Mixed,
+  tourismCheckout: mongoose.Schema.Types.Mixed,
   tourismTravel: mongoose.Schema.Types.Mixed,
   tourismActivity: { type: [mongoose.Schema.Types.Mixed], default: undefined },
   address: String,

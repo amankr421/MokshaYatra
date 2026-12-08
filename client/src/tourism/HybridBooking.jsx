@@ -5,11 +5,14 @@ import { formatDate, formatINR } from '../utils/adminHelpers'
 import { bookStandardTour, estimateTour, standardTourOptions } from './api'
 import { packagePath } from './catalog'
 import { TourPhoto } from './visuals'
+import CheckoutChoices from './CheckoutChoices'
+import { TourPrice } from './TourPrice'
+import { useBooking } from '../context/BookingContext'
 import { ChoiceCards, Progress, TravellerCounter, offsetDate, rateText, stays, vehicles } from './PlannerControls'
 
 const errorText = (e) => e.response?.data?.message || 'Could not complete the request. Please try again.'
 const currency = (paise) => formatINR(paise / 100)
-const steps = ['Trip', 'Travellers', 'Add-ons', 'Price', 'Review']
+const steps = ['Trip & Travellers', 'Personalize', 'Review & Pay']
 const unitLabel = { 'person-day': 'person per day', 'room-night': 'room per night' }
 const bookingURL = (id) => '/dashboard/bookings/' + encodeURIComponent(id)
 
@@ -84,18 +87,6 @@ export function CompareTours({ options, destinations }) {
   </section>
 }
 
-export function TourPrice({ price, showBreakdown = true }) {
-  return <div className="tour-prose">
-    {showBreakdown && <dl className="tour-facts">
-      {price.items.map((item, index) => <div key={index}><dt>{item.label}{item.quantity > 1 && <small> · {item.quantity} × {currency(item.ratePaise)}</small>}</dt><dd>{currency(item.amountPaise)}</dd></div>)}
-      <div><dt>Total</dt><dd><strong>{currency(price.totalPaise)}</strong></dd></div>
-    </dl>}
-    {!!price.inclusions?.length && <><h4>Included</h4>{Array.isArray(price.inclusions) ? <ul>{price.inclusions.map((line) => <li key={line}>{line}</li>)}</ul> : <p className="tour-preserve-lines">{price.inclusions}</p>}</>}
-    {!!price.exclusions?.length && <><h4>Excluded</h4>{Array.isArray(price.exclusions) ? <ul>{price.exclusions.map((line) => <li key={line}>{line}</li>)}</ul> : <p className="tour-preserve-lines">{price.exclusions}</p>}</>}
-    {price.terms && <><h4>Booking terms</h4><p className="tour-preserve-lines">{price.terms}</p></>}
-  </div>
-}
-
 function AddOn({ extra, selection, onChange, travellers }) {
   return <fieldset className="hybrid-addon">
     <label className="tour-check"><input type="checkbox" checked={!!selection} onChange={(e) => onChange(e.target.checked
@@ -133,13 +124,15 @@ function BookingSummary({ item, photo, fields, selected, price }) {
         {items.map((line, index) => <div key={index}><dt>{index === 0 ? 'Base package' : line.label}{line.quantity > 1 && <small> × {line.quantity}</small>}</dt><dd>{currency(line.amountPaise)}</dd></div>)}
         <div className="hybrid-total"><dt>{price ? 'Booking total' : 'Estimated total'}</dt><dd><strong>{currency(total)}</strong></dd></div>
       </dl>
-      {!price && <p className="hybrid-summary-note">Confirm your estimate in the Price step.</p>}
-      <p className="hybrid-summary-note">Payment opens after the team approves your booking request.</p>
+      {!price && <p className="hybrid-summary-note">Confirm your price and availability at checkout.</p>}
+      <p className="hybrid-summary-note">Pay only when your selected dates and services can be reserved.</p>
     </div>
   </aside>
 }
 
 function StandardWizard({ item, photo, user, token }) {
+  const { openPayment } = useBooking()
+  const [pay, setPay] = useState('full')
   const [fields, setFields] = useState({
     date: '', adults: 1, children: 0, name: [user.firstName, user.lastName].join(' '), phone: user.phone || '',
     pickup: '', drop: '', airportPickup: false, airportDrop: false, luggage: 1, notes: '', dietary: '',
@@ -187,7 +180,7 @@ function StandardWizard({ item, photo, user, token }) {
   const field = (key, numeric = false) => ({ value: fields[key], onChange: (event) => patch(key, numeric && event.target.value !== '' ? Number(event.target.value) : event.target.value) })
   const checked = (key) => ({ checked: fields[key], onChange: (event) => patch(key, event.target.checked) })
   const payload = () => ({ ...fields, airportPickup, airportDrop, services: selected.map(({ extra, ...entry }) => extra.kind === 'hotel'
-    ? { ...entry, checkIn: entry.checkIn || fields.date, checkOut: offsetDate(entry.checkIn || fields.date, entry.nights) } : entry), packageId: item.id })
+    ? { ...entry, checkIn: entry.checkIn || fields.date, checkOut: offsetDate(entry.checkIn || fields.date, entry.nights) } : entry), packageId: item.id, checkout: true })
   const goTo = (index) => {
     setStep(index)
     requestAnimationFrame(() => heading.current?.focus())
@@ -197,46 +190,47 @@ function StandardWizard({ item, photo, user, token }) {
     if (busy) return
     setError('')
     setStale(false)
-    if (step === 1 && !/^\+?[0-9]{7,15}$/.test(fields.phone.replace(/[\s()-]/g, ''))) {
+    if (step === 0 && !/^\+?[0-9]{7,15}$/.test(fields.phone.replace(/[\s()-]/g, ''))) {
       setError('Enter a valid contact number.')
       event.currentTarget.elements.namedItem('phone')?.focus()
       return
     }
-    if (step === 1 && transfers && !airports.length) {
+    if (step === 0 && transfers && !airports.length) {
       setError('Airport transfers are unavailable for this package. Choose a different location or customize your trip.')
       return
     }
-    if (step < 2 || step === 3) { goTo(step + 1); return }
+    if (step === 0) { goTo(1); return }
     setBusy(true)
     try {
-      if (step === 2) {
-        setPrice(await estimateTour(payload(), token))
-        goTo(3)
+      if (step === 1) {
+        const result = await estimateTour(payload(), token)
+        setPrice(result)
+        setPay(result.checkout.advancePaise != null ? 'advance' : 'full')
+        goTo(2)
       } else {
         stableKey.current ||= crypto.randomUUID()
-        const result = await bookStandardTour({ ...payload(), acceptTerms: true, requestKey: stableKey.current, priceKey: price.priceKey }, token)
+        const result = await bookStandardTour({ ...payload(), acceptTerms: true, requestKey: stableKey.current, priceKey: price.priceKey, pay }, token)
         setFinished(result.bookingId)
+        openPayment(result.bookingId)
       }
     } catch (e) {
       setError(errorText(e))
-      setStale(step === 4 && e.response?.status === 409)
+      setStale(step === 2 && e.response?.status === 409)
     }
     finally { setBusy(false) }
   }
   if (finished) return <div className="tour-form">
-    <p className="tour-success" role="status">Request received. The team will check availability before opening payment.</p>
+    <p className="tour-success" role="status">Your selected services are on hold. Submit your transfer reference within 30 minutes of booking.</p>
     <Link className="tour-button" to={bookingURL(finished)}>Track booking {finished}</Link>
   </div>
-  return <div className="hybrid-wizard-layout"><form className="tour-form hybrid-wizard" onSubmit={next}>
+  return <div className="hybrid-wizard-layout"><form className="tour-form hybrid-wizard direct-standard" onSubmit={next}>
     <Progress labels={steps} step={step} />
-    <h3 className="hybrid-step-title" ref={heading} tabIndex={-1}>{['Trip details', 'Traveller and pickup details', 'Choose your services', 'Confirm your price', 'Review your request'][step]}</h3>
+    <h3 className="hybrid-step-title" ref={heading} tabIndex={-1}>{['Trip and traveller details', 'Personalize your trip', 'Review and pay'][step]}</h3>
     {step === 0 && <div className="tour-form-grid">
       <label>Package<input value={item.title} readOnly /></label>
       <label>Travel date<input type="date" min={setup.earliest} required {...field('date')} /></label>
       <TravellerCounter label="Adults" min={1} max={setup.maxPeople - fields.children} value={fields.adults} onChange={(value) => patch('adults', value)} />
       <TravellerCounter label="Children" min={0} max={setup.maxPeople - fields.adults} value={fields.children} onChange={(value) => patch('children', value)} />
-    </div>}
-    {step === 1 && <div className="tour-form-grid">
       <label>Traveller name<input required maxLength={120} autoComplete="name" {...field('name')} /></label>
       <label>Contact mobile<input required name="phone" type="tel" maxLength={28} autoComplete="tel" {...field('phone')} /></label>
       <label>Pickup location<input required maxLength={180} {...field('pickup')} /></label>
@@ -244,9 +238,9 @@ function StandardWizard({ item, photo, user, token }) {
       <label className="tour-check"><input type="checkbox" {...checked('airportPickup')} checked={airportPickup} disabled={/airport/i.test(fields.pickup)} />Airport pickup</label>
       <label className="tour-check"><input type="checkbox" {...checked('airportDrop')} checked={airportDrop} disabled={/airport/i.test(fields.drop)} />Airport drop-off</label>
       <TravellerCounter label="Standard luggage bags" min={0} max={40} value={fields.luggage} onChange={(value) => patch('luggage', value)} />
-      <label>Special arrangements<textarea rows={2} maxLength={650} {...field('notes')} /></label>
+      <p>For accessibility or other special arrangements, <Link to="#request-quote">plan a custom trip</Link>.</p>
     </div>}
-    {step === 2 && <>
+    {step === 1 && <>
       <ChoiceCards title="Vehicle" name="standard-vehicle" value={currentVehicle?.id || 'sedan'} onChange={(id) => {
         const extra = setup.addons.find((option) => option.id === id)
         if (extra) changeService(extra, { id })
@@ -294,19 +288,19 @@ function StandardWizard({ item, photo, user, token }) {
       {selected.some(({ extra }) => extra.kind === 'meal') && <label>Dietary preferences<input maxLength={250} {...field('dietary')} placeholder="Vegetarian by default · add any dietary needs here" /></label>}
       <Link className="tour-arrow" to="/licenses#trip-planner">Vehicle and room photo credits</Link>
     </>}
-    {step === 3 && <TourPrice price={price} showBreakdown={false} />}
-    {step === 4 && <>
+    {step === 2 && price && <>
       <h3>{item.title} · {formatDate(fields.date)}</h3>
-      <p>{fields.name} · {fields.adults + fields.children} travellers · {fields.phone}</p>
+      <p>{fields.name} · {travellers} {travellers === 1 ? 'traveller' : 'travellers'} · {fields.phone}</p>
       <p>Pickup {fields.pickup} · Drop-off {fields.drop}</p>
-      <TourPrice price={price} showBreakdown={false} />
-      <label className="tour-check"><input required type="checkbox" /><span>I accept the booking terms and the <Link to="/booking-policy" target="_blank" rel="noreferrer">booking and cancellation policy</Link>. Payment opens only after approval.</span></label>
+      <div className="direct-mobile-price"><TourPrice price={price} showTerms={false} /></div>
+      <CheckoutChoices price={price} pay={pay} setPay={setPay} name="standard-payment" />
+      {!price.checkout.available && <Link className="tour-button tour-button-outline" to="#request-quote">Request availability</Link>}
     </>}
     {error && <p className="tour-error" role="alert">{error}</p>}
     <div className="tour-actions hybrid-wizard-actions">
       {step > 0 && <button className="tour-button tour-button-outline" type="button" disabled={busy} onClick={() => { setError(''); setStale(false); goTo(step - 1) }}>Back</button>}
-      {stale ? <button className="tour-button" type="button" onClick={() => { setPrice(null); setError(''); setStale(false); goTo(2) }}>Recalculate price</button>
-        : <button className="tour-button" type="submit" disabled={busy}>{busy ? 'Working…' : step === 4 ? 'Submit booking request' : step === 2 ? 'Calculate price' : step === 3 ? 'Continue to review' : 'Continue'}</button>}
+      {stale ? <button className="tour-button" type="button" onClick={() => { setPrice(null); setError(''); setStale(false); goTo(1) }}>Check again</button>
+        : (step !== 2 || price?.checkout.available) && <button className="tour-button" type="submit" disabled={busy}>{busy ? 'Working…' : step === 2 ? 'Continue to payment' : step === 1 ? 'Review price and availability' : 'Continue'}</button>}
     </div>
   </form><BookingSummary item={item} photo={photo} fields={fields} selected={selected} price={price} /></div>
 }

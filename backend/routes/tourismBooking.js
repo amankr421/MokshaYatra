@@ -9,6 +9,7 @@ const { requireAuth } = require('../middleware/auth');
 const { tourismLimiter } = require('../middleware/rateLimiters');
 const asyncHandler = require('../middleware/asyncHandler');
 const httpError = require('../services/httpError');
+const checkout = require('../services/tourismCheckout');
 
 const router = express.Router();
 const admin = asyncHandler(requireAdminSession);
@@ -19,6 +20,33 @@ const hash = (value) => createHash('sha256').update(value).digest('hex');
 
 async function priceRequest(fields) {
   const [published, setups] = await Promise.all([catalog(), readSetups()]);
+  if (fields.checkout === true) {
+    if (!checkout.enabled) throw httpError(503, 'Direct checkout is unavailable.');
+    const config = await checkout.settings();
+    const calculatePrice = () => {
+      const item = published.packages.find((entry) => standardIds.has(entry.id) && entry.id === fields.packageId);
+      if (!item) throw httpError(404, 'Choose a published tourism package.');
+      return { item, price: calculate(item, setupFor(item, setups), fields) };
+    };
+    const { item, price } = fields.custom ? checkout.customPricing(fields, config, published, setups) : calculatePrice();
+    price.terms = price.terms.replace(
+      'Requests depend on availability, supplier-cost confirmation and staff approval. Prices apply to the stated group and agreed itinerary. Optional services are separate. Payment opens only after approval and you must accept any revised price.',
+      'Prices apply to the stated group and agreed itinerary. Optional services are separate. Checkout opens when the selected dates and services can be reserved. Any additional charge after booking requires your agreement.',
+    );
+    const travel = detailsFor(fields, price);
+    if ([travel.pickup, travel.drop].some((location) => /outstation|patna|varanasi|rajgir|nalanda/i.test(location))) {
+      throw httpError(409, 'Outstation transportation needs a custom quotation.');
+    }
+    const resources = checkout.requirements(price, travel);
+    const settings = await getPaymentSettings();
+    const reason = config.closed ? 'Direct checkout is temporarily closed.'
+      : settings.mode === 'live' ? 'Direct tourism payments have not been enabled for Live mode.'
+      : !paymentMethods(settings).length ? 'Payment instructions are currently unavailable.'
+      : !await checkout.availability(resources) ? 'The team needs to confirm availability for these dates and services.' : '';
+    const payment = checkout.checkoutQuote(price, config);
+    return { item, price, travel, resources, reason, mode: settings.mode, payment,
+      priceKey: hash(JSON.stringify({ price, travel, payment, mode: settings.mode })) };
+  }
   const item = published.packages.find((entry) => standardIds.has(entry.id) && entry.id === fields.packageId);
   if (!item) throw httpError(404, 'Choose a published tourism package.');
   const price = calculate(item, setupFor(item, setups), fields);
@@ -54,9 +82,9 @@ router.get('/standard/options', asyncHandler(async (_req, res) => {
 
 router.post('/standard/estimate', requireAuth, tourismLimiter, asyncHandler(async (req, res) => {
   const body = req.body || {};
-  const { price, priceKey } = await priceRequest(body);
-  if (['name', 'phone', 'pickup', 'drop', 'airportPickup', 'airportDrop'].some((field) => Object.hasOwn(body, field))) detailsFor(body, price);
-  res.json({ ...price, priceKey });
+  const { price, priceKey, payment, reason } = await priceRequest(body);
+  if (body.checkout !== true && ['name', 'phone', 'pickup', 'drop', 'airportPickup', 'airportDrop'].some((field) => Object.hasOwn(body, field))) detailsFor(body, price);
+  res.json({ ...price, priceKey, ...(payment && { checkout: { ...payment, available: !reason, reason } }) });
 }));
 
 router.post('/standard/bookings', requireAuth, tourismLimiter, asyncHandler(async (req, res) => {
@@ -68,27 +96,49 @@ router.post('/standard/bookings', requireAuth, tourismLimiter, asyncHandler(asyn
   const own = { bookingId, userId: req.user.id, ...bookingFilter };
   if (await Booking.exists(own)) return res.json({ bookingId });
   if (body.acceptTerms !== true) throw httpError(400, 'Confirm the booking terms before submitting.');
-  const [{ price, priceKey, item }, user] = await Promise.all([priceRequest(body), User.findById(req.user.id).lean()]);
+  const [quote, user] = await Promise.all([priceRequest(body), User.findById(req.user.id).lean()]);
+  const { price, priceKey, item } = quote;
   if (!user) throw httpError(401, 'Sign in with an active account.');
   if (body.priceKey !== priceKey) throw httpError(409, 'The price or terms changed. Return to the price step and review the updated breakdown.');
   const { name, mobile, ...travel } = detailsFor(body, price);
   const amount = price.totalPaise / 100;
+  let hold;
+  if (body.checkout === true) {
+    if (quote.reason) throw httpError(409, quote.reason);
+    const method = choice(body.pay, ['advance', 'full']);
+    if (method === 'advance' && quote.payment.advancePaise === null) throw httpError(409, 'Full payment is required for these dates.');
+    hold = { expires: checkout.nowSeconds() + checkout.holdSeconds, resources: quote.resources,
+      payNowPaise: method === 'advance' ? quote.payment.advancePaise : price.totalPaise,
+      balanceDeadline: method === 'advance' ? quote.payment.balanceDeadline : null, method };
+  }
   try {
     await Booking.create({
-      bookingId, service: 'tourism', userId: req.user.id, tourismStage: 'requested', tourismPricing: price,
+      bookingId, service: 'tourism', userId: req.user.id, tourismStage: hold ? 'payment_requested' : 'requested', tourismPricing: price,
+      ...(hold && { tourismCheckout: hold }),
       name, email: user.email, mobile, peopleCount: price.adults + price.children,
       travelDate: new Date(price.date), package: { type: item.title, price: amount },
       trip: { pickupPoint: travel.pickup },
       tourismTravel: travel,
-      tourismActivity: [{ stage: 'requested', at: new Date() }],
-      payment: { paidAmount: 0, remainingAmount: amount, status: 'not_requested', transfers: [] },
+      tourismActivity: [{ stage: hold ? 'payment_requested' : 'requested', at: new Date() }],
+      payment: { paidAmount: 0, remainingAmount: amount, status: hold ? 'not_submitted' : 'not_requested',
+        ...(hold && { mode: quote.mode }), transfers: [] },
     });
   } catch (error) {
+    if (String(error.message).includes('TOURISM_CAPACITY_UNAVAILABLE')) throw httpError(409, 'Availability just changed. Choose a different date or request a quote.');
     if (error.code !== 11000 || !await Booking.exists(own)) throw error;
     return res.json({ bookingId });
   }
   res.status(201).json({ bookingId });
 }));
+
+router.get('/checkout/options', asyncHandler(async (_req, res) => {
+  const config = await checkout.settings();
+  res.json({ custom: config.custom, closed: config.closed });
+}));
+router.get('/admin/checkout', admin, asyncHandler(async (_req, res) => res.json(await checkout.settings())));
+router.put('/admin/checkout', admin, asyncHandler(async (req, res) => res.json(await checkout.saveSettings(req.body || {}))));
+router.get('/admin/availability/:day', admin, asyncHandler(async (req, res) => res.json(await checkout.calendar(req.params.day))));
+router.put('/admin/availability/:day', admin, asyncHandler(async (req, res) => res.json(await checkout.saveCalendar(req.params.day, req.body?.capacities))));
 
 function publicTour(booking) {
   const { _id, userId, requestKey, ...data } = booking;
@@ -112,8 +162,11 @@ router.get('/standard/bookings/mine', requireAuth, asyncHandler(async (req, res)
   const page = pageNumber(req.query.page);
   const [rows, total] = await paginate({ ...bookingFilter, userId: req.user.id }, page);
   res.json({ data: rows.map((item) => {
-    const { payment, ...rest } = publicTour(item);
-    return { ...rest, payment: { status: payment.status, mode: payment.mode, paidAmount: payment.paidAmount, remainingAmount: payment.remainingAmount } };
+    const { payment, tourismCheckout, ...rest } = publicTour(item);
+    return { ...rest, ...(tourismCheckout && { checkout: {
+      expired: !payment.paidAmount && payment.status !== 'pending' && tourismCheckout.expires <= checkout.nowSeconds(),
+      balanceDeadline: tourismCheckout.balanceDeadline,
+    } }), payment: { status: payment.status, mode: payment.mode, paidAmount: payment.paidAmount, remainingAmount: payment.remainingAmount } };
   }), total, page, limit });
 }));
 
@@ -122,6 +175,12 @@ router.patch('/standard/bookings/:bookingId/cancel', requireAuth, tourismLimiter
   const record = await Booking.findOne({ ...bookingFilter, bookingId: req.params.bookingId, userId: req.user.id });
   if (!record) throw httpError(404, 'Booking unavailable.');
   if (record.tourismStage === 'cancelled' && record.status === 'cancelled') return res.sendStatus(204);
+  if (record.tourismCheckout && record.status === 'pending' && record.payment.status !== 'pending' && !record.payment.paidAmount) {
+    const update = await Booking.updateOne({ _id: record._id, status: 'pending', 'payment.status': record.payment.status, ...Booking.activeFilter() },
+      { $set: { status: 'cancelled', tourismStage: 'cancelled' } });
+    if (!update.matchedCount) throw httpError(409, 'The booking changed. Refresh before cancelling.');
+    return res.sendStatus(204);
+  }
   if (!['requested', 'available', 'offer_pending'].includes(record.tourismStage) || record.status !== 'pending' || record.payment.mode) {
     throw httpError(409, 'Contact support for cancellation after payment has been requested.');
   }
@@ -143,21 +202,24 @@ async function move(record, stage, status, payment) {
 }
 
 router.get('/admin/overview', admin, asyncHandler(async (_req, res) => {
-  const [enquiries, quotations, approvals, payments, confirmed, upcoming] = await Promise.all([
+  const [enquiries, quotations, approvals, payments, confirmed, upcoming, balance, completed, cancelled] = await Promise.all([
     TourismEnquiry.countDocuments({ status: { $in: ['received', 'under_review'] } }),
     TourismEnquiry.countDocuments({ status: 'quoted', 'quote.validUntil': { $gte: shiftDate(0) } }),
     Booking.countDocuments({ ...bookingFilter, tourismStage: 'requested', status: 'pending' }),
-    Booking.countDocuments({ ...bookingFilter, status: { $in: ['pending', 'contacted', 'confirmed'] }, 'payment.status': { $in: ['not_submitted', 'pending', 'partial', 'rejected'] } }),
+    Booking.countDocuments({ ...bookingFilter, 'payment.status': 'pending' }),
     Booking.countDocuments({ ...bookingFilter, status: 'confirmed' }),
     Booking.countDocuments({ ...bookingFilter, status: 'confirmed', travelDate: { $gte: new Date(shiftDate(0)) } }),
+    Booking.countDocuments({ ...bookingFilter, status: { $in: ['confirmed', 'completed'] }, 'payment.remainingAmount': { $gt: 0 } }),
+    Booking.countDocuments({ ...bookingFilter, status: 'completed' }),
+    Booking.countDocuments({ ...bookingFilter, status: 'cancelled' }),
   ]);
-  res.json({ enquiries, quotations, approvals, payments, confirmed, upcoming });
+  res.json({ enquiries, quotations, approvals, payments, confirmed, upcoming, balance, completed, cancelled });
 }));
 
 router.get('/admin/bookings', admin, asyncHandler(async (req, res) => {
   const page = pageNumber(req.query.page);
   const search = text(req.query.search, 100);
-  const stage = choice(req.query.stage, ['requested', 'available', 'offer_pending', 'payment_requested', 'rejected', 'confirmed', 'completed', 'cancelled', 'payments'], '');
+  const stage = choice(req.query.stage, ['requested', 'available', 'offer_pending', 'payment_requested', 'rejected', 'confirmed', 'completed', 'cancelled', 'payments', 'balance', 'upcoming'], '');
   const filter = { ...bookingFilter };
   if (search) {
     const expression = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
@@ -165,7 +227,11 @@ router.get('/admin/bookings', admin, asyncHandler(async (req, res) => {
   }
   if (stage === 'payments') {
     filter.status = { $in: ['pending', 'contacted', 'confirmed', 'completed'] };
-    filter['payment.mode'] = { $in: ['live', 'demo'] };
+    filter['payment.status'] = 'pending';
+  } else if (stage === 'balance' || stage === 'upcoming') {
+    filter.status = stage === 'balance' ? { $in: ['confirmed', 'completed'] } : 'confirmed';
+    if (stage === 'balance') filter['payment.remainingAmount'] = { $gt: 0 };
+    else filter.travelDate = { $gte: new Date(shiftDate(0)) };
   } else if (['confirmed', 'completed', 'cancelled'].includes(stage)) filter.status = stage;
   else if (stage) { filter.tourismStage = stage; filter.status = 'pending'; }
   const [rows, total] = await paginate(filter, page);

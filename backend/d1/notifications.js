@@ -55,7 +55,7 @@ async function runReminders(db, now) {
       FROM dates JOIN bookings b ON ${bookingDate} = dates.day
       JOIN notification_kinds k ON k.enabled = 1 AND (
         (k.kind = 'travel_reminder' AND json_extract(b.payload, '$.status') = 'confirmed') OR
-        (k.kind = 'payment_reminder' AND dates.days IN (3, 1) AND ${pendingBalance}
+        (k.kind = 'payment_reminder' AND json_extract(b.payload, '$.tourismCheckout') IS NULL AND dates.days IN (3, 1) AND ${pendingBalance}
           AND coalesce(json_extract(b.payload, '$.payment.status'), '') <> 'pending'))
       WHERE ${activeBooking}
     )
@@ -64,6 +64,17 @@ async function runReminders(db, now) {
     JOIN users u ON u.id = c.user_id
     WHERE NOT EXISTS (SELECT 1 FROM notifications n WHERE n.user_id = c.user_id AND n.event_key = c.event_key)
     ORDER BY c.event_key LIMIT 150`).bind(dateAfter(now, 7), dateAfter(now, 3), dateAfter(now, 1)).run();
+  await db.prepare(`INSERT OR IGNORE INTO notifications(user_id,event_key,kind,category,priority,title,message,action_url)
+    SELECT u.id,'tour-balance-due:'||b.id||':'||?,
+      k.kind,k.category,k.priority,k.title,k.message,
+      '/dashboard/bookings/'||json_extract(b.payload,'$.bookingId')||'?section=payment'
+    FROM bookings b JOIN users u ON u.id=json_extract(b.payload,'$.userId')
+    JOIN notification_kinds k ON k.kind='payment_reminder' AND k.enabled=1
+    WHERE json_extract(b.payload,'$.status')='confirmed' AND json_extract(b.payload,'$.deletedAt') IS NULL
+      AND json_extract(b.payload,'$.payment.remainingAmount')>0 AND json_extract(b.payload,'$.payment.status')<>'pending'
+      AND date(json_extract(b.payload,'$.tourismCheckout.balanceDeadline'),'+05:30') IN (?,?)
+      AND NOT EXISTS (SELECT 1 FROM notifications n WHERE n.user_id=u.id AND n.event_key='tour-balance-due:'||b.id||':'||?)
+    LIMIT 150`).bind(dateAfter(now, 0), dateAfter(now, 0), dateAfter(now, 1), dateAfter(now, 0)).run();
 }
 
 module.exports = { countRecipients, deliverCampaign, runCampaigns, runReminders };

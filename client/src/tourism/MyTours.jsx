@@ -21,6 +21,14 @@ export function QuoteSummary({ quote }) {
 }
 
 export function tourBookingState(booking) {
+  if (booking.checkout) {
+    if (booking.status === 'completed') return 'Trip Completed'
+    if (booking.status === 'cancelled') return 'Cancelled'
+    if (booking.payment.status === 'pending') return 'Payment Verification Pending'
+    if (booking.checkout.expired || booking.payment.status === 'rejected') return 'Needs Attention'
+    if (booking.status === 'confirmed') return booking.payment.remainingAmount > 0 ? 'Confirmed · Balance Due' : 'Confirmed · Fully Paid'
+    return 'Awaiting Payment'
+  }
   if (['confirmed', 'completed', 'cancelled'].includes(booking.status)) return tourStatuses[booking.status]
   if (booking.payment.status === 'pending') return 'Payment submitted · awaiting verification'
   if (booking.tourismStage === 'requested') return 'Awaiting availability review'

@@ -51,6 +51,12 @@
 .hybrid-steps li[data-completed=true] span { background: #ead3a6; }
 .hybrid-steps li[aria-current] { color: #702c20; font-weight: 650; }
 .hybrid-steps li[aria-current] span { background: #702c20; color: #fff7e9; }
+.direct-standard .hybrid-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.direct-terms summary { color: var(--tour-wine); font-weight: 600; cursor: pointer; }
+.tour-form .planner-fieldset .tour-check { align-items: center; gap: .55rem; padding-block: .32rem; }
+.tour-form .planner-fieldset .tour-check input[type=radio] { flex: 0 0 auto; width: 1rem; height: 1rem; padding: 0; accent-color: var(--tour-wine); }
+.direct-mobile-price { display: none; }
+@media (max-width: 760px) { .direct-mobile-price { display: block; } }
 .hybrid-summary { position: sticky; top: 5.5rem; align-self: start; overflow: hidden; border: 1px solid var(--tour-edge); border-radius: .6rem; background: #f3e8d2; min-width: 0; }
 .hybrid-summary img { display: block; width: 100%; height: clamp(8rem, 18vw, 13rem); object-fit: cover; object-position: center 38%; }
 .hybrid-summary-body { padding: clamp(.8rem, 2vw, 1.2rem); overflow-wrap: anywhere; }

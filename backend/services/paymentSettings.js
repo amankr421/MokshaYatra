@@ -56,7 +56,7 @@ function paymentMethods(settings) {
   ];
 }
 
-async function instructions(settings, booking) {
+async function instructions(settings, booking, dueNow) {
   const methods = paymentMethods(settings);
   const demo = settings.mode === 'demo';
   const upi = methods.includes('upi') ? (demo ? 'sample-upi@demo.invalid' : settings.upiId) : null;
@@ -67,6 +67,7 @@ async function instructions(settings, booking) {
   }) : null;
   const paymentUrl = upi && !demo ? 'upi://pay?' + new URLSearchParams({
     pa: upi, pn: settings.accountName || 'MokshaYatra', cu: 'INR', tn: booking.bookingId,
+    ...(dueNow != null && { am: dueNow.toFixed(2) }),
   }) : null;
   let qr = null;
   if (upi) {

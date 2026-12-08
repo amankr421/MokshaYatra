@@ -29,3 +29,8 @@ export const tourPricing = (signal) => api.get(path + '/admin/pricing', { signal
 export const saveTourPricing = (id, fields) => api.put(path + '/admin/pricing/' + encodeURIComponent(id), fields).then(data)
 export const saveTourBasePrice = (id, fields) => api.patch(path + '/admin/pricing/' + encodeURIComponent(id) + '/package', fields).then(data)
 export const draftTourQuote = (id, signal) => api.get(path + '/admin/enquiries/' + encodeURIComponent(id) + '/draft', { signal }).then(data)
+export const getCheckoutOptions = (signal) => api.get(path + '/checkout/options', { signal }).then(data)
+export const adminCheckout = (signal) => api.get(path + '/admin/checkout', { signal }).then(data)
+export const saveCheckout = (fields) => api.put(path + '/admin/checkout', fields).then(data)
+export const getAvailability = (day, signal) => api.get(path + '/admin/availability/' + encodeURIComponent(day), { signal }).then(data)
+export const saveAvailability = (day, capacities) => api.put(path + '/admin/availability/' + encodeURIComponent(day), { capacities }).then(data)

@@ -9,7 +9,7 @@ import { formatDate, formatINR, getBookingStatus, getPaymentStatus } from '../ut
 import { CAB_EXAMPLE, cabOptions, DEFAULT_PICKUP, findHotel, hotelOptions, PACKAGE_DETAILS, PLACES_TO_VISIT, TRANSPORT_GUIDE } from '../utils/travelGuide'
 import { TRIP_SECTIONS } from '../utils/tripSections'
 import { acceptTourPrice, cancelTourBooking } from '../tourism/api'
-import { TourPrice } from '../tourism/HybridBooking'
+import { TourPrice } from '../tourism/TourPrice'
 import { tourBookingState } from '../tourism/MyTours'
 import '../styles/traveller-dashboard.css'
 
@@ -189,13 +189,16 @@ export default function TravellerBooking() {
             <div><dt>Package total</dt><dd>{formatINR(total)}</dd></div>
             <div><dt>Verified paid</dt><dd>{formatINR(payment.paidAmount)}</dd></div>
             <div><dt>Balance due</dt><dd>{formatINR(payment.remainingAmount)}</dd></div>
+            {booking.checkout?.balanceDeadline && payment.remainingAmount > 0 && <div><dt>Balance deadline</dt><dd>{formatDate(booking.checkout.balanceDeadline)} (India time)</dd></div>}
           </dl>
           <progress aria-label="Verified payment progress" max={total || 1} value={payment.paidAmount} />
-          {payment.mode && booking.status !== 'cancelled' && payment.remainingAmount > 0 && (
+          {payment.mode && !booking.checkout?.expired && booking.status !== 'cancelled' && payment.remainingAmount > 0 && (
             <button className="traveller-button" type="button" onClick={() => openPayment(bookingId)}>
-              {payment.status === 'pending' ? 'Check pending payment' : 'Continue payment'}
+              {payment.status === 'pending' ? 'Check pending payment' : booking.checkout && payment.paidAmount > 0 ? 'Pay remaining balance' : 'Continue payment'}
             </button>
           )}
+          {booking.checkout?.expired && <p>Your payment hold expired. Contact support if you already transferred money.</p>}
+          {tourism && booking.status === 'confirmed' && <button type="button" className="traveller-button traveller-button-secondary" onClick={() => window.print()}>Print or save booking confirmation</button>}
           {receiptError && <p role="alert">{receiptError}</p>}
           <h3>Transfer history</h3>
           {!payments.length && <p>No transfer submitted yet.</p>}

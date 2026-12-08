@@ -29,6 +29,15 @@ function bookingPaymentMode(booking) {
   return booking.payment.mode || (booking.payment.upiId ? 'live' : null);
 }
 
+function checkoutPayment(booking) {
+  const checkout = booking.tourismCheckout;
+  if (!checkout) return null;
+  const paid = verifiedAmount(booking);
+  const expired = !paid && booking.payment.status !== 'pending' && checkout.expires * 1000 <= Date.now();
+  return { method: checkout.method, expires: checkout.expires, expired, balanceDeadline: checkout.balanceDeadline,
+    dueNow: paid ? remainingAmount(booking) : checkout.payNowPaise / 100 };
+}
+
 function paymentReferenceDigest(reference) {
   return createHash('sha256').update(reference.trim().toUpperCase()).digest('hex');
 }
@@ -41,14 +50,15 @@ function issueBookingAccess(booking) {
 
 async function paymentInstructions(booking, settings) {
   const mode = bookingPaymentMode(booking);
-  if (!mode || mode !== settings.mode || booking.status === 'cancelled' || remainingAmount(booking) <= 0) return null;
-  return instructions(settings, booking);
+  if (!mode || mode !== settings.mode || booking.status === 'cancelled' || remainingAmount(booking) <= 0 || checkoutPayment(booking)?.expired) return null;
+  return instructions(settings, booking, checkoutPayment(booking)?.dueNow);
 }
 
 function publicBooking(booking) {
   return {
     bookingId: booking.bookingId,
     ...(booking.service === 'tourism' && { service: booking.service, tourismReference: booking.tourismReference }),
+    ...(booking.tourismCheckout && { checkout: checkoutPayment(booking) }),
     ...(booking.tourismPricing && { tourismStage: booking.tourismStage, tourismPricing: booking.tourismPricing,
       tourismTravel: booking.tourismTravel, tourismActivity: booking.tourismActivity, tourismPriceOffer: booking.tourismPriceOffer }),
     travelDate: booking.travelDate,
@@ -230,6 +240,7 @@ async function trashBooking(req, res) {
   const booking = await Booking.findOne({ bookingId: req.params.bookingId, ...Booking.activeFilter() })
     .select('+payment.verifiedReferences');
   if (!booking) throw httpError(404, 'Active booking not found.');
+  if (booking.tourismCheckout) throw httpError(409, 'Direct tourism bookings must stay in their booking history.');
 
   const references = new Set(booking.payment.verifiedReferences || []);
   if (bookingPaymentMode(booking) !== 'demo') {
@@ -369,6 +380,8 @@ async function saveBooking(booking) {
     await booking.save();
   } catch (error) {
     if (error.name === 'VersionError') throw httpError(409, 'The booking changed. Refresh or retry.');
+    if (String(error.message).includes('TOURISM_HOLD_EXPIRED')) throw httpError(409, 'Your reservation hold expired. Contact support if you already transferred money.');
+    if (String(error.message).includes('TOURISM_TRANSFER_DUPLICATE')) throw httpError(409, 'This transaction reference is already linked to a booking.');
     if (error.code === 11000 && error.keyPattern?.['payment.verifiedReferences']) {
       throw httpError(409, 'This UPI reference has already been verified for another booking.');
     }
@@ -392,12 +405,15 @@ async function submitTransfer(req, res) {
   if (!bookingPaymentMode(booking) || bookingPaymentMode(booking) !== settings.mode || booking.status === 'cancelled') {
     throw httpError(409, 'Payment submissions are unavailable for this booking. Contact support with your booking ID if you have already transferred money.');
   }
+  const direct = checkoutPayment(booking);
+  if (direct?.expired) throw httpError(409, 'Your reservation hold expired. Contact support if you already transferred money.');
   if (!paymentMethods(settings).includes(method)) throw httpError(400, 'Choose an available payment method.');
   if (existing || booking.payment.transfers.some((transfer) => transfer.status === 'pending')) {
     throw httpError(409, 'A payment is already awaiting review or this reference has been used.');
   }
   if (amountPaise > Math.round(remainingAmount(booking) * 100)) throw httpError(400, 'The amount exceeds the outstanding balance.');
-  if (booking.tourismStage && amountPaise !== Math.round(remainingAmount(booking) * 100)) throw httpError(400, 'Enter the full outstanding amount for this standard tourism booking.');
+  if (direct && amountPaise !== Math.round(direct.dueNow * 100)) throw httpError(400, 'Enter the exact amount due for this payment.');
+  if (!direct && booking.tourismStage && amountPaise !== Math.round(remainingAmount(booking) * 100)) throw httpError(400, 'Enter the full outstanding amount for this standard tourism booking.');
   if (booking.payment.transfers.length >= 20) throw httpError(409, 'Contact support to review this booking.');
   booking.payment.transfers.push({ reference, amountPaise, method, status: 'pending', submittedAt: new Date() });
   booking.payment.status = 'pending';

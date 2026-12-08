@@ -138,7 +138,7 @@ function BookingSummary({ booking }) {
 function Payment() {
   const { checkout, busy, reportTransfer } = useBooking()
   return (
-    <BookingDialog title={checkout?.data.tourismStage ? 'Pay for your approved tour' : checkout?.data.payment.paidAmount > 0 ? 'Pay your balance' : 'Pay a booking advance'} stage={2}>
+    <BookingDialog title={checkout?.data.checkout ? 'Pay for your tour' : checkout?.data.tourismStage ? 'Pay for your approved tour' : checkout?.data.payment.paidAmount > 0 ? 'Pay your balance' : 'Pay a booking advance'} stage={2}>
       {checkout ? <TransferForm key={checkout.data.bookingId} checkout={checkout} busy={busy} reportTransfer={reportTransfer} />
         : busy && <p role="status">Loading payment details…</p>}
     </BookingDialog>
@@ -148,7 +148,16 @@ function Payment() {
 function TransferForm({ checkout, busy, reportTransfer }) {
   const { data, payment } = checkout
   const [method, setMethod] = useState(payment?.methods[0])
-  const canSubmit = payment?.methods.length > 0 && data.payment.remainingAmount > 0 && data.payment.status !== 'pending'
+  const [now, setNow] = useState(Date.now)
+  const holdDeadline = data.checkout && !data.payment.paidAmount && data.payment.status !== 'pending'
+    ? data.checkout.expires * 1000 : null
+  useEffect(() => {
+    if (!holdDeadline) return
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [holdDeadline])
+  const expired = data.checkout?.expired || (holdDeadline && now >= holdDeadline)
+  const canSubmit = !expired && payment?.methods.length > 0 && data.payment.remainingAmount > 0 && data.payment.status !== 'pending'
 
   function handleSubmit(event) {
     event.preventDefault()
@@ -160,9 +169,14 @@ function TransferForm({ checkout, busy, reportTransfer }) {
     <>
       <BookingSummary booking={data} />
       {data.payment.mode === 'demo' && <p className="payment-demo">Demo payment. Use a sample transaction reference. Do not transfer money.</p>}
+      {data.checkout && canSubmit && <p><strong>Amount to transfer · {formatINR(data.checkout.dueNow)}</strong></p>}
+      {holdDeadline && canSubmit && <p>Submit the transaction reference by <strong>{new Intl.DateTimeFormat('en-IN', {
+        timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit',
+      }).format(holdDeadline)} IST</strong> to keep this reservation.</p>}
       {canSubmit ? (
         <>
-          <p>{data.tourismStage ? 'Pay the full balance shown above. Your tour is confirmed when the team verifies your transfer.'
+          <p>{data.checkout ? 'Use the exact amount shown. We confirm your tour after we verify the required payment.'
+            : data.tourismStage ? 'Pay the full balance shown above. Your tour is confirmed when the team verifies your transfer.'
             : 'Pay any amount from ₹1 up to the balance shown above. Your booking is confirmed after the team verifies your first payment.'}</p>
           <div className="payment-methods" aria-label="Payment method">
             {payment.methods.map((option) => <button type="button" className="booking-secondary" key={option} aria-pressed={method === option}
@@ -181,12 +195,13 @@ function TransferForm({ checkout, busy, reportTransfer }) {
           <form className="booking-fields" onSubmit={handleSubmit}>
             <label>{method === 'bank' ? 'Bank reference (UTR)' : 'UPI reference (UTR)'}<input name="reference" pattern="[A-Za-z0-9]{8,35}" minLength={8} maxLength={35} autoComplete="off" required /></label>
             <label>{payment.demo ? 'Sample amount (₹)' : 'Amount transferred (₹)'}<input name="amount" type="number" min="1" max={data.payment.remainingAmount} step="0.01"
-              defaultValue={data.tourismStage ? data.payment.remainingAmount : undefined} readOnly={!!data.tourismStage} required /></label>
+              defaultValue={data.checkout?.dueNow ?? (data.tourismStage ? data.payment.remainingAmount : undefined)} readOnly={!!data.tourismStage} required /></label>
             <button disabled={busy}>{busy ? 'Submitting…' : 'Submit for verification'}</button>
           </form>
         </>
       ) : <p>{data.payment.status === 'pending'
-        ? 'Your transfer is awaiting review. Check back here before submitting another payment.'
+        ? data.checkout ? 'Payment submitted — verification pending.' : 'Your transfer is awaiting review. Check back here before submitting another payment.'
+        : expired ? 'Your reservation hold expired. Contact support if you already transferred money.'
         : data.payment.remainingAmount === 0 ? 'No balance is due.' : 'Keep your booking reference and contact the team for help with payment.'}</p>}
     </>
   )
@@ -196,7 +211,7 @@ function Received() {
   const { checkout, closeFlow } = useBooking()
   const { data, bookingAccess } = checkout
   return (
-    <BookingDialog title={data.payment.status === 'pending' ? 'Payment submitted for verification' : 'Booking request received'} stage={2}>
+    <BookingDialog title={data.payment.status === 'pending' ? data.checkout ? 'Payment submitted — verification pending' : 'Payment submitted for verification' : 'Booking request received'} stage={2}>
       <BookingSummary booking={data} />
       {bookingAccess ? <>
         <p>Keep your private <a href={paymentPageUrl(data.bookingId, bookingAccess)}>payment link</a> to track the balance.</p>

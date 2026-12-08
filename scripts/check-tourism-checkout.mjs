@@ -1,0 +1,154 @@
+import assert from 'node:assert/strict'
+import { createHmac, randomUUID } from 'node:crypto'
+import { readdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
+
+const base = 'http://127.0.0.1:4498'
+const api = '/api/tourism'
+const password = 'D1-fixture-only-password'
+const offsetDays = Number(process.env.TOURISM_CHECKOUT_TEST_OFFSET || 0)
+const day = (offset) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(Date.now() + (offset + offsetDays) * 86400000)
+const fixture = 'tmp/tourism-direct/v3/d1/miniflare-D1DatabaseObject'
+function useFixture(operation) {
+  const db = new DatabaseSync(join(fixture, readdirSync(fixture).find((name) => /^[0-9a-f]{64}\.sqlite$/.test(name))))
+  try { db.exec('PRAGMA busy_timeout=5000'); return operation(db) }
+  finally { db.close() }
+}
+let cookie
+async function send(method, path, expected, body, auth) {
+  const res = await fetch(base + path, { method, signal: AbortSignal.timeout(10000), headers: {
+    Origin: base, ...(body && { 'content-type': 'application/json' }),
+    ...(auth === 'admin' ? { cookie } : auth ? { authorization: 'Bearer ' + auth } : {}),
+  }, ...(body && { body: JSON.stringify(body) }) })
+  assert.ok([expected].flat().includes(res.status), method + ' ' + path + ' ' + res.status + ' ' + (await res.clone().text()).slice(0, 250))
+  if (path === '/api/admin/login') cookie = res.headers.getSetCookie().find((value) => value.startsWith('mokshayatra_admin_session=')).split(';')[0]
+  if (res.status === 204) return { status: 204 }
+  return res.headers.get('content-type')?.includes('application/pdf') ? Buffer.from(await res.arrayBuffer()) : { status: res.status, ...await res.json() }
+}
+async function register() {
+  const email = 'checkout-review-' + randomUUID().slice(0, 8) + '@example.test'
+  await send('POST', '/api/auth/register', 201, { firstName: 'Sample', lastName: 'Traveller', phone: '9876543210', email, password })
+  return (await send('POST', '/api/auth/login', 200, { email, password })).token
+}
+const counter = Buffer.alloc(8)
+counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)))
+const hmac = createHmac('sha1', '12345678901234567890').update(counter).digest()
+const code = String((hmac.readUInt32BE(hmac.at(-1) & 15) & 0x7fffffff) % 1000000).padStart(6, '0')
+await send('POST', '/api/admin/login', 200, { email: 'operator@example.test', password, code })
+await send('PUT', api + '/admin/checkout', 200, { advanceEnabled: true, percentage: 25, minimumPaise: 0, balanceDays: 1 }, 'admin')
+const first = await register()
+const second = await register()
+const date = day(10)
+const customDate = day(12)
+const thirdDate = day(14)
+const fields = { checkout: true, date, packageId: 'gaya-ji-darshan', adults: 2, children: 0, luggage: 1,
+  name: 'Sample Traveller', phone: '9876543210', pickup: 'Gaya Junction', drop: 'Hotel', services: [] }
+
+const estimate = (body, user, status = 200) => send('POST', api + '/standard/estimate', status, body, user)
+const submit = (body, price, user, pay, status = 201, requestKey = randomUUID()) => send('POST', api + '/standard/bookings', status,
+  { ...body, acceptTerms: true, pay, requestKey, priceKey: price.priceKey }, user)
+const config = (date, capacities) => send('PUT', api + '/admin/availability/' + date, 200, { capacities }, 'admin')
+const payPath = (id) => '/api/bookings/' + id
+const checkout = (id, user) => send('GET', payPath(id) + '/payment', 200, null, user)
+async function transfer(id, user, amt, reference, status = 201) {
+  return send('POST', payPath(id) + '/transfers', status, { amountPaise: amt, reference, method: 'bank' }, user)
+}
+async function verify(id, user, reference) {
+  const state = (await send('GET', payPath(id), 200, null, user)).data
+  const attempt = state.payment.transfers.find((item) => item.reference === reference.toUpperCase())
+  assert.ok(attempt, 'Submitted transfer appears in the customer’s ledger')
+  await send('PATCH', payPath(id) + '/transfers/' + attempt.id, 200, { decision: 'approved' }, 'admin')
+  const pdf = await send('GET', payPath(id) + '/my-receipts/' + attempt.id, 200, null, user)
+  assert.equal(pdf.subarray(0, 5).toString(), '%PDF-')
+}
+
+assert.equal((await estimate(fields, first)).checkout.available, false)
+await send('GET', api + '/admin/availability/' + date, 401, null, first)
+await config(date, { bookings: 1, sedan: 1, 'guide-hindi': 1 })
+const quote = await estimate(fields, first)
+const otherQuote = await estimate(fields, second)
+assert.equal(quote.checkout.advancePaise, 62475)
+assert.equal(quote.checkout.available, true)
+const keys = [randomUUID(), randomUUID()]
+const race = await Promise.all([submit(fields, quote, first, 'advance', [201, 409], keys[0]), submit(fields, otherQuote, second, 'advance', [201, 409], keys[1])])
+assert.deepEqual(race.map(({status}) => status).sort((a, b) => a - b), [201, 409])
+const index = race[0].status === 201 ? 0 : 1
+const [owner, other] = index === 0 ? [first, second] : [second, first]
+const id = race[index].bookingId
+assert.equal((await submit(fields, index === 0 ? quote : otherQuote, owner, 'advance', 200, keys[index])).bookingId, id)
+await send('GET', payPath(id), 404, null, other)
+await send('PUT', api + '/admin/availability/' + date, 409, { capacities: { sedan: 0 } }, 'admin')
+assert.equal((await checkout(id, owner)).data.checkout.dueNow, 624.75)
+const ref = 'DEMO' + randomUUID().replaceAll('-', '').slice(0, 16)
+await transfer(id, owner, 249900, ref, 400)
+await transfer(id, owner, 62475, ref)
+await transfer(id, owner, 62475, ref, 200)
+assert.equal((await checkout(id, owner)).data.status, 'pending')
+useFixture((db) => db.prepare("UPDATE bookings SET payload=json_set(payload,'$.tourismCheckout.expires',1),version=version+1 WHERE json_extract(payload,'$.bookingId')=?").run(id))
+assert.equal((await estimate(fields, other)).checkout.available, false, 'A submitted transfer still reserves the inventory after the unpaid hold window')
+assert.equal((await send('GET', api + '/admin/bookings?stage=payments', 200, null, 'admin')).data[0].bookingId, id)
+await verify(id, owner, ref)
+let state = (await checkout(id, owner)).data
+assert.equal(state.status, 'confirmed')
+assert.equal(state.payment.remainingAmount, 1874.25)
+assert.equal(state.checkout.dueNow, 1874.25)
+assert.ok(state.checkout.balanceDeadline)
+assert.equal((await send('GET', api + '/admin/bookings?stage=balance', 200, null, 'admin')).data[0].bookingId, id)
+await transfer(id, owner, 187426, 'DEMOOVERPAY12', 400)
+const balanceRef = 'BALANCE' + randomUUID().replaceAll('-', '').slice(0, 16)
+await transfer(id, owner, 187425, balanceRef)
+await verify(id, owner, balanceRef)
+state = (await send('GET', payPath(id), 200, null, owner)).data
+assert.equal(state.payment.transfers.length, 2)
+assert.equal(state.payment.remainingAmount, 0)
+const notices = (await send('GET', '/api/notifications', 200, null, owner)).items.map((item) => item.kind)
+for (const kind of ['booking_confirmed', 'receipt_available', 'payment_submitted', 'payment_verified', 'tour_balance_paid']) assert.ok(notices.includes(kind), kind)
+// Start the next scenario with a clean rate-limit window on the isolated fixture.
+useFixture((db) => db.exec('DELETE FROM request_limits'))
+
+const custom = { ...fields, date: customDate, custom: { area: 'Gaya Ji', duration: 1, stops: ['vishnupad-temple'] }, services: [{ id: 'guide-hindi' }] }
+await estimate(custom, other, 409)
+const policy = {
+  advanceEnabled: true, percentage: 25, minimumPaise: 0, balanceDays: 1,
+  custom: { 'Gaya Ji': { enabled: true, packageId: fields.packageId, basePaise: 220000, vehicleId: 'sedan', maxStopsPerDay: 6,
+    maxDistanceKm: 80, maxHours: 8, allowedStops: ['vishnupad-temple'], included: ['Local sightseeing'] } },
+}
+await send('PUT', api + '/admin/checkout', 200, policy, 'admin')
+await config(customDate, { bookings: 1, sedan: 1, 'guide-hindi': 1 })
+const customQuote = await estimate(custom, other)
+assert.equal(customQuote.totalPaise, 310000)
+await estimate({ ...custom, custom: { ...custom.custom, stops: ['mahabodhi-temple'] } }, other, 409)
+policy.custom['Gaya Ji'].includedAddons = ['guide-hindi']
+await send('PUT', api + '/admin/checkout', 200, policy, 'admin')
+await submit(custom, customQuote, other, 'full', 409)
+const included = await estimate(custom, other)
+assert.equal(included.totalPaise, 220000)
+assert.equal(included.items.find((item) => item.label.includes('Hindi')).amountPaise, 0)
+const customId = (await submit(custom, included, other, 'full')).bookingId
+await transfer(customId, other, 220000, ref, 409)
+const fullRef = 'FULL' + randomUUID().replaceAll('-', '').slice(0, 16)
+await transfer(customId, other, 220000, fullRef)
+await verify(customId, other, fullRef)
+assert.equal((await checkout(customId, other)).data.status, 'confirmed')
+assert.equal((await checkout(customId, other)).data.payment.remainingAmount, 0)
+const manual = await send('POST', api + '/enquiries', 201, {
+  packageId: 'customized-private-tour', date: customDate, duration: 1, adults: 8, children: 0,
+  pickup: 'Patna Airport', drop: 'Hotel', accommodation: 'No hotel required', transport: 'Larger group vehicle', guide: 'Not required',
+}, other)
+assert.match(manual.reference, /^MYT-/)
+
+await config(thirdDate, { bookings: 1, sedan: 1 })
+const future = { ...fields, date: thirdDate }
+const expiring = (await submit(future, await estimate(future, other), other, 'advance')).bookingId
+useFixture((db) => {
+  const row = db.prepare("UPDATE bookings SET payload=json_set(payload,'$.tourismCheckout.expires',1),version=version+1 WHERE json_extract(payload,'$.bookingId')=? RETURNING id").get(expiring)
+  db.prepare('UPDATE tourism_reservations SET expires=1 WHERE booking=?').run(row.id)
+})
+assert.equal((await checkout(expiring, other)).payment, null)
+await transfer(expiring, other, 62475, 'DEMOEXPIRED1', 409)
+assert.equal((await estimate(future, owner)).checkout.available, true)
+const { paymentMode, packages } = await send('GET', '/api/bookings/config', 200)
+assert.equal(paymentMode, 'demo')
+assert.deepEqual(Object.keys(packages).sort(), ['Gold', 'Platinum', 'Silver'])
+console.log('Direct checkout passed: concurrent capacity, expiry, custom pricing, advance and balance, full payment, duplicate and overpayment rejection, receipts, notifications, and admin queues.')

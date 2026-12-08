@@ -2,11 +2,14 @@ import React, { useEffect, useState } from 'react'
 import { formatDate, formatINR } from '../utils/adminHelpers'
 import { updateBookingStatus } from '../services/api'
 import { decideAvailability, proposeTourPrice, saveTourBasePrice, saveTourPricing, tourBookings, tourOverview, tourPricing } from './api'
-import { TourPrice } from './HybridBooking'
+import { TourPrice } from './TourPrice'
 import { TourismInbox } from './TourismAdmin'
+import { AvailabilityCalendar, DirectCheckoutSettings } from './TourismCheckoutAdmin'
 import '../styles/tourism-hybrid.css'
 
-const tabs = { overview: 'Overview', enquiries: 'Enquiries', quotes: 'Quotations', bookings: 'Tourism Bookings', payments: 'Payments', pricing: 'Pricing and Services' }
+const tabs = { overview: 'Overview', payments: 'Verify Payments', confirmed: 'Confirmed Bookings', balance: 'Balance Due',
+  upcoming: 'Upcoming Trips', calendar: 'Availability Calendar', pricing: 'Pricing and Services',
+  enquiries: 'Exceptional Requests and Quotations', history: 'Completed and Cancelled' }
 const stages = { requested: 'Awaiting availability', available: 'Approved · payment not requested', offer_pending: 'Revised offer awaiting customer', payment_requested: 'Payment requested',
   rejected: 'Unavailable', confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled' }
 const kinds = { vehicle: 'Vehicle upgrade', hotel: 'Hotel category', guide: 'Guide', meal: 'Meals', airport: 'Airport transfer',
@@ -144,10 +147,10 @@ function Pricing({ run, busy, error }) {
   </select></label>{item && <PricingEditor key={id} item={item} run={run} busy={busy} />}</>
 }
 
-function BookingList({ payments, revision, reload, run, busy, onOpenBooking, sessionExpired }) {
+function BookingList({ queue, revision, reload, run, busy, onOpenBooking, sessionExpired }) {
   const [result, setResult] = useState(null)
   const [selected, setSelected] = useState(null)
-  const [filter, setFilter] = useState(payments ? 'payments' : '')
+  const [filter, setFilter] = useState(queue === 'history' ? 'completed' : queue === 'legacy' ? 'requested' : queue)
   const [query, setQuery] = useState('')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
@@ -175,6 +178,14 @@ function BookingList({ payments, revision, reload, run, busy, onOpenBooking, ses
       <h3>{selected.package.type} · {stageFor(selected)}</h3>
       <p>{selected.bookingId} · {formatDate(selected.travelDate)} · {selected.peopleCount} travellers</p>
       <p>{selected.name} · {selected.email} · {selected.mobile}</p>
+      <dl className="tour-facts">{[
+        ['Total', formatINR(selected.package.price)], ['Verified', formatINR(payment.paidAmount || 0)],
+        ['Pending verification', formatINR((payment.transfers || []).filter((entry) => entry.status === 'pending').reduce((sum, entry) => sum + entry.amountPaise, 0) / 100)],
+        ['Balance', formatINR(payment.remainingAmount || 0)],
+      ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+      {selected.tourismCheckout?.balanceDeadline && payment.remainingAmount > 0 && <p>Balance due {formatDate(selected.tourismCheckout.balanceDeadline)} (India time)</p>}
+      {selected.tourismCheckout && <p>{payment.status === 'pending' ? 'Next: verify the submitted transfer.' : payment.remainingAmount > 0
+        ? 'Waiting for the customer’s payment.' : 'Payment complete.'}</p>}
       {selected.tourismTravel && <p>Pickup {selected.tourismTravel.pickup} · Drop-off {selected.tourismTravel.drop} {selected.tourismTravel.notes}</p>}
       {selected.tourismTravel?.dietary && <p>Dietary preferences · {selected.tourismTravel.dietary}</p>}
       {selected.tourismPricing && <TourPrice price={selected.tourismPricing} />}
@@ -215,8 +226,9 @@ function BookingList({ payments, revision, reload, run, busy, onOpenBooking, ses
   return <div className="tour-admin-stack">
     <form className="tour-selectors" onSubmit={(e) => { e.preventDefault(); setSearch(query.trim()); setPage(1) }}>
       <label>Search bookings<input type="search" maxLength={100} value={query} onChange={(e) => setQuery(e.target.value)} /></label>
-      {!payments && <label>Stage<select value={filter} onChange={(e) => { setFilter(e.target.value); setPage(1) }}>
-        <option value="">All stages</option>{Object.entries(stages).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+      {['history', 'legacy'].includes(queue) && <label>Stage<select value={filter} onChange={(e) => { setFilter(e.target.value); setPage(1) }}>
+        {Object.entries(stages).filter(([id]) => queue === 'history' ? ['completed', 'cancelled'].includes(id) : ['requested', 'available', 'offer_pending', 'payment_requested', 'rejected'].includes(id))
+          .map(([id, label]) => <option key={id} value={id}>{label}</option>)}
       </select></label>}
       <button className="tour-button tour-button-outline">Search</button>
     </form>
@@ -224,7 +236,8 @@ function BookingList({ payments, revision, reload, run, busy, onOpenBooking, ses
     {!result && !error && <p role="status">Loading bookings…</p>}
     {result?.data.length === 0 && <p>No tourism bookings match.</p>}
     <ul className="hybrid-records">{result?.data.map((item) => <li key={item.bookingId}><div><strong>{item.package.type}</strong>
-      <p>{item.name} · {formatDate(item.travelDate)} · {stageFor(item)}</p></div>
+      <p>{item.bookingId} · {item.name} · {formatDate(item.travelDate)} · {stageFor(item)}</p>
+      <p>{formatINR(item.package.price)} total · {formatINR(item.payment.paidAmount || 0)} verified · {formatINR(item.payment.remainingAmount || 0)} due</p></div>
       <button type="button" className="tour-button tour-button-outline" onClick={() => setSelected(item)}>View booking</button></li>)}</ul>
     {result && (page > 1 || page * result.limit < result.total) && <nav className="enquiry-pagination" aria-label="Tourism booking pages">
       <button type="button" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button><span>Page {page}</span>
@@ -234,6 +247,7 @@ function BookingList({ payments, revision, reload, run, busy, onOpenBooking, ses
 
 export default function TourismManagement({ sessionExpired, onOpenBooking, bookingRevision }) {
   const [tab, setTab] = useState('overview')
+  const [exception, setException] = useState('enquiries')
   const [stats, setStats] = useState(null)
   const [revision, setRevision] = useState(0)
   const [busy, setBusy] = useState(false)
@@ -260,12 +274,19 @@ export default function TourismManagement({ sessionExpired, onOpenBooking, booki
     </div>
     {error && <p className="tour-error" role="alert">{error}</p>}
     {tab === 'overview' && (stats ? <dl className="hybrid-stats">
-      {Object.entries({ enquiries: 'Pending enquiries', quotations: 'Quotations awaiting acceptance', approvals: 'Awaiting approval',
-        payments: 'Pending payments', confirmed: 'Confirmed bookings', upcoming: 'Upcoming trips' }).map(([key, label]) =>
-        <div key={key}><dt>{label}</dt><dd>{stats[key]}</dd></div>)}</dl> : !error && <p role="status">Loading tourism overview…</p>)}
-    {(tab === 'enquiries' || tab === 'quotes') && <TourismInbox key={tab} quotations={tab === 'quotes'} sessionExpired={sessionExpired} onOpenBooking={onOpenBooking} bookingRevision={bookingRevision} />}
-    {(tab === 'bookings' || tab === 'payments') && <BookingList key={tab} payments={tab === 'payments'} revision={revision + bookingRevision}
+      {Object.entries({ enquiries: 'Exceptional requests', payments: 'Verify payments', confirmed: 'Confirmed bookings',
+        balance: 'Balance due', upcoming: 'Upcoming trips', completed: 'Completed', cancelled: 'Cancelled' }).map(([key, label]) =>
+        <div key={key}><dt><button type="button" className="tour-arrow" onClick={() => setTab(['completed', 'cancelled'].includes(key) ? 'history' : key)}>{label}</button></dt><dd>{stats[key]}</dd></div>)}</dl> : !error && <p role="status">Loading tourism overview…</p>)}
+    {tab === 'enquiries' && <><div className="tour-editor-tabs" role="group" aria-label="Exceptional requests">
+      {Object.entries({ enquiries: 'Enquiries', quotes: 'Quotations', legacy: 'Earlier booking requests' }).map(([id, label]) => <button type="button"
+        key={id} aria-pressed={exception === id} onClick={() => setException(id)}>{label}</button>)}
+    </div>
+      {exception !== 'legacy' && <TourismInbox key={exception} quotations={exception === 'quotes'} sessionExpired={sessionExpired} onOpenBooking={onOpenBooking} bookingRevision={bookingRevision} />}
+    </>}
+    {(['payments', 'confirmed', 'balance', 'upcoming', 'history'].includes(tab) || (tab === 'enquiries' && exception === 'legacy')) &&
+      <BookingList key={tab} queue={tab === 'enquiries' ? 'legacy' : tab} revision={revision + bookingRevision}
       reload={reload} busy={busy} run={run} onOpenBooking={onOpenBooking} sessionExpired={sessionExpired} />}
-    {tab === 'pricing' && <Pricing run={run} busy={busy} error={error} />}
+    {tab === 'pricing' && <><Pricing run={run} busy={busy} error={error} /><DirectCheckoutSettings run={run} busy={busy} /></>}
+    {tab === 'calendar' && <AvailabilityCalendar run={run} busy={busy} />}
   </section>
 }
