@@ -49,12 +49,12 @@ export function AvailabilityCalendar({ run, busy }) {
     }} />Apply to a date range</label>
     <div className="tour-actions">
       <button type="button" className="tour-button tour-button-outline" disabled={busy || day <= indiaDay()} aria-label="Previous day" onClick={() => setDay(offsetDate(day, -1))}>←</button>
-      <label>{bulk ? 'Start date' : 'Travel date'}<input disabled={busy} required type="date" min={indiaDay()} value={day} onChange={(e) => setDay(e.target.value)} /></label>
-      <button type="button" className="tour-button tour-button-outline" disabled={busy || !day} aria-label="Next day" onClick={() => setDay(offsetDate(day, 1))}>→</button>
+      <label>{bulk ? 'Start date' : 'Travel date'}<input disabled={busy} required type="date" min={indiaDay()} max={data?.latestDay} value={day} onChange={(e) => setDay(e.target.value)} /></label>
+      <button type="button" className="tour-button tour-button-outline" disabled={busy || !day || day >= data?.latestDay} aria-label="Next day" onClick={() => setDay(offsetDate(day, 1))}>→</button>
     </div>
-    {bulk && <><label>End date<input required type="date" min={day} max={offsetDate(day, 30)} value={endDay} disabled={busy}
+    {bulk && <><label>End date<input required type="date" min={day} max={data?.maxRangeEnd} value={endDay} disabled={busy || !data}
       onChange={(event) => setEndDay(event.target.value)} /></label>
-      <p>Up to 31 dates, including both ends. Only filled fields are updated. To close a resource across the range, enter 0.</p></>}
+      <p>Apply availability for up to four calendar months, including both dates. Only filled fields are updated. Enter 0 to close a resource across the range.</p></>}
     {data && <><div className="tour-form-grid">
       {data.resources.map(([id, label]) => <label key={id}>{label}<input type="number" min="0" max="999"
         value={values[id] ?? ''} onChange={(event) => {

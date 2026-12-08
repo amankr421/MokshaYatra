@@ -278,12 +278,22 @@ function checkoutQuote(price, config) {
   return { advancePaise, balanceDeadline };
 }
 
+function availabilityRangeEnd(day, latestDay) {
+  const start = new Date(day);
+  const end = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 5, 0));
+  end.setUTCDate(Math.min(start.getUTCDate(), end.getUTCDate()));
+  const fourMonthsLater = end.toISOString().slice(0, 10);
+  return fourMonthsLater < latestDay ? fourMonthsLater : latestDay;
+}
+
 async function calendar(day) {
   if (!enabled) throw httpError(503, 'Availability requires the Cloudflare database.');
+  const date = dateOnly(day);
+  const latestDay = shiftDate(379);
   const { results } = await database().prepare(`SELECT resource,capacity,COALESCE((
     SELECT sum(quantity) FROM tourism_reservations AS h WHERE h.day=c.day AND h.resource=c.resource
       AND (h.expires IS NULL OR h.expires>unixepoch())),0) AS reserved
-    FROM tourism_capacity c WHERE day=? ORDER BY resource`).bind(dateOnly(day)).all();
+    FROM tourism_capacity c WHERE day=? ORDER BY resource`).bind(date).all();
   const setups = await readSetups();
   const resources = new Map([['bookings', 'Maximum bookings'], ['sedan', 'AC sedans']]);
   for (const setup of setups.values()) {
@@ -291,14 +301,14 @@ async function calendar(day) {
       if (extra.kind !== 'sightseeing') resources.set(extra.id, extra.label + (extra.kind === 'meal' ? ' · portions' : ''));
     }
   }
-  return { capacities: results, resources: [...resources] };
+  return { capacities: results, resources: [...resources], latestDay, maxRangeEnd: availabilityRangeEnd(date, latestDay) };
 }
 async function saveCalendar(day, capacities, endDay) {
   if (!enabled) throw httpError(503, 'Availability requires the Cloudflare database.');
   const date = dateOnly(day);
   const end = endDay == null ? date : dateOnly(endDay);
-  if (date < shiftDate(0) || end > shiftDate(379) || end < date || end > isoDay(date, 30)) {
-    throw httpError(400, 'Choose an inclusive date range of up to 31 days within the booking calendar.');
+  if (date < shiftDate(0) || end < date || end > availabilityRangeEnd(date, shiftDate(379))) {
+    throw httpError(400, 'Choose a date range of up to four calendar months within the booking calendar.');
   }
   const { resources } = await calendar(date);
   const known = new Set(resources.map(([id]) => id));
