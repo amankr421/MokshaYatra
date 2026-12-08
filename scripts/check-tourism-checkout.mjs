@@ -208,6 +208,61 @@ await send('GET', payPath(multiId) + '/confirmation', 404, null, other)
 const confirmation = await send('GET', payPath(multiId) + '/confirmation', 200, null, owner)
 assert.equal(confirmation.subarray(0, 5).toString(), '%PDF-')
 if (process.env.TOURISM_CONFIRMATION_SAMPLE) writeFileSync(process.env.TOURISM_CONFIRMATION_SAMPLE, confirmation)
+useFixture((db) => db.exec('DELETE FROM request_limits'))
+const preview = (body, auth = owner, status = 200) => send('POST', api + '/checkout/preview', status, body, auth)
+await preview(twoDay, '', 401)
+const problems = await preview({
+  ...twoDay, date: '2020-01-01', adults: 4, luggage: 3, phone: '12', pickup: 'Patna Airport',
+  custom: { ...twoDay.custom, vehicle: 'sedan', stops: ['mahabodhi-temple', 'vishnupad-temple'] },
+  services: [{ id: 'hotel-premium', rooms: 1, nights: 3 }, { id: 'meal-full' }, { id: 'meal-lunch' }],
+})
+for (const field of ['date', 'vehicle', 'hotel', 'route', 'pickup', 'contact', 'meal']) {
+  assert.ok(problems.issues.some((entry) => entry.field === field), 'Expected independent issue for ' + field)
+}
+assert.match(problems.issues.find((entry) => entry.field === 'route').message, /Vishnupad Temple/)
+assert.equal(problems.issues.find((entry) => entry.rooms)?.rooms, 2)
+
+const combinedDate = day(25)
+const combined = {
+  ...fields, packageId: 'gaya-bodh-gaya-complete-tour', date: combinedDate, adults: 4, luggage: 3,
+  services: [{ id: 'vehicle-suv' }, { id: 'hotel-standard', rooms: 2, nights: 2 }, { id: 'meal-lunch' }],
+}
+const customCombined = { ...combined, custom: { area: 'Both cities', duration: 3,
+  stops: ['vishnupad-temple', 'mahabodhi-temple'], vehicle: 'vehicle-suv' } }
+for (const offset of [25, 26, 27]) {
+  await config(day(offset), { bookings: 2, 'vehicle-mpv': 1, 'vehicle-suv': 1, 'meal-lunch': offset === 27 ? 3 : 8,
+    'hotel-standard': offset === 26 ? 1 : 2 })
+}
+const failedTrip = await preview(customCombined)
+assert.equal(failedTrip.issues.find((entry) => entry.resource === 'hotel-standard').dates[0], day(26))
+assert.equal(failedTrip.issues.find((entry) => entry.resource === 'meal-lunch').dates[0], day(27))
+assert.ok(!failedTrip.availableDates.includes(combinedDate))
+await config(day(26), { 'hotel-standard': 2 })
+await config(day(27), { 'meal-lunch': 4 })
+const ready = await preview(customCombined)
+assert.deepEqual(ready.issues, [])
+assert.equal(ready.estimate.items.find((item) => item.label === 'Additional sightseeing').amountPaise, 299900)
+assert.equal(ready.estimate.items.find((item) => item.label.includes('SUV')).quantity, 3)
+assert.equal(ready.estimate.items.find((item) => item.label.includes('Standard hotel')).quantity, 4)
+assert.equal(ready.estimate.items.find((item) => item.label === 'Lunch').quantity, 12)
+assert.ok(ready.availableDates.includes(combinedDate))
+assert.equal(ready.recommendation.id, 'vehicle-mpv')
+const standardThree = { ...combined, services: [...combined.services, { id: 'extra-sightseeing', days: 1 }] }
+const standardPreview = await preview(standardThree)
+assert.deepEqual(standardPreview.issues, [])
+assert.equal(standardPreview.estimate.totalPaise, (await estimate(standardThree, owner)).totalPaise)
+assert.equal(standardPreview.estimate.items.find((item) => item.label.includes('sightseeing')).amountPaise, 299900)
+const distantDate = day(65)
+await config(distantDate, { bookings: 2, sedan: 2, 'guide-hindi': 2 })
+const dates = await preview({ ...fields, date: day(39), services: [{ id: 'guide-hindi' }] })
+assert.ok(!dates.availableDates.includes(day(39)))
+assert.ok(dates.suggestions.includes(distantDate), 'Offer matching dates beyond the initial search window')
+const fixedPolicy = { ...policy, advanceType: 'fixed', fixedAdvancePaise: 100000, balanceAtCompletion: true }
+await send('PUT', api + '/admin/checkout', 200, fixedPolicy, 'admin')
+const fixedCheckout = await estimate(customCombined, owner)
+assert.equal(fixedCheckout.checkout.advancePaise, 100000)
+assert.equal(fixedCheckout.checkout.balanceDeadline, day(27) + 'T18:29:59.000Z')
+await send('PUT', api + '/admin/checkout', 200, policy, 'admin')
 const { paymentMode, packages } = await send('GET', '/api/bookings/config', 200)
 assert.equal(paymentMode, 'demo')
 assert.deepEqual(Object.keys(packages).sort(), ['Gold', 'Platinum', 'Silver'])

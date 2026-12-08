@@ -17,6 +17,7 @@ export const convertTour = (reference) => api.post(`${path}/admin/enquiries/${en
 
 export const standardTourOptions = (signal) => api.get(path + '/standard/options', { signal }).then(data)
 export const estimateTour = (fields, token) => api.post(path + '/standard/estimate', fields, { headers: auth(token) }).then(data)
+export const previewTour = (fields, token, signal) => api.post(path + '/checkout/preview', fields, { headers: auth(token), signal }).then(data)
 export const bookStandardTour = (fields, token) => api.post(path + '/standard/bookings', fields, { headers: auth(token) }).then(data)
 export const myTourBookings = (page, token, signal) => api.get(path + '/standard/bookings/mine', { params: { page }, headers: auth(token), signal }).then(data)
 export const cancelTourBooking = (id, token) => api.patch(path + '/standard/bookings/' + encodeURIComponent(id) + '/cancel', {}, { headers: auth(token) })

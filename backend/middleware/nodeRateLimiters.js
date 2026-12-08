@@ -67,4 +67,4 @@ const adminFreshLimiter = rateLimit({
   message: { success: false, message: 'Too many verification attempts. Please try again in a few minutes.' },
 });
 
-module.exports = { authLimiter, adminFreshLimiter, aiLimiter, aiDailyLimit, enquiryLimiter, tourismLimiter, reviewLimiter };
+module.exports = { authLimiter, adminFreshLimiter, aiLimiter, aiDailyLimit, enquiryLimiter, tourismLimiter, tourismPreviewLimiter: tourismLimiter, reviewLimiter };

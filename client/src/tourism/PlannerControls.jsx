@@ -29,6 +29,7 @@ export function ChoiceCards({ title, choices, value, onChange, name }) {
       <span className="planner-card-copy"><strong>{choice.label}</strong><small>{choice.description}</small>
         {choice.details && <small>{choice.details}</small>}
         {choice.rate && <span className="planner-rate">{choice.rate}</span>}
+        {choice.status && <small className="planner-choice-status">{choice.status}</small>}
       </span>
     </label>)}</div>
   </fieldset>

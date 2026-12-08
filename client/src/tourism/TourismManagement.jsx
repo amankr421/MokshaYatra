@@ -86,6 +86,7 @@ function PricingEditor({ item, busy, run }) {
         <label>Standard vehicle luggage bags<input type="number" min="0" max="40" value={draft.luggageCapacity ?? ''} onChange={(e) =>
           setDraft({ ...draft, luggageCapacity: e.target.value === '' ? undefined : Number(e.target.value) })} /></label>
         <label>Minimum advance booking days<input type="number" min="0" max="60" required {...field('leadDays', true)} /></label>
+        <label>Maximum advance booking days<input type="number" min={draft.leadDays} max="366" value={draft.maxAdvanceDays ?? 366} onChange={field('maxAdvanceDays', true).onChange} required /></label>
       </div>
       <label>Booking terms<textarea required maxLength={2000} rows={3} {...field('terms')} /></label>
       <h3>Optional services and rates</h3>

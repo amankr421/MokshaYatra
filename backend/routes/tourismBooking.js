@@ -6,10 +6,11 @@ const { calculate, readSetups, saveSetup, setupFor, shiftDate, standardIds } = r
 const { getPaymentSettings, paymentMethods } = require('../services/paymentSettings');
 const { requireAdminSession } = require('../controllers/adminController');
 const { requireAuth } = require('../middleware/auth');
-const { tourismLimiter } = require('../middleware/rateLimiters');
+const { tourismLimiter, tourismPreviewLimiter } = require('../middleware/rateLimiters');
 const asyncHandler = require('../middleware/asyncHandler');
 const httpError = require('../services/httpError');
 const checkout = require('../services/tourismCheckout');
+const inspectDraft = require('../services/tourismDraft');
 
 const router = express.Router();
 const admin = asyncHandler(requireAdminSession);
@@ -82,6 +83,13 @@ function detailsFor(body, price) {
 router.get('/standard/options', asyncHandler(async (_req, res) => {
   const [published, setups] = await Promise.all([catalog(), readSetups()]);
   res.json({ packages: published.packages.filter((item) => standardIds.has(item.id)).map((item) => ({ ...item, standard: setupFor(item, setups) })) });
+}));
+
+router.post('/checkout/preview', requireAuth, tourismPreviewLimiter, asyncHandler(async (req, res) => {
+  if (!checkout.enabled) throw httpError(503, 'Online availability is unavailable.');
+  const [published, setups, payment] = await Promise.all([catalog(), readSetups(), getPaymentSettings()]);
+  const config = await checkout.settings(published);
+  res.set('Cache-Control', 'private, no-store').json(await inspectDraft(req.body || {}, published, setups, config, paymentMethods(payment).length > 0));
 }));
 
 router.post('/standard/estimate', requireAuth, tourismLimiter, asyncHandler(async (req, res) => {

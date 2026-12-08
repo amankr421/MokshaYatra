@@ -22,7 +22,10 @@ function number(value, min, max, label) {
 function policy(input) {
   return { advanceEnabled: input.advanceEnabled === true, percentage: number(input.percentage, 1, 100, 'the advance percentage'),
     minimumPaise: number(input.minimumPaise, 0, 100000000, 'the minimum advance'),
-    balanceDays: number(input.balanceDays, 0, 30, 'the balance deadline') };
+    balanceDays: number(input.balanceDays, 0, 30, 'the balance deadline'),
+    ...(input.balanceAtCompletion === true && { balanceAtCompletion: true }),
+    ...(input.advanceType === 'fixed' && { advanceType: 'fixed',
+      fixedAdvancePaise: number(input.fixedAdvancePaise, 100, 100000000, 'the fixed advance') }) };
 }
 async function settings(publishedCatalog) {
   const stored = (await SiteContent.findById(key).lean())?.data;
@@ -99,14 +102,16 @@ async function saveSettings(input) {
 }
 
 function routeDay(title, stops, profile) {
-  const coordinates = stops.map((place) => place.coordinates).filter(Boolean);
+  const points = stops.filter((place) => place.coordinates);
   const radians = (degrees) => degrees * Math.PI / 180;
-  for (const [index, [lat, lng]] of coordinates.entries()) {
-    for (const [otherLat, otherLng] of coordinates.slice(index + 1)) {
+  for (const [index, stop] of points.entries()) {
+    const [lat, lng] = stop.coordinates;
+    for (const other of points.slice(index + 1)) {
+      const [otherLat, otherLng] = other.coordinates;
       const a = Math.sin(radians(otherLat - lat) / 2) ** 2 +
         Math.cos(radians(lat)) * Math.cos(radians(otherLat)) * Math.sin(radians(otherLng - lng) / 2) ** 2;
       if (2 * 6371 * Math.asin(Math.min(1, Math.sqrt(a))) > profile.maxDistanceKm) {
-        throw httpError(409, 'Two selected stops are farther apart than the daily distance limit. Separate the stops across more days or remove one to continue online.');
+        throw httpError(409, stop.title + ' and ' + other.title + ' exceed the daily distance limit together. Put them on separate days or remove one stop.');
       }
     }
   }
@@ -159,8 +164,10 @@ function customPricing(body, config, published, setups) {
   const stops = [...new Set(array(body.custom.stops, 23, (stop) => text(stop, 64, true)))];
   const byId = new Map(published.destinations.map((place) => [place.id, place]));
   if (!stops.length) return no('Select at least one sightseeing stop or use the suggested itinerary.');
-  if (stops.some((id) => !byId.has(id) || (body.custom.area !== 'Both cities' && byId.get(id).area !== body.custom.area) ||
-      !custom.allowedStops.includes(id))) return no('At least one stop is outside the approved route. Remove that stop or request a quote.');
+  const unsupported = stops.filter((id) => !byId.has(id) || (body.custom.area !== 'Both cities' && byId.get(id).area !== body.custom.area) ||
+      !custom.allowedStops.includes(id));
+  if (unsupported.length) return no(unsupported.map((id) => byId.get(id)?.title || 'An unlisted stop').join(', ') +
+      ' cannot be booked online for this route. Choose an approved stop or request a quote.');
   const itinerary = makeItinerary(stops.map((id) => byId.get(id)), duration, custom);
   if (body.notes || body.custom.special || body.custom.flexible || body.custom.manual) return no('The team needs to review your special arrangements before you pay.');
   const baseVehicle = custom.vehicleId || 'sedan';
@@ -262,8 +269,10 @@ function directLocations(travel) {
 
 function checkoutQuote(price, config) {
   const rules = config.packages?.[price.packageId] || config;
-  const balanceDeadline = new Date(isoDay(price.date, -rules.balanceDays) + 'T23:59:59+05:30').toISOString();
-  const required = Math.min(price.totalPaise, Math.max(100, rules.minimumPaise, Math.ceil(price.totalPaise * rules.percentage / 100)));
+  const balanceDeadline = new Date(isoDay(price.date, rules.balanceAtCompletion ? price.duration - 1 : -rules.balanceDays) + 'T23:59:59+05:30').toISOString();
+  const amount = rules.advanceType === 'fixed' ? rules.fixedAdvancePaise
+    : Math.max(rules.minimumPaise, Math.ceil(price.totalPaise * rules.percentage / 100));
+  const required = Math.min(price.totalPaise, Math.max(100, amount));
   const advancePaise = rules.advanceEnabled && Date.parse(balanceDeadline) > Date.now() + holdSeconds * 1000 &&
     price.totalPaise - required >= 100 ? required : null;
   return { advancePaise, balanceDeadline };
@@ -325,4 +334,4 @@ function bookedInclusions(price) {
   return [...new Set(inclusions)];
 }
 
-module.exports = { enabled, settings, saveSettings, publicProfiles, customPricing, requirements, availability, directLocations, checkoutQuote, calendar, saveCalendar, holdSeconds, nowSeconds, bookedInclusions };
+module.exports = { enabled, settings, saveSettings, publicProfiles, customPricing, makeItinerary, requirements, availability, directLocations, checkoutQuote, calendar, saveCalendar, holdSeconds, nowSeconds, bookedInclusions };

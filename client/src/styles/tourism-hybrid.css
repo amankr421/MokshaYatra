@@ -83,6 +83,23 @@
 .hybrid-records li > div, .hybrid-detail { min-width: 0; overflow-wrap: anywhere; }
 .hybrid-records li p { font-size: .83rem; }
 .tour-status-badge { display: inline-block; border-radius: 1rem; padding: .18rem .55rem; background: #f5e8cf; color: var(--tour-brand, #682018); font-weight: 600; }
+.booking-wide { grid-column: 1 / -1; }
+.booking-step-fields { display: grid; gap: 1rem; min-width: 0; }
+.booking-calendar { min-width: 0; grid-column: 1 / -1; max-width: 29rem; color: var(--tour-wine); }
+.booking-calendar details { margin-top: .5rem; padding: .75rem; border: 1px solid var(--tour-edge); border-radius: .6rem; background: #fffbef; }
+.booking-calendar summary { cursor: pointer; font-weight: 600; }
+.booking-calendar-nav { display: flex; align-items: center; justify-content: space-between; gap: .35rem; margin-top: .5rem; }
+.booking-calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .2rem; text-align: center; margin: .45rem 0; }
+.booking-calendar button { min-height: 2.25rem; border: 1px solid var(--tour-edge); border-radius: .35rem; background: #fff8e7; color: inherit; cursor: pointer; padding: 0 .25rem; }
+.booking-calendar button:disabled { border-color: transparent; background: #f3efe6; color: #75695c; cursor: default; }
+.booking-calendar button[aria-pressed="true"] { background: #682018; color: #fff8e7; }
+.booking-calendar-nav button { min-width: 2.4rem; }
+.booking-issues { padding: .85rem; border-inline-start: 3px solid #b6812d; border-radius: .35rem; background: #f9edd6; color: #4b271e; }
+.booking-issues h4 { margin: 0 0 .5rem; }
+.booking-issues ul { padding: 0; margin: 0; list-style: none; }
+.booking-issues li { padding: .38rem 0; border-bottom: 1px solid #e5d5b8; }
+.booking-issue-link { display: inline-block; margin-inline-start: .4rem; padding: .2rem .3rem; border: 0; background: transparent; color: #682018; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.planner-choice-status { color: #594031; font-weight: 600; }
 .hybrid-pricing-select select { margin-inline-start: .5rem; max-width: 100%; }
 .hybrid-management .tour-form { padding: clamp(.75rem, 2vw, 1.35rem); }
 .hybrid-detail ol { padding-inline-start: 1.2rem; }

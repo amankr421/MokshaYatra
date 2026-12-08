@@ -75,10 +75,16 @@ export function AvailabilityCalendar({ run, busy }) {
 function PaymentPolicy({ rules, update }) {
   return <div className="tour-form-grid">
     <label className="tour-check"><input type="checkbox" checked={rules.advanceEnabled} onChange={(e) => update('advanceEnabled', e.target.checked)} />Offer advance payment</label>
-    <label>Advance percentage<input required type="number" min="1" max="100" value={rules.percentage} onChange={(e) => update('percentage', Number(e.target.value))} /></label>
-    <label>Minimum advance in INR<input required type="number" min="0" max="1000000" step=".01" value={rules.minimumPaise / 100}
-      onChange={(e) => update('minimumPaise', Math.round(Number(e.target.value) * 100))} /></label>
-    <label>Balance due this many days before travel<input required type="number" min="0" max="30" value={rules.balanceDays} onChange={(e) => update('balanceDays', Number(e.target.value))} /></label>
+    <label>Advance calculation<select value={rules.advanceType || 'percentage'} onChange={(e) => update('advanceType', e.target.value)}>
+      <option value="percentage">Percentage of total</option><option value="fixed">Fixed amount</option>
+    </select></label>
+    {rules.advanceType === 'fixed' ? <label>Fixed advance in INR<input required type="number" min="1" step=".01" value={(rules.fixedAdvancePaise || 0) / 100}
+      onChange={(e) => update('fixedAdvancePaise', Math.round(Number(e.target.value) * 100))} /></label>
+      : <label>Advance percentage<input required type="number" min="1" max="100" value={rules.percentage} onChange={(e) => update('percentage', Number(e.target.value))} /></label>}
+    {rules.advanceType !== 'fixed' && <label>Minimum advance in INR<input required type="number" min="0" max="1000000" step=".01" value={rules.minimumPaise / 100}
+      onChange={(e) => update('minimumPaise', Math.round(Number(e.target.value) * 100))} /></label>}
+    <label className="tour-check"><input type="checkbox" checked={!!rules.balanceAtCompletion} onChange={(e) => update('balanceAtCompletion', e.target.checked)} />Balance due on the last trip day</label>
+    {!rules.balanceAtCompletion && <label>Balance due this many days before travel<input required type="number" min="0" max="30" value={rules.balanceDays} onChange={(e) => update('balanceDays', Number(e.target.value))} /></label>}
   </div>
 }
 
@@ -123,7 +129,8 @@ export function DirectCheckoutSettings({ run, busy }) {
       }
       return <details key={id}><summary>{pack?.title || area} · payment and custom route</summary>
         <label className="tour-check"><input type="checkbox" checked={!!draft.packages[id]} onChange={(e) =>
-          updatePolicy(e.target.checked ? { advanceEnabled: draft.advanceEnabled, percentage: draft.percentage, minimumPaise: draft.minimumPaise, balanceDays: draft.balanceDays } : null)} />Use package-specific payment rules</label>
+          updatePolicy(e.target.checked ? { advanceEnabled: draft.advanceEnabled, percentage: draft.percentage, minimumPaise: draft.minimumPaise,
+            balanceDays: draft.balanceDays, advanceType: draft.advanceType, fixedAdvancePaise: draft.fixedAdvancePaise, balanceAtCompletion: draft.balanceAtCompletion } : null)} />Use package-specific payment rules</label>
         {draft.packages[id] && <PaymentPolicy rules={draft.packages[id]} update={(key, value) => updatePolicy({ ...draft.packages[id], [key]: value })} />}
         <label className="tour-check"><input type="checkbox" checked={profile.enabled} onChange={(e) => updateProfile(area, { enabled: e.target.checked })} />Allow configured custom trips for {area}</label>
         {profile.enabled && <>

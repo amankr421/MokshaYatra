@@ -36,6 +36,7 @@ function validateSetup(input) {
     vehicleCapacity: integer(input.vehicleCapacity, 1, 40, 'the standard vehicle capacity'),
     ...(input.luggageCapacity != null && { luggageCapacity: integer(input.luggageCapacity, 0, 40, 'standard luggage capacity') }),
     leadDays: integer(input.leadDays, 0, 60, 'the minimum advance booking days'),
+    maxAdvanceDays: integer(input.maxAdvanceDays ?? 366, input.leadDays, 366, 'the last advance booking day'),
     terms: text(input.terms, 2000, true), addons,
   };
 }
@@ -48,7 +49,7 @@ async function readSetups() {
 function setupFor(item, setups, includeDisabled = false) {
   const stored = setups.get(item.id);
   if (!stored) return { enabled: false, maxPeople: 4, addons: [] };
-  return { ...stored, earliest: shiftDate(stored.leadDays),
+  return { ...stored, earliest: shiftDate(stored.leadDays), latest: shiftDate(stored.maxAdvanceDays ?? 366),
     enabled: includeDisabled ? stored.enabled : stored.enabled && !!item.pricePaise,
     addons: includeDisabled ? stored.addons : stored.addons.filter((extra) => extra.enabled) };
 }
@@ -62,7 +63,7 @@ async function saveSetup(id, input) {
 function calculate(item, setup, fields, included = new Set()) {
   if (!item?.pricePaise || !setup?.enabled) throw httpError(409, 'Standard booking is currently unavailable. Request a custom quotation.');
   const date = dateOnly(fields.date);
-  if (date < setup.earliest || date > shiftDate(366)) throw httpError(400, 'Choose a travel date within the booking window.');
+  if (date < setup.earliest || date > (setup.latest || shiftDate(366))) throw httpError(400, 'Choose a travel date within the booking window.');
   const adults = integer(fields.adults, 1, setup.maxPeople, 'the number of adults');
   const children = integer(fields.children, 0, setup.maxPeople - adults, 'the group size');
   const people = adults + children;
@@ -120,8 +121,11 @@ function calculate(item, setup, fields, included = new Set()) {
     if (luggageCapacity != null && luggage > luggageCapacity) throw httpError(400, 'Choose a vehicle with enough luggage space or request a custom quote.');
   }
   const totalPaise = integer(items.reduce((sum, item) => sum + item.amountPaise, 0), 100, 100000000, 'the booking total');
+  const itinerary = additionalDays ? [...item.days, ...Array.from({ length: additionalDays }, () => ({
+    title: 'Additional local sightseeing', stops: [], text: 'Sightseeing within the package area and the agreed daily limits.',
+  }))] : item.days;
   return { packageId: item.id, date, adults, children, duration, selections, items, totalPaise,
-    inclusions: item.inclusions, exclusions: item.exclusions, itinerary: item.days, terms: setup.terms };
+    inclusions: item.inclusions, exclusions: item.exclusions, itinerary, terms: setup.terms };
 }
 
 module.exports = { standardIds, readSetups, setupFor, saveSetup, validateSetup, calculate, shiftDate };
