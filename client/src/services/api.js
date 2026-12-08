@@ -56,6 +56,12 @@ export function downloadMyReceipt(id, transferId, token) {
   }).then((res) => res.data)
 }
 
+export function downloadMyConfirmation(id, token) {
+  return api.get(`/api/bookings/${encodeURIComponent(id)}/confirmation`, {
+    headers: auth(token), responseType: 'blob',
+  }).then((res) => res.data)
+}
+
 export function saveTripPlan(id, fields) {
   return api.put(`/api/bookings/${encodeURIComponent(id)}/trip`, fields).then((res) => res.data)
 }

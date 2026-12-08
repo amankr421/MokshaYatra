@@ -7,7 +7,7 @@ import { TourismInbox } from './TourismAdmin'
 import { AvailabilityCalendar, DirectCheckoutSettings } from './TourismCheckoutAdmin'
 import '../styles/tourism-hybrid.css'
 
-const tabs = { overview: 'Overview', payments: 'Verify Payments', confirmed: 'Confirmed Bookings', balance: 'Balance Due',
+const tabs = { overview: 'Overview', active: 'Active Requests', payments: 'Verify Payments', confirmed: 'Confirmed Bookings', balance: 'Balance Due',
   upcoming: 'Upcoming Trips', calendar: 'Availability Calendar', pricing: 'Pricing and Services',
   enquiries: 'Exceptional Requests and Quotations', history: 'Completed and Cancelled' }
 const stages = { requested: 'Awaiting availability', available: 'Approved · payment not requested', offer_pending: 'Revised offer awaiting customer', payment_requested: 'Payment requested',
@@ -19,7 +19,14 @@ const units = { trip: 'Per trip', person: 'Per person', room: 'Per room', night:
 const pricingFields = (item) => ({ enabled: false, maxPeople: 4, vehicleCapacity: 4, leadDays: 1, terms: '', addons: [], ...item.standard })
 const baseFields = (item, base) => ({ base, priceApproved: item.priceApproved === true, inclusions: item.inclusions, exclusions: item.exclusions })
 const message = (error) => error.response?.data?.message || 'Could not complete the request. Try again.'
-const stageFor = (item) => item.status !== 'pending' ? stages[item.status] || item.status : stages[item.tourismStage] || 'Awaiting payment'
+const stageFor = (item) => {
+  if (['completed', 'cancelled'].includes(item.status)) return stages[item.status]
+  if (item.payment.status === 'pending') return 'Transfer awaiting verification'
+  if (item.status === 'confirmed') return item.payment.remainingAmount > 0 ? 'Confirmed · balance due' : 'Confirmed · paid'
+  if (item.tourismCheckout) return item.tourismCheckout.expires <= Date.now() / 1000
+    ? 'Unpaid · hold expired' : 'Awaiting payment · capacity held'
+  return stages[item.tourismStage] || 'Awaiting review'
+}
 
 function PricingEditor({ item, busy, run }) {
   const [catalog, setCatalog] = useState(item)
@@ -184,8 +191,10 @@ function BookingList({ queue, revision, reload, run, busy, onOpenBooking, sessio
         ['Balance', formatINR(payment.remainingAmount || 0)],
       ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
       {selected.tourismCheckout?.balanceDeadline && payment.remainingAmount > 0 && <p>Balance due {formatDate(selected.tourismCheckout.balanceDeadline)} (India time)</p>}
-      {selected.tourismCheckout && <p>{payment.status === 'pending' ? 'Next: verify the submitted transfer.' : payment.remainingAmount > 0
-        ? 'Waiting for the customer’s payment.' : 'Payment complete.'}</p>}
+      {selected.tourismCheckout && !['cancelled', 'completed'].includes(selected.status) && <p>
+        {payment.status === 'pending' ? 'Next: verify the submitted transfer.' : selected.status === 'pending' && selected.tourismCheckout.expires <= Date.now() / 1000
+          ? 'The unpaid hold expired and its capacity was released.' : payment.remainingAmount > 0 ? 'Waiting for the customer’s payment.' : 'Payment complete.'}
+      </p>}
       {selected.tourismTravel && <p>Pickup {selected.tourismTravel.pickup} · Drop-off {selected.tourismTravel.drop} {selected.tourismTravel.notes}</p>}
       {selected.tourismTravel?.dietary && <p>Dietary preferences · {selected.tourismTravel.dietary}</p>}
       {selected.tourismPricing && <TourPrice price={selected.tourismPricing} />}
@@ -236,9 +245,14 @@ function BookingList({ queue, revision, reload, run, busy, onOpenBooking, sessio
     {!result && !error && <p role="status">Loading bookings…</p>}
     {result?.data.length === 0 && <p>No tourism bookings match.</p>}
     <ul className="hybrid-records">{result?.data.map((item) => <li key={item.bookingId}><div><strong>{item.package.type}</strong>
-      <p>{item.bookingId} · {item.name} · {formatDate(item.travelDate)} · {stageFor(item)}</p>
+      <p><span className="tour-status-badge">{stageFor(item)}</span></p>
+      <p>{item.bookingId} · {item.name} · {formatDate(item.travelDate)}</p>
       <p>{formatINR(item.package.price)} total · {formatINR(item.payment.paidAmount || 0)} verified · {formatINR(item.payment.remainingAmount || 0)} due</p></div>
-      <button type="button" className="tour-button tour-button-outline" onClick={() => setSelected(item)}>View booking</button></li>)}</ul>
+      <div className="tour-actions">
+        <button type="button" className="tour-button tour-button-outline" onClick={() => setSelected(item)}>Review booking</button>
+        {item.payment.status === 'pending' && <button type="button" className="tour-button" disabled={busy}
+          onClick={() => run(() => onOpenBooking(item.bookingId))}>Verify payment</button>}
+      </div></li>)}</ul>
     {result && (page > 1 || page * result.limit < result.total) && <nav className="enquiry-pagination" aria-label="Tourism booking pages">
       <button type="button" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button><span>Page {page}</span>
       <button type="button" disabled={page * result.limit >= result.total} onClick={() => setPage(page + 1)}>Next</button></nav>}
@@ -283,7 +297,7 @@ export default function TourismManagement({ sessionExpired, onOpenBooking, booki
     </div>
       {exception !== 'legacy' && <TourismInbox key={exception} quotations={exception === 'quotes'} sessionExpired={sessionExpired} onOpenBooking={onOpenBooking} bookingRevision={bookingRevision} />}
     </>}
-    {(['payments', 'confirmed', 'balance', 'upcoming', 'history'].includes(tab) || (tab === 'enquiries' && exception === 'legacy')) &&
+    {(['active', 'payments', 'confirmed', 'balance', 'upcoming', 'history'].includes(tab) || (tab === 'enquiries' && exception === 'legacy')) &&
       <BookingList key={tab} queue={tab === 'enquiries' ? 'legacy' : tab} revision={revision + bookingRevision}
       reload={reload} busy={busy} run={run} onOpenBooking={onOpenBooking} sessionExpired={sessionExpired} />}
     {tab === 'pricing' && <><Pricing run={run} busy={busy} error={error} /><DirectCheckoutSettings run={run} busy={busy} /></>}

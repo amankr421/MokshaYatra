@@ -29,19 +29,23 @@ async function priceRequest(fields) {
       return { item, price: calculate(item, setupFor(item, setups), fields) };
     };
     const { item, price } = fields.custom ? checkout.customPricing(fields, config, published, setups) : calculatePrice();
+    price.inclusions = checkout.bookedInclusions(price);
     price.terms = price.terms.replace(
       'Requests depend on availability, supplier-cost confirmation and staff approval. Prices apply to the stated group and agreed itinerary. Optional services are separate. Payment opens only after approval and you must accept any revised price.',
       'Prices apply to the stated group and agreed itinerary. Optional services are separate. Checkout opens when the selected dates and services can be reserved. Any additional charge after booking requires your agreement.',
     );
     const travel = detailsFor(fields, price);
-    if ([travel.pickup, travel.drop].some((location) => /outstation|patna|varanasi|rajgir|nalanda/i.test(location))) {
-      throw httpError(409, 'Outstation transportation needs a custom quotation.');
-    }
+    checkout.directLocations(travel);
     const resources = checkout.requirements(price, travel);
     const settings = await getPaymentSettings();
+    const missing = !config.closed && paymentMethods(settings).length ? await checkout.availability(resources) : [];
+    const resourceLabels = new Map([
+      ['bookings', 'tour capacity'], ['sedan', 'AC sedan'], ...price.selections.map((service) => [service.id, service.label]),
+    ]);
+    const missingLabel = missing.length ? (resourceLabels.get(missing[0].resource) || 'selected vehicle') + ' on ' + missing[0].day : '';
     const reason = config.closed ? 'Direct checkout is temporarily closed.'
       : !paymentMethods(settings).length ? 'Payment instructions are currently unavailable.'
-      : !await checkout.availability(resources) ? 'The team needs to confirm availability for these dates and services.' : '';
+      : missing.length ? 'Confirmed capacity is missing for ' + missingLabel + '. Try another date, change an optional service, or request a quote.' : '';
     const payment = checkout.checkoutQuote(price, config);
     return { item, price, travel, resources, reason, mode: settings.mode, payment,
       priceKey: hash(JSON.stringify({ price, travel, payment, mode: settings.mode })) };
@@ -66,7 +70,8 @@ function detailsFor(body, price) {
         .some(([location, selected]) => selected && !/\bgaya\b.*\bairport\b/i.test(location))))) {
     throw httpError(400, 'Request a custom quote for upgraded vehicles or airport transfers outside Gaya Airport.');
   }
-  if (airportTrips !== (airport?.transfers || 0) || (/airport/i.test(pickup) && !airportPickup) || (/airport/i.test(drop) && !airportDrop)) {
+  if (airportTrips !== (airport?.transfers || 0) ||
+      (body.checkout !== true && ((/airport/i.test(pickup) && !airportPickup) || (/airport/i.test(drop) && !airportDrop)))) {
     throw httpError(400, 'Select the configured airport service and match the number of airport transfers to your pickup and drop.');
   }
   return { name, mobile, pickup, drop, airportPickup, airportDrop, luggage: body.luggage, notes: text(body.notes, 650),
@@ -115,7 +120,7 @@ router.post('/standard/bookings', requireAuth, tourismLimiter, asyncHandler(asyn
       bookingId, service: 'tourism', userId: req.user.id, tourismStage: hold ? 'payment_requested' : 'requested', tourismPricing: price,
       ...(hold && { tourismCheckout: hold }),
       name, email: user.email, mobile, peopleCount: price.adults + price.children,
-      travelDate: new Date(price.date), package: { type: item.title, price: amount },
+      travelDate: new Date(price.date), package: { type: body.custom ? price.items[0].label : item.title, price: amount },
       trip: { pickupPoint: travel.pickup },
       tourismTravel: travel,
       tourismActivity: [{ stage: hold ? 'payment_requested' : 'requested', at: new Date() }],
@@ -131,8 +136,9 @@ router.post('/standard/bookings', requireAuth, tourismLimiter, asyncHandler(asyn
 }));
 
 router.get('/checkout/options', asyncHandler(async (_req, res) => {
-  const config = await checkout.settings();
-  res.json({ custom: config.custom, closed: config.closed });
+  const [published, setups] = await Promise.all([catalog(), readSetups()]);
+  const config = await checkout.settings(published);
+  res.json({ custom: checkout.publicProfiles(config, published, setups), closed: config.closed });
 }));
 router.get('/admin/checkout', admin, asyncHandler(async (_req, res) => res.json(await checkout.settings())));
 router.put('/admin/checkout', admin, asyncHandler(async (req, res) => res.json(await checkout.saveSettings(req.body || {}))));
@@ -219,7 +225,7 @@ router.get('/admin/overview', admin, asyncHandler(async (_req, res) => {
 router.get('/admin/bookings', admin, asyncHandler(async (req, res) => {
   const page = pageNumber(req.query.page);
   const search = text(req.query.search, 100);
-  const stage = choice(req.query.stage, ['requested', 'available', 'offer_pending', 'payment_requested', 'rejected', 'confirmed', 'completed', 'cancelled', 'payments', 'balance', 'upcoming'], '');
+  const stage = choice(req.query.stage, ['active', 'requested', 'available', 'offer_pending', 'payment_requested', 'rejected', 'confirmed', 'completed', 'cancelled', 'payments', 'balance', 'upcoming'], '');
   const filter = { ...bookingFilter };
   if (search) {
     const expression = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
@@ -228,6 +234,9 @@ router.get('/admin/bookings', admin, asyncHandler(async (req, res) => {
   if (stage === 'payments') {
     filter.status = { $in: ['pending', 'contacted', 'confirmed', 'completed'] };
     filter['payment.status'] = 'pending';
+  } else if (stage === 'active') {
+    filter.status = { $in: ['pending', 'contacted'] };
+    filter.tourismStage = { $ne: 'rejected' };
   } else if (stage === 'balance' || stage === 'upcoming') {
     filter.status = stage === 'balance' ? { $in: ['confirmed', 'completed'] } : 'confirmed';
     if (stage === 'balance') filter['payment.remainingAmount'] = { $gt: 0 };

@@ -82,6 +82,7 @@
 .hybrid-records li { display: flex; justify-content: space-between; align-items: center; gap: .55rem; border-bottom: 1px solid #e5d5b8; padding-block: .62rem; }
 .hybrid-records li > div, .hybrid-detail { min-width: 0; overflow-wrap: anywhere; }
 .hybrid-records li p { font-size: .83rem; }
+.tour-status-badge { display: inline-block; border-radius: 1rem; padding: .18rem .55rem; background: #f5e8cf; color: var(--tour-brand, #682018); font-weight: 600; }
 .hybrid-pricing-select select { margin-inline-start: .5rem; max-width: 100%; }
 .hybrid-management .tour-form { padding: clamp(.75rem, 2vw, 1.35rem); }
 .hybrid-detail ol { padding-inline-start: 1.2rem; }
@@ -117,7 +118,7 @@
   .planner-card-copy { padding: .48rem; }
   .planner-card-copy strong { font-size: .82rem; }
 }
-#book-tour, #compare-tours, #my-tour-bookings { scroll-margin-top: 5.25rem; }
+#book-tour, #compare-tours, #my-tour-bookings, .planner, .planner .hybrid-step-title { scroll-margin-top: 5.25rem; }
 @media (max-width: 760px) {
   .hybrid-wizard-layout, .hybrid-inclusions { grid-template-columns: minmax(0, 1fr); }
   .hybrid-summary { position: static; }

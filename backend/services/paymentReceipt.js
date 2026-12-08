@@ -105,4 +105,12 @@ async function streamReceipt(res, booking, transfer, demo) {
   res.attachment(receiptFilename(booking, transfer)).type('application/pdf').send(buffer);
 }
 
-module.exports = { streamReceipt, configureReceipt: (render) => { workerReceipt = render; } };
+let workerConfirmation;
+async function streamConfirmation(res, booking, demo) {
+  const buffer = await workerConfirmation(booking, demo, bookingUrl(booking));
+  return res.set('Cache-Control', 'private, no-store')
+    .attachment(booking.bookingId + '-confirmation.pdf').type('application/pdf').send(Buffer.from(buffer));
+}
+
+module.exports = { streamReceipt, streamConfirmation,
+  configureReceipt: (render, confirmation) => { workerReceipt = render; workerConfirmation = confirmation; } };

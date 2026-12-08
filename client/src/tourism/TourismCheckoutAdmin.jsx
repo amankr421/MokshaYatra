@@ -100,7 +100,7 @@ export function DirectCheckoutSettings({ run, busy }) {
   if (!draft) return null
   const change = (key, value) => setDraft((current) => ({ ...current, [key]: value }))
   const profileFor = (area) => draft.custom[area] || { enabled: false, packageId: routes[area],
-    basePaise: 0, vehicleId: 'sedan', maxStopsPerDay: 6, maxDistanceKm: 80, maxHours: 8, included: [], allowedStops: [] }
+    basePaise: 0, vehicleId: 'sedan', maxDuration: 7, maxStopsPerDay: 6, maxDistanceKm: 80, maxHours: 8, included: [], allowedStops: [] }
   const updateProfile = (area, patch) => change('custom', { ...draft.custom, [area]: { ...profileFor(area), ...patch } })
   return <form className="tour-form" onSubmit={(event) => {
     event.preventDefault()
@@ -113,8 +113,7 @@ export function DirectCheckoutSettings({ run, busy }) {
       const pack = options.packages.find((item) => item.id === id)
       const bundled = pricing.find((item) => item.id === id)?.standard.addons.filter((extra) => extra.enabled && ['guide', 'meal', 'other'].includes(extra.kind)) || []
       const profile = profileFor(area)
-      const eligible = new Set(pack?.days.flatMap((day) => [...day.stops, ...(day.alternatives || [])]))
-      const stops = options.destinations.filter((place) => eligible.has(place.id) && place.published &&
+      const stops = options.destinations.filter((place) => place.published &&
         (area === 'Both cities' || place.area === area))
       const updatePolicy = (value) => {
         const packages = { ...draft.packages }
@@ -134,11 +133,19 @@ export function DirectCheckoutSettings({ run, busy }) {
             <label>Included vehicle<select value={profile.vehicleId || 'sedan'} onChange={(e) => updateProfile(area, { vehicleId: e.target.value })}>
               <option value="sedan">AC sedan</option><option value="vehicle-mpv">Family MPV</option><option value="vehicle-suv">Premium SUV</option>
             </select></label>
-            <label>Duration<input readOnly value={(pack?.days.length || 0) + ' day(s), from the base package'} /></label>
+            <label>Maximum trip days<input required type="number" min="1" max="7" value={profile.maxDuration ?? 7}
+              onChange={(e) => updateProfile(area, { maxDuration: Number(e.target.value) })} /></label>
+            <label>Additional sightseeing per day in INR
+              <input type="number" min="1" step=".01" value={profile.dayRatePaise == null ? '' : profile.dayRatePaise / 100}
+                onChange={(e) => updateProfile(area, { dayRatePaise: e.target.value === '' ? null : Math.round(Number(e.target.value) * 100) })} />
+              <small>The base covers {pack?.days.length || 1} day(s). Leave blank to use the approved additional sightseeing service rate.</small>
+            </label>
             {[['maxStopsPerDay', 'Stops per day', 12], ['maxDistanceKm', 'Distance limit per day (km)', 150], ['maxHours', 'Sightseeing hours per day', 12]].map(([key, label, max]) => <label key={key}>{label}
               <input required type="number" min="1" max={max} value={profile[key]} onChange={(e) => updateProfile(area, { [key]: Number(e.target.value) })} />
             </label>)}
           </div>
+          {area === 'Both cities' && <label className="tour-check"><input type="checkbox" checked={!!profile.allowMixedDay}
+            onChange={(e) => updateProfile(area, { allowMixedDay: e.target.checked })} />Allow same-day visits in both cities after verifying the route</label>}
           <label>Base inclusions, one per line<textarea rows={3} value={profile.included.join('\n')}
             onChange={(e) => updateProfile(area, { included: e.target.value.split('\n') })} /></label>
           <fieldset><legend>Include these priced services at no extra charge</legend>
@@ -148,6 +155,7 @@ export function DirectCheckoutSettings({ run, busy }) {
                 ? [...(profile.includedAddons || []), extra.id] : profile.includedAddons.filter((id) => id !== extra.id) })} />{extra.label}</label>)}
           </fieldset>
           <fieldset><legend>Stops approved for this route</legend>
+            <p>Only approve stops the operator can serve within the daily distance and time limits. When verified coordinates are available, checkout also checks the minimum distance between stops.</p>
             {stops.map((place) => <label className="tour-check" key={place.id}><input type="checkbox" checked={profile.allowedStops.includes(place.id)} onChange={(e) =>
               updateProfile(area, { allowedStops: e.target.checked ? [...profile.allowedStops, place.id] : profile.allowedStops.filter((stop) => stop !== place.id) })} />{place.title}</label>)}
           </fieldset>

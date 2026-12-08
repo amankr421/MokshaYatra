@@ -4,7 +4,7 @@ const { Booking, RetiredPaymentReference, User } = require('../persistence');
 const packages = require('../config/packages');
 const httpError = require('../services/httpError');
 const { getPaymentSettings, updatePaymentSettings, paymentMethods, instructions } = require('../services/paymentSettings');
-const { streamReceipt } = require('../services/paymentReceipt');
+const { streamReceipt, streamConfirmation } = require('../services/paymentReceipt');
 const { workersAi } = require('../services/workersAi');
 
 const REQUEST_KEY = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -524,6 +524,17 @@ async function downloadOwnReceipt(req, res) {
   await streamReceipt(res, booking, transfer, bookingPaymentMode(booking) === 'demo');
 }
 
+async function downloadOwnConfirmation(req, res) {
+  const booking = await Booking.findOne({
+    bookingId: req.params.bookingId, userId: req.user.id, service: 'tourism', ...Booking.activeFilter(),
+  });
+  if (!booking || !['confirmed', 'completed'].includes(booking.status) ||
+      !booking.payment.transfers?.some((transfer) => transfer.status === 'approved')) {
+    throw httpError(404, 'Booking confirmation is available after payment verification.');
+  }
+  await streamConfirmation(res, booking, bookingPaymentMode(booking) === 'demo');
+}
+
 function tripText(value, maximum) {
   if (typeof value !== 'string' || value.trim().length > maximum) throw httpError(400, 'A trip detail is too long or invalid.');
   return value.trim();
@@ -578,5 +589,5 @@ module.exports = {
   getBookingConfig, createBooking, getAllBookings, getBookingStats, getCustomers, getMyBookings, getBookingById,
   getDeletedBookings, trashBooking, restoreBooking,
   submitTransfer, getPaymentSummary, reviewTransfer, updateBookingStatus,
-  getPaymentLink, downloadReceipt, downloadOwnReceipt, readSettings, saveSettings, updateTripPlan,
+  getPaymentLink, downloadReceipt, downloadOwnReceipt, downloadOwnConfirmation, readSettings, saveSettings, updateTripPlan,
 };

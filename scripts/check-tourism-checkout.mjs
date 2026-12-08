@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createHmac, randomUUID } from 'node:crypto'
-import { readdirSync } from 'node:fs'
+import { readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
@@ -163,7 +163,52 @@ useFixture((db) => {
 assert.equal((await checkout(expiring, other)).payment, null)
 await transfer(expiring, other, 62475, 'DEMOEXPIRED1', 409)
 assert.equal((await estimate(future, owner)).checkout.available, true)
+useFixture((db) => db.exec('DELETE FROM request_limits'))
+const twoDay = {
+  ...fields, date: day(18), drop: 'Hotel · Local stay',
+  custom: { area: 'Bodh Gaya', duration: 2, stops: ['mahabodhi-temple', 'great-buddha-statue'], vehicle: 'vehicle-suv' },
+  services: [{ id: 'vehicle-suv' }, { id: 'hotel-premium', rooms: 1, nights: 1 }, { id: 'guide-english' }, { id: 'meal-full' }],
+}
+const bodh = { ...defaults.custom['Bodh Gaya'], maxDuration: 7 }
+const both = { ...defaults.custom['Both cities'], maxDuration: 7 }
+policy.custom = { ...policy.custom, 'Bodh Gaya': bodh, 'Both cities': both }
+await send('PUT', api + '/admin/checkout', 200, policy, 'admin')
+await config(day(18), { bookings: 1, 'vehicle-suv': 1, 'hotel-premium': 1, 'guide-english': 1, 'meal-full': 2 })
+const missingDay = await estimate(twoDay, owner)
+assert.equal(missingDay.checkout.available, false)
+assert.ok(missingDay.checkout.reason.includes(day(19)))
+await config(day(19), { bookings: 1, 'vehicle-suv': 1, 'guide-english': 1, 'meal-full': 2 })
+const multi = await estimate(twoDay, owner)
+assert.equal(multi.checkout.available, true)
+assert.equal(multi.totalPaise, 2109300)
+assert.equal(multi.checkout.advancePaise, 527325)
+assert.equal(multi.itinerary.length, 2)
+assert.match(multi.inclusions.join(' '), /Premium SUV .*Premium hotel .*English-speaking guide .*Full meal plan/)
+assert.doesNotMatch(multi.inclusions.join(' '), /private AC sedan/i)
+const seven = await estimate({ ...twoDay, services: [], custom: { ...twoDay.custom, duration: 7, vehicle: 'sedan' } }, owner)
+assert.equal(seven.itinerary.length, 7)
+assert.equal(seven.totalPaise, 299900 * 7)
+await estimate({ ...twoDay, pickup: 'Hotel · Patna', custom: { ...twoDay.custom } }, owner, 409)
+const mixed = await estimate({ ...twoDay, services: [], custom: { area: 'Both cities', duration: 1, stops: ['vishnupad-temple', 'mahabodhi-temple'], vehicle: 'sedan' } }, owner, 409)
+assert.match(mixed.message, /at least 2 days/)
+bodh.maxDuration = 1
+await send('PUT', api + '/admin/checkout', 200, policy, 'admin')
+assert.match((await estimate(twoDay, owner, 409)).message, /up to 1 day online/)
+bodh.maxDuration = 7
+await send('PUT', api + '/admin/checkout', 200, policy, 'admin')
+const multiKey = randomUUID()
+const multiId = (await submit(twoDay, multi, owner, 'advance', 201, multiKey)).bookingId
+assert.equal((await submit(twoDay, multi, owner, 'advance', 200, multiKey)).bookingId, multiId)
+assert.equal((await estimate(twoDay, other)).checkout.available, false)
+await send('GET', payPath(multiId) + '/confirmation', 404, null, owner)
+const multiRef = 'MULTIDAY' + randomUUID().replaceAll('-', '').slice(0, 16)
+await transfer(multiId, owner, 527325, multiRef)
+await verify(multiId, owner, multiRef)
+await send('GET', payPath(multiId) + '/confirmation', 404, null, other)
+const confirmation = await send('GET', payPath(multiId) + '/confirmation', 200, null, owner)
+assert.equal(confirmation.subarray(0, 5).toString(), '%PDF-')
+if (process.env.TOURISM_CONFIRMATION_SAMPLE) writeFileSync(process.env.TOURISM_CONFIRMATION_SAMPLE, confirmation)
 const { paymentMode, packages } = await send('GET', '/api/bookings/config', 200)
 assert.equal(paymentMode, 'demo')
 assert.deepEqual(Object.keys(packages).sort(), ['Gold', 'Platinum', 'Silver'])
-console.log('Direct checkout passed: concurrent capacity, expiry, custom pricing, advance and balance, full payment, duplicate and overpayment rejection, receipts, notifications, and admin queues.')
+console.log('Direct checkout passed: concurrent capacity, expiry, one-to-seven-day custom pricing, daily capacity, advance and balance, full payment, duplicate and overpayment rejection, PDF confirmation and receipts, notifications, and admin queues.')

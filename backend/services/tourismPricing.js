@@ -111,7 +111,7 @@ function calculate(item, setup, fields, included = new Set()) {
     if (extra.kind === 'vehicle') { capacity = extra.capacity; luggageCapacity = extra.luggageCapacity; }
     const ratePaise = included.has(extra.id) ? 0 : extra.amountPaise;
     items.push({ label: included.has(extra.id) ? extra.label + ' (included)' : extra.label, unit: extra.unit, quantity, ratePaise, amountPaise: quantity * ratePaise });
-    selections.push({ id: extra.id, label: extra.label, kind: extra.kind,
+    selections.push({ id: extra.id, label: extra.label, kind: extra.kind, unit: extra.unit,
       ...(extra.kind === 'hotel' && { rooms, nights, ...stay }), ...(extra.kind === 'airport' && { transfers }), ...(extra.kind === 'sightseeing' && { days: entry.days }) });
   }
   if (people > capacity) throw httpError(400, 'Choose a vehicle with enough seats for this group.');

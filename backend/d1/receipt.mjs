@@ -94,3 +94,104 @@ export async function renderReceipt(booking, transfer, demo, snapshot, tripUrl) 
   text('Quote your booking reference when contacting MokshaYatra.', 48, 34, { size: 9 });
   return document.save({ useObjectStreams: false });
 }
+
+export async function renderBookingConfirmation(booking, demo, tripUrl) {
+  const document = await PDFDocument.create();
+  document.setTitle('MokshaYatra booking confirmation');
+  document.setAuthor('MokshaYatra');
+  const regular = await document.embedFont(StandardFonts.Helvetica);
+  const bold = await document.embedFont(StandardFonts.HelveticaBold);
+  document.registerFontkit(fontkit);
+  const international = await document.embedFont(receiptFont, { subset: true });
+  const internationalCharacters = new Set(international.getCharacterSet());
+  const photo = await document.embedJpg(templePhoto);
+  const pricing = booking.tourismPricing || {};
+  const travel = booking.tourismTravel || {};
+  let page, y;
+  function write(value, x, baseline, size = 10, font = regular, color = textColor) {
+    page.drawText(value, { x, y: baseline, size, font, color });
+  }
+  function newPage() {
+    page = document.addPage([595.28, 841.89]);
+    page.drawRectangle({ x: 0, y: 705, width: 596, height: 137, color: maroon });
+    page.drawRectangle({ x: 0, y: 701, width: 596, height: 4, color: gold });
+    const size = photo.scaleToFit(129, 93);
+    page.drawImage(photo, { x: 545 - size.width, y: 723, ...size });
+    write('MokshaYatra', 48, 790, 26, bold, cream);
+    write(demo ? 'DEMO BOOKING CONFIRMATION' : 'BOOKING CONFIRMATION', 48, 760, 13, bold, cream);
+    write(booking.bookingId, 48, 737, 10, regular, cream);
+    write('Open My Bookings', 48, 44, 10, bold, maroon);
+    page.node.addAnnot(document.context.register(document.context.obj({
+      Type: 'Annot', Subtype: 'Link', Rect: [48, 38, 148, 57], Border: [0, 0, 0],
+      A: { Type: 'Action', S: 'URI', URI: PDFString.of(tripUrl) },
+    })));
+    write(String(document.getPageCount()), 538, 44, 10, regular, maroon);
+    y = 673;
+  }
+  function clean(value) {
+    return String(value ?? '').normalize('NFC').replace(/[\u2010-\u2015]/g, '-')
+      .replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/\u20b9/g, 'INR ')
+      .replace(/[\u0000-\u001f\u007f]/g, ' ').trim();
+  }
+  function paragraph(value, { emphasis = false, size = 10, indent = 0 } = {}) {
+    const copy = clean(value);
+    const unicode = /[^\x20-\x7e\xa0-\xff]/u.test(copy);
+    const font = unicode ? international : emphasis ? bold : regular;
+    const safe = unicode ? Array.from(copy, (character) => internationalCharacters.has(character.codePointAt(0)) ? character : '?').join('') : copy;
+    const width = 495 - indent;
+    let line = '';
+    function next() {
+      if (y < 76) newPage();
+      write(line.trimEnd(), 48 + indent, y, size, font);
+      line = '';
+      y -= size + 5;
+    }
+    for (const word of safe.split(/\s+/u)) {
+      if (font.widthOfTextAtSize(line + word, size) > width && line) next();
+      for (const character of word) {
+        if (font.widthOfTextAtSize(line + character, size) > width) next();
+        line += character;
+      }
+      line += ' ';
+    }
+    if (line.trim()) next();
+  }
+  function section(title) {
+    if (y < 107) newPage();
+    y -= 11;
+    page.drawLine({ start: { x: 48, y: y + 10 }, end: { x: 545, y: y + 10 }, thickness: 0.65, color: gold });
+    write(title, 48, y - 5, 12, bold, maroon);
+    y -= 24;
+  }
+  newPage();
+  paragraph(booking.package.type, { emphasis: true, size: 17 });
+  paragraph((booking.status === 'completed' ? 'Completed' : 'Confirmed') + (demo ? ' - sample booking' : ''), { emphasis: true });
+  paragraph('Lead traveller: ' + booking.name + '  |  Group: ' + booking.peopleCount);
+  paragraph('Travel starts: ' + indiaDate.format(new Date(booking.travelDate)) + (pricing.duration ? '  |  Duration: ' + pricing.duration + ' day(s)' : ''));
+  if (travel.pickup || booking.trip?.pickupPoint) paragraph('Pickup: ' + (travel.pickup || booking.trip.pickupPoint));
+  if (travel.drop) paragraph('Drop-off: ' + travel.drop);
+  section('Payment summary');
+  paragraph('Booking total: ' + amount(Math.round(booking.package.price * 100)));
+  paragraph('Verified payments: ' + amount(Math.round((booking.payment.paidAmount || 0) * 100)));
+  const balance = Math.round((booking.payment.remainingAmount || 0) * 100);
+  paragraph('Outstanding balance: ' + amount(balance), { emphasis: true });
+  if (balance > 0 && booking.tourismCheckout?.balanceDeadline) {
+    paragraph('Balance due by: ' + indiaTime.format(new Date(booking.tourismCheckout.balanceDeadline)) + ' IST');
+  }
+  if (pricing.inclusions?.length) {
+    section('Included services');
+    for (const service of pricing.inclusions) paragraph('- ' + service, { indent: 8 });
+  }
+  if (pricing.itinerary?.length || pricing.journey) {
+    section('Your itinerary');
+    for (const [index, day] of (pricing.itinerary || []).entries()) {
+      if (y < 111) newPage();
+      paragraph('Day ' + (index + 1) + ' - ' + day.title, { emphasis: true });
+      if (day.text) paragraph(day.text, { indent: 8 });
+    }
+    if (pricing.journey) paragraph(pricing.journey);
+  }
+  y -= 12;
+  paragraph('Sign in to My Bookings for the latest trip details and individual payment receipts.');
+  return document.save({ useObjectStreams: false });
+}

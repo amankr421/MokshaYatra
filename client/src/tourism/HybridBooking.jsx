@@ -148,8 +148,8 @@ function StandardWizard({ item, photo, user, token }) {
   const heading = useRef(null)
   const setup = item.standard
   const travellers = Number(fields.adults) + Number(fields.children)
-  const airportPickup = fields.airportPickup || /airport/i.test(fields.pickup)
-  const airportDrop = fields.airportDrop || /airport/i.test(fields.drop)
+  const airportPickup = /^Gaya (?:International )?Airport$/i.test(fields.pickup.split(' · ')[0].trim())
+  const airportDrop = /^Gaya (?:International )?Airport$/i.test(fields.drop.split(' · ')[0].trim())
   const transfers = Number(airportPickup) + Number(airportDrop)
   const airports = setup.addons.filter((extra) => extra.kind === 'airport')
   const activeAirport = services.airport?.id || (airports.length === 1 ? airports[0].id : '')
@@ -178,7 +178,6 @@ function StandardWizard({ item, photo, user, token }) {
     setFields((current) => ({ ...current, [key]: value }))
   }
   const field = (key, numeric = false) => ({ value: fields[key], onChange: (event) => patch(key, numeric && event.target.value !== '' ? Number(event.target.value) : event.target.value) })
-  const checked = (key) => ({ checked: fields[key], onChange: (event) => patch(key, event.target.checked) })
   const payload = () => ({ ...fields, airportPickup, airportDrop, services: selected.map(({ extra, ...entry }) => extra.kind === 'hotel'
     ? { ...entry, checkIn: entry.checkIn || fields.date, checkOut: offsetDate(entry.checkIn || fields.date, entry.nights) } : entry), packageId: item.id, checkout: true })
   const goTo = (index) => {
@@ -233,10 +232,10 @@ function StandardWizard({ item, photo, user, token }) {
       <TravellerCounter label="Children" min={0} max={setup.maxPeople - fields.adults} value={fields.children} onChange={(value) => patch('children', value)} />
       <label>Traveller name<input required maxLength={120} autoComplete="name" {...field('name')} /></label>
       <label>Contact mobile<input required name="phone" type="tel" maxLength={28} autoComplete="tel" {...field('phone')} /></label>
-      <label>Pickup location<input required maxLength={180} {...field('pickup')} /></label>
-      <label>Drop-off location<input required maxLength={180} {...field('drop')} /></label>
-      <label className="tour-check"><input type="checkbox" {...checked('airportPickup')} checked={airportPickup} disabled={/airport/i.test(fields.pickup)} />Airport pickup</label>
-      <label className="tour-check"><input type="checkbox" {...checked('airportDrop')} checked={airportDrop} disabled={/airport/i.test(fields.drop)} />Airport drop-off</label>
+      <label>Pickup location<input required maxLength={180} list="tour-pickup-locations" {...field('pickup')} /></label>
+      <label>Drop-off location<input required maxLength={180} list="tour-pickup-locations" {...field('drop')} /></label>
+      <datalist id="tour-pickup-locations"><option value="Hotel" /><option value="Gaya Junction" /><option value="Gaya International Airport" /></datalist>
+      <p className="planner-note">Choose a local hotel, Gaya Junction or Gaya Airport. For hotel details, enter “Hotel · Hotel name”. Other locations need a custom quote.</p>
       <TravellerCounter label="Standard luggage bags" min={0} max={40} value={fields.luggage} onChange={(value) => patch('luggage', value)} />
       <p>For accessibility or other special arrangements, <Link to="#request-quote">plan a custom trip</Link>.</p>
     </div>}

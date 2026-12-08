@@ -4,12 +4,12 @@ import receipt from './services/paymentReceipt.js';
 import storage from './d1/context.js';
 import assistant from './services/workersAi.js';
 import knowledgeCsv from '../ai-service/data/raw/MokshaYatra_Gaya_Knowledge_Cleaned.csv';
-import { renderReceipt } from './d1/receipt.mjs';
+import { renderReceipt, renderBookingConfirmation } from './d1/receipt.mjs';
 import { isTourismPublicPath, tourismPublic } from './tourismPublic.mjs';
 import notifications from './d1/notifications.js';
 
 const port = 3000;
-receipt.configureReceipt(renderReceipt);
+receipt.configureReceipt(renderReceipt, renderBookingConfirmation);
 app.listen(port);
 const handler = httpServerHandler({ port });
 const knowledge = assistant.indexKnowledge(knowledgeCsv);

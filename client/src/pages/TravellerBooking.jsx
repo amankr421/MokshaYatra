@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext'
 import { useBooking } from '../context/BookingContext'
 import { cssImage, useSiteContent } from '../context/SiteContentContext'
 import SiteImage from '../components/common/SiteImage'
-import { downloadMyReceipt, fetchMyBooking } from '../services/api'
+import { downloadMyConfirmation, downloadMyReceipt, fetchMyBooking } from '../services/api'
 import { formatDate, formatINR, getBookingStatus, getPaymentStatus } from '../utils/adminHelpers'
 import { CAB_EXAMPLE, cabOptions, DEFAULT_PICKUP, findHotel, hotelOptions, PACKAGE_DETAILS, PLACES_TO_VISIT, TRANSPORT_GUIDE } from '../utils/travelGuide'
 import { TRIP_SECTIONS } from '../utils/tripSections'
@@ -86,17 +86,17 @@ export default function TravellerBooking() {
 
   async function download(transfer) {
     setReceiptError('')
-    setDownloading(transfer.id)
+    setDownloading(transfer?.id || 'confirmation')
     try {
-      const pdf = await downloadMyReceipt(bookingId, transfer.id, token)
+      const pdf = transfer ? await downloadMyReceipt(bookingId, transfer.id, token) : await downloadMyConfirmation(bookingId, token)
       const url = URL.createObjectURL(pdf)
       const link = document.createElement('a')
       link.href = url
-      link.download = `${transfer.receiptNumber || 'MokshaYatra-receipt'}.pdf`
+      link.download = transfer ? `${transfer.receiptNumber || 'MokshaYatra-receipt'}.pdf` : `${bookingId}-confirmation.pdf`
       link.click()
       setTimeout(() => URL.revokeObjectURL(url), 1000)
     } catch {
-      setReceiptError('Could not download this receipt. Please try again.')
+      setReceiptError(transfer ? 'Could not download this receipt. Please try again.' : 'Could not download your booking confirmation. Please try again.')
     } finally {
       setDownloading(null)
     }
@@ -198,7 +198,10 @@ export default function TravellerBooking() {
             </button>
           )}
           {booking.checkout?.expired && <p>Your payment hold expired. Contact support if you already transferred money.</p>}
-          {tourism && booking.status === 'confirmed' && <button type="button" className="traveller-button traveller-button-secondary" onClick={() => window.print()}>Print or save booking confirmation</button>}
+          {tourism && ['confirmed', 'completed'].includes(booking.status) && payment.transfers?.some((entry) => entry.status === 'approved') &&
+            <button type="button" className="traveller-button traveller-button-secondary" disabled={!!downloading} onClick={() => download()}>
+              {downloading === 'confirmation' ? 'Downloading…' : 'Download booking confirmation (PDF)'}
+            </button>}
           {receiptError && <p role="alert">{receiptError}</p>}
           <h3>Transfer history</h3>
           {!payments.length && <p>No transfer submitted yet.</p>}

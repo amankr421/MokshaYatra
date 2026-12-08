@@ -71,8 +71,8 @@ function Planner({ item, destinations, standard, user, token, profiles }) {
   const manualVehicle = !capacity || people > capacity || (luggage != null && state.luggage > luggage)
   const selectedMeals = mealChoices.filter(([id]) => state.meals.includes(id))
   const hotelExtra = rates.get(state.hotel)
-  const pricedHotel = hotelExtra && hotelExtra.unit === 'room-night' && state.rooms * hotelExtra.capacity >= people
-  const estimate = pricedHotel ? hotelExtra.amountPaise * state.rooms * state.nights : null
+  const days = Number(state.duration)
+  const additionalDays = Math.max(0, days - (profile?.baseDays || 1))
   const location = (type, detail) => detail.trim() ? type + ' · ' + detail.trim() : type
   const phone = state.phone.replace(/[\s()-]/g, '')
   const guideId = { Hindi: 'guide-hindi', English: 'guide-english' }[state.guide]
@@ -85,21 +85,25 @@ function Planner({ item, destinations, standard, user, token, profiles }) {
     ...state.extras.map((id) => ({ id })), ...(transfers ? [{ id: 'gaya-airport-sedan', transfers }] : []),
   ]
   const manualReason = !profile?.enabled ? 'The team needs to confirm the route’s rates and availability.'
-    : state.durationFlexible || state.dateFlexible || !state.date ? 'Flexible dates or duration need a quote.'
+    : state.durationFlexible || state.dateFlexible || !state.date ? 'Choose a fixed start date and duration to check availability and pay online.'
+    : days > profile.maxDuration ? 'This route can be booked online for up to ' + profile.maxDuration + ' days. Choose a shorter trip for direct checkout.'
+    : additionalDays > 0 && !profile.additionalDayPaise ? 'Additional sightseeing days have no approved rate for this route. Choose a shorter trip for direct checkout.'
     : manualVehicle || people > (recommended?.standard.maxPeople || 4) ? 'The team needs to confirm transport for this group and luggage.'
     : profile.vehicleId && profile.vehicleId !== 'sedan' && state.vehicle !== profile.vehicleId ? 'The selected vehicle differs from the included vehicle. Choose the included vehicle or request a quote.'
     : state.guide === 'Other language' ? 'The team needs to confirm your guide’s language.'
     : state.pickup === 'Other address' || state.drop === 'Other address' ? 'The team needs to check transport to that address.'
     : state.special.trim() || state.accessibility.trim() ? 'The team needs to review your special arrangements.'
-    : serviceFields.some((extra) => !rates.has(extra.id)) ? 'At least one service needs a manually confirmed rate.'
+    : transfers > 0 && state.vehicle !== 'sedan' ? 'Online airport transfers are priced for an AC sedan. Select a sedan or use a local hotel or Gaya Junction instead.'
+    : state.hotel !== 'none' && hotelExtra && (state.rooms * hotelExtra.capacity < people || state.rooms > people || state.nights > days) ? 'Adjust your room count to cover every traveller and keep hotel nights within your trip duration.'
+    : serviceFields.some((extra) => !rates.has(extra.id)) ? 'One or more selected services have no approved online rate. Remove the unpriced service to check online availability.'
     : ''
   const estimatedLines = profile?.enabled ? [
-    [`Custom trip · ${state.area}`, profile.basePaise],
+    [`Base sightseeing · ${state.area}`, profile.basePaise],
+    ...(additionalDays && profile.additionalDayPaise ? [['Additional sightseeing days × ' + additionalDays, profile.additionalDayPaise * additionalDays]] : []),
     ...(profile.includedAddons || []).map((id) => [rates.get(id)?.label + ' (included)', 0]),
     ...serviceFields.flatMap(({ id, rooms = 1, nights = Number(state.duration), transfers = 1 }) => {
       const extra = rates.get(id)
       if (!extra || profile.includedAddons?.includes(id)) return []
-      const days = Number(state.duration)
       const quantity = { trip: 1, day: days, person: people, 'person-day': people * days, room: rooms, night: nights, 'room-night': rooms * nights, transfer: transfers }[extra.unit]
       return [[extra.label + ' × ' + quantity, extra.amountPaise * quantity]]
     }),
@@ -152,7 +156,7 @@ function Planner({ item, destinations, standard, user, token, profiles }) {
         return
       }
       setResult(await requestQuote({
-        requestKey: requestKey.current, packageId: item.id, name: state.name.trim(), phone,
+        requestKey: requestKey.current, packageId: recommended?.id || item.id, name: state.name.trim(), phone,
         adults: state.adults, children: state.children, date: state.date || indiaDay(), duration: Number(state.duration),
         pickup: location(state.pickup, state.pickupDetail), drop: location(state.drop, state.dropDetail),
         transport: { sedan: 'Sedan', 'vehicle-mpv': 'MPV', 'vehicle-suv': 'SUV', tempo: 'Larger group vehicle' }[state.vehicle],
@@ -165,7 +169,10 @@ function Planner({ item, destinations, standard, user, token, profiles }) {
           ...(state.hotel !== 'none' && { rooms: state.rooms, nights: state.nights }),
           meals: state.meals, dietary: state.meals.length ? state.dietary || 'Vegetarian' : '', pace: state.pace },
       }, token))
-    } catch (e) { setError(e.response?.data?.message || 'Could not send your enquiry. Please try again.') }
+    } catch (e) {
+      if (price?.checkout.available && e.response?.status === 409) setPrice(null)
+      setError(e.response?.data?.message || 'Could not submit your trip. Please try again.')
+    }
     finally { setBusy(false) }
   }
 
@@ -174,11 +181,19 @@ function Planner({ item, destinations, standard, user, token, profiles }) {
     <Link className="tour-button" to="/dashboard#my-tours">View my tourism enquiries</Link></div>
   return <form className="tour-form hybrid-wizard planner" onSubmit={submit}>
     <Progress labels={labels} step={step} />
+    {!!estimatedLines.length && !price?.checkout.available && <details className="direct-terms" open={step === 4}>
+      <summary>Price for selected services · <strong>{formatINR(estimatedTotal / 100)}</strong></summary>
+      <dl className="tour-facts">{estimatedLines.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{formatINR(value / 100)}</dd></div>)}</dl>
+      <p>Estimate based on approved rates. Availability and the final total are checked before payment.</p>
+    </details>}
     <h3 className="hybrid-step-title" ref={title} tabIndex={-1}>{['Where would you like to go?', 'Who’s travelling?', 'Choose how you travel and stay', 'Make the trip your own', 'Review your journey'][step]}</h3>
     {step === 0 && <>
       <ChoiceCards title="Choose an area" name="planner-area" choices={areaOptions.map((option) => ({
         ...option, label: option.id, image: undefined, photo: findPlace(option.image)?.photos[0],
-      }))} value={state.area} onChange={(area) => setState((current) => ({ ...current, area, destinations: [], duration: area === 'Both cities' ? 2 : 1 }))} />
+      }))} value={state.area} onChange={(area) => {
+        setPrice(null); setReason('')
+        setState((current) => ({ ...current, area, destinations: [], extras: [], duration: area === 'Both cities' ? 2 : 1 }))
+      }} />
       {recommended && <div className="planner-suggestion"><span>Popular itinerary<br /><strong>{recommended.title}</strong></span>
         <button type="button" className="tour-button tour-button-outline" onClick={() => patch('destinations',
           [...new Set(recommended.days.flatMap((day) => day.stops))].filter(findPlace))}>Use these stops</button>
@@ -190,7 +205,7 @@ function Planner({ item, destinations, standard, user, token, profiles }) {
           pressed ? state.destinations.filter((id) => id !== place.id) : [...state.destinations, place.id])}>{pressed ? '✓ ' : ''}{place.title}</button>
       })}{!matchedPlaces.length && <p>No matching destinations.</p>}</div>
       <div className="tour-form-grid">
-        <label>Preferred duration<select {...input('duration')}>{Array.from({ length: 14 }, (_, index) => index + 1).map((days) => <option key={days} value={days}>{days} {days === 1 ? 'day' : 'days'}</option>)}</select></label>
+        <label>Preferred duration<select {...input('duration')}>{Array.from({ length: 14 }, (_, index) => index + 1).map((option) => <option key={option} value={option}>{option} {option === 1 ? 'day' : 'days'}{option > (profile?.maxDuration || 7) ? ' · quote' : ''}</option>)}</select></label>
         <label className="tour-check"><input type="checkbox" {...checkbox('durationFlexible')} />Duration is flexible</label>
       </div>
     </>}
@@ -223,7 +238,7 @@ function Planner({ item, destinations, standard, user, token, profiles }) {
         <p className="planner-note">Room photos and facilities illustrate each category. The team will confirm the hotel, occupancy and rate.</p>
         <div className="tour-form-grid">
           <TravellerCounter label="Rooms" value={state.rooms} min={1} max={40} onChange={(value) => patch('rooms', value)} />
-          <TravellerCounter label="Nights" value={state.nights} min={1} max={14} onChange={(value) => patch('nights', value)} />
+          <TravellerCounter label="Nights" value={state.nights} min={1} max={days} onChange={(value) => patch('nights', value)} />
         </div>
       </>}
       <div className="tour-form-grid">
@@ -264,9 +279,16 @@ function Planner({ item, destinations, standard, user, token, profiles }) {
         ['Meals', selectedMeals.map(([, name]) => name).join(', ') || 'Not requested'],
         ['Pace and budget', state.pace + ' · ' + state.budget],
       ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></details>
-      {estimate != null && <p className="planner-note">Indicative hotel subtotal <strong>{formatINR(estimate / 100)}</strong>. Your itinerary, available services and final total will be confirmed in the quote.</p>}
-      {(manualReason || reason) && <p className="planner-note" role="status">{manualReason || reason} You can request a quote without paying.</p>}
-      {price?.checkout.available && <TourPrice price={price} showTerms={false} />}
+      {(manualReason || reason) && <div className="planner-note"><p role="status">{manualReason || reason} You can request a quote without paying.</p>
+        <div className="tour-actions">
+          <button className="tour-button tour-button-outline" type="button" onClick={() => go(0)}>Edit itinerary</button>
+          <button className="tour-button tour-button-outline" type="button" onClick={() => go(1)}>Change dates</button>
+          <button className="tour-button tour-button-outline" type="button" onClick={() => go(2)}>Change services</button>
+        </div></div>}
+      {price?.checkout.available && <><TourPrice price={price} showTerms={false} />
+        <details className="direct-terms"><summary>Day-by-day itinerary</summary>
+          <ol className="tour-itinerary">{price.itinerary.map((day, index) => <li key={index}><strong>{day.title}</strong><p>{day.text}</p></li>)}</ol>
+        </details></>}
       <div className="tour-form-grid">
         <label>Contact name<input required maxLength={120} autoComplete="name" {...input('name')} /></label>
         <label>Account email<input type="email" value={user.email} readOnly /></label>
@@ -275,10 +297,6 @@ function Planner({ item, destinations, standard, user, token, profiles }) {
       {price?.checkout.available ? <CheckoutChoices price={price} pay={pay} setPay={setPay} name="custom-payment" />
         : (manualReason || reason) && <label className="tour-check"><input type="checkbox" required /><span>I’ve read the <Link to="/booking-policy" target="_blank" rel="noreferrer">booking and cancellation policy</Link>.</span></label>}
     </>}
-    {!!estimatedLines.length && !price?.checkout.available && <dl className="tour-facts">
-      {estimatedLines.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{formatINR(value / 100)}</dd></div>)}
-      <div><dt>Indicative total for priced choices</dt><dd><strong>{formatINR(estimatedTotal / 100)}</strong></dd></div>
-    </dl>}
     {budgetLimit && estimatedTotal > budgetLimit && <p className="planner-note">The priced choices exceed your budget. Try a different vehicle, room category or fewer add-ons.</p>}
     {error && <p className="tour-error" role="alert">{error}</p>}
     <div className="tour-actions hybrid-wizard-actions">

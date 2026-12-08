@@ -7,7 +7,7 @@ const { requireAdminSession, requireFreshAdmin } = require('../controllers/admin
 const {
   createBooking, getAllBookings, getBookingStats, getCustomers, getMyBookings, getBookingById, getBookingConfig,
   submitTransfer, getPaymentSummary, reviewTransfer, updateBookingStatus,
-  getPaymentLink, downloadReceipt, downloadOwnReceipt, readSettings, saveSettings, updateTripPlan,
+  getPaymentLink, downloadReceipt, downloadOwnReceipt, downloadOwnConfirmation, readSettings, saveSettings, updateTripPlan,
   getDeletedBookings, trashBooking, restoreBooking,
 } = require('../controllers/bookingController');
 
@@ -26,6 +26,7 @@ router.post('/:bookingId/transfers', enquiryLimiter, optionalAuth, asyncHandler(
 router.get('/:bookingId/payment', enquiryLimiter, optionalAuth, asyncHandler(getPaymentSummary));
 router.get('/:bookingId/payment-link', admin, asyncHandler(getPaymentLink));
 router.get('/:bookingId/my-receipts/:transferId', requireAuth, asyncHandler(downloadOwnReceipt));
+router.get('/:bookingId/confirmation', requireAuth, asyncHandler(downloadOwnConfirmation));
 router.get('/:bookingId/transfers/:transferId/receipt', admin, asyncHandler(downloadReceipt));
 router.patch('/:bookingId/transfers/:transferId', admin, asyncHandler(reviewTransfer));
 router.patch('/:bookingId/status', admin, asyncHandler(updateBookingStatus));
