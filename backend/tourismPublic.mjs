@@ -3,12 +3,12 @@ import database from './d1/context.js';
 import seo from '../shared/tourism/seo.cjs';
 
 export function isTourismPublicPath(path) {
-  return path === '/sitemap.xml' || /^\/licenses\/?$/.test(path) || /^\/(?:destinations|travel-packages)(?:\/[a-z0-9-]{1,64})?\/?$/.test(path);
+  return path === '/sitemap.xml' || path === '/sitemap.xml/' || /^\/licenses\/?$/.test(path) || /^\/(?:destinations|travel-packages)(?:\/[a-z0-9-]{1,64})?\/?$/.test(path);
 }
 
 export async function tourismPublic(request, env, context) {
   const url = new URL(request.url);
-  const path = url.pathname === '/sitemap.xml' ? url.pathname : url.pathname.replace(/\/$/, '');
+  const path = url.pathname.replace(/\/$/, '');
   if (path === '/destinations/photo-credits') return Response.redirect(new URL('/licenses', url), 301);
   const key = new Request(new URL(path, url));
   const head = request.method === 'HEAD';

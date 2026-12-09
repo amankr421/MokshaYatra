@@ -7,6 +7,7 @@ import knowledgeCsv from '../ai-service/data/raw/MokshaYatra_Gaya_Knowledge_Clea
 import { renderReceipt, renderBookingConfirmation } from './d1/receipt.mjs';
 import { isTourismPublicPath, tourismPublic } from './tourismPublic.mjs';
 import notifications from './d1/notifications.js';
+import seo from '../shared/tourism/seo.cjs';
 
 const port = 3000;
 receipt.configureReceipt(renderReceipt, renderBookingConfirmation);
@@ -18,6 +19,16 @@ export default {
   fetch(request, env, context) {
     const { pathname } = new URL(request.url);
     if (['GET', 'HEAD'].includes(request.method) && isTourismPublicPath(pathname)) return tourismPublic(request, env, context);
+    if (request.method === 'GET' && seo.canonicalSpaPaths.includes(pathname)) {
+      return env.ASSETS.fetch(request).then((response) => {
+        if (response.status !== 200 || !response.headers.get('Content-Type')?.startsWith('text/html')) return response;
+        return new HTMLRewriter().on('head', {
+          element(head) {
+            head.append(`<link rel="canonical" href="${seo.origin + pathname}">`, { html: true });
+          },
+        }).transform(response);
+      });
+    }
     if (pathname === '/ready') {
       return env.DB.prepare('SELECT id FROM payment_settings LIMIT 1').all().then(
         () => Response.json({ status: 'ready' }),

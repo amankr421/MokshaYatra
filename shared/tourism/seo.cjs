@@ -1,7 +1,8 @@
 const origin = 'https://mokshayatra.pages.dev';
 const { creditGroups, inlineAttribution, modificationNotice } = require('./attribution.mjs');
 const creditsPath = '/licenses';
-const basePages = ['/', '/privacy', '/terms', '/booking-policy', '/destinations', '/travel-packages', creditsPath];
+const canonicalSpaPaths = ['/', '/privacy', '/terms', '/booking-policy'];
+const basePages = [...canonicalSpaPaths, '/destinations', '/travel-packages', creditsPath];
 const escape = (value = '') => String(value).replace(/[&<>"']/g, (char) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 }[char]));
@@ -123,4 +124,4 @@ function documentFor(template, details) {
     .replace('<div id="root"></div>', () => `<div id="root"><main class="site-info-page"><h1>${escape(details.title)}</h1><p>${summary}</p>${details.content}</main>${details.path === creditsPath ? '' : '<footer><a href="/licenses">Licenses</a></footer>'}</div>`);
 }
 
-module.exports = { seedCatalog, sitemap, tourPage, documentFor, origin };
+module.exports = { seedCatalog, sitemap, tourPage, documentFor, origin, canonicalSpaPaths };
