@@ -32,6 +32,22 @@
 .contact-form .submit-btn { display: inline-flex; justify-content: center; align-items: center; gap: .55rem; border: 0; border-radius: 8px; padding: .78rem 1.25rem; background: #812b20; color: #fff8ec; font: inherit; font-weight: 650; cursor: pointer; }
 .contact-form .submit-btn:hover { background: #662117; }
 .contact-form .submit-btn:disabled { opacity: .68; cursor: wait; }
+.contact-form .contact-enquiries-link {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 44px;
+  margin-top: .65rem;
+  padding: .55rem 1rem;
+  border: 1px solid var(--pilgrim-line);
+  border-radius: 8px;
+  color: var(--pilgrim-accent);
+  font-weight: 650;
+  text-align: center;
+  text-decoration: none;
+}
+.contact-form .contact-enquiries-link:hover { border-color: currentColor; }
+.contact-form .contact-enquiries-link:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 .contact-feedback { margin-top: .65rem; color: #2d6940; }
 .contact-feedback-error { color: var(--pilgrim-accent); }
 body.dark-mode .contact-feedback:not(.contact-feedback-error) { color: #a6dfb1; }

@@ -72,7 +72,7 @@ export default function Contact() {
               <button type="submit" className="submit-btn" disabled={busy}>{busy ? 'Sending…' : 'Send message'} <span aria-hidden="true">→</span></button>
               {status && <p className="contact-feedback" role="status">{status}</p>}
               {error && <p className="contact-feedback contact-feedback-error" role="alert">{error}</p>}
-              <p><Link to="/dashboard#my-enquiries">View My Enquiries</Link></p>
+              <Link className="contact-enquiries-link" to="/dashboard#my-enquiries">View My Enquiries</Link>
             </form>
             )}
           </SectionReveal>
