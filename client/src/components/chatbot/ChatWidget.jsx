@@ -148,7 +148,7 @@ export default function ChatWidget({ liveEnabled = true, localPackageGuide = fal
       >
         {open ? <i className="fas fa-times" aria-hidden="true" /> : (
           <>
-            <i className="fas fa-om" aria-hidden="true" />
+            <span className="chat-fab-sparkle" aria-hidden="true">✧</span>
             <span className="chat-fab-label">Ask Moksha AI</span>
           </>
         )}

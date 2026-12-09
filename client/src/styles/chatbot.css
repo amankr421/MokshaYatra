@@ -30,7 +30,31 @@
   background: #74291e;
 }
 
+.chat-fab:not(.chat-fab-open) {
+  border: 0;
+  background: #971e13;
+  box-shadow: none;
+  font-weight: 700;
+}
+
+.chat-fab:not(.chat-fab-open):hover { background: #812319; }
+
 .chat-fab:focus-visible { outline: 2px solid #f5c976; outline-offset: 3px; }
+
+.chat-fab-sparkle {
+  position: relative;
+  flex: 0 0 1.15rem;
+  color: #f8ce78;
+  font: 1.3rem/1 "Segoe UI Symbol", sans-serif;
+}
+
+.chat-fab-sparkle::after {
+  content: "✧";
+  position: absolute;
+  top: -.07rem;
+  right: -.06rem;
+  font-size: .58rem;
+}
 
 .chat-fab i {
   font-size: 1.2rem;
