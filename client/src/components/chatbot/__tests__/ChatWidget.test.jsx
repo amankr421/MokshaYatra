@@ -16,7 +16,7 @@ describe('ChatWidget', () => {
   test('keeps the package guide available with Cloudflare AI enabled', async () => {
     const user = userEvent.setup()
     render(<ChatWidget liveEnabled localPackageGuide />)
-    await user.click(screen.getByRole('button', { name: /MokshaYatra AI/i }))
+    await user.click(screen.getByRole('button', { name: /Ask Moksha AI/i }))
     await user.click(screen.getByRole('button', { name: /Suggest me the best package/i }))
     expect(screen.getByText(/How many people are travelling/i)).toBeInTheDocument()
     expect(mockSendChatMessage).not.toHaveBeenCalled()
@@ -24,7 +24,7 @@ describe('ChatWidget', () => {
 
   test('answers booking FAQs without calling the live AI service', async () => {
     render(<ChatWidget liveEnabled={false} />)
-    await userEvent.click(screen.getByRole('button', { name: /mokshayatra ai chat/i }))
+    await userEvent.click(screen.getByRole('button', { name: /Ask Moksha AI/i }))
     await userEvent.type(screen.getByPlaceholderText(/ask about rituals/i), 'How do I book?')
     await userEvent.click(screen.getByRole('button', { name: '' }))
     expect(screen.getByText(/See the Packages section for Silver/i)).toBeInTheDocument()
@@ -35,7 +35,7 @@ describe('ChatWidget', () => {
     const book = vi.fn()
     const user = userEvent.setup()
     render(<ChatWidget liveEnabled={false} prices={{ Silver: 11000, Gold: 16000, Platinum: 26000 }} onBookPackage={book} />)
-    await user.click(screen.getByRole('button', { name: /mokshayatra ai chat/i }))
+    await user.click(screen.getByRole('button', { name: /Ask Moksha AI/i }))
     await user.click(screen.getByRole('button', { name: 'Suggest me the best package' }))
     expect(screen.getByText(/how many people/i)).toBeInTheDocument()
     const input = screen.getByPlaceholderText(/ask about rituals/i)
@@ -51,7 +51,7 @@ describe('ChatWidget', () => {
   test('recognizes a typed recommendation request and reports when no package fits', async () => {
     const user = userEvent.setup()
     render(<ChatWidget liveEnabled={false} />)
-    await user.click(screen.getByRole('button', { name: /mokshayatra ai chat/i }))
+    await user.click(screen.getByRole('button', { name: /Ask Moksha AI/i }))
     const input = screen.getByPlaceholderText(/ask about rituals/i)
     await user.type(input, 'kaunsa package mere liye?{Enter}')
     expect(screen.getByText(/how many people/i)).toBeInTheDocument()
@@ -66,7 +66,7 @@ describe('ChatWidget', () => {
     render(<ChatWidget />)
     expect(screen.queryByText(/Namaste/i)).not.toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: /mokshayatra ai chat/i }))
+    await userEvent.click(screen.getByRole('button', { name: /Ask Moksha AI/i }))
     expect(screen.getByText(/Namaste/i)).toBeInTheDocument()
   })
 
@@ -81,7 +81,7 @@ describe('ChatWidget', () => {
     })
 
     render(<ChatWidget />)
-    await userEvent.click(screen.getByRole('button', { name: /mokshayatra ai chat/i }))
+    await userEvent.click(screen.getByRole('button', { name: /Ask Moksha AI/i }))
 
     const input = screen.getByPlaceholderText(/ask about rituals/i)
     await userEvent.type(input, 'Pind Daan kya hai?')
@@ -111,7 +111,7 @@ describe('ChatWidget', () => {
     })
 
     render(<ChatWidget />)
-    await userEvent.click(screen.getByRole('button', { name: /mokshayatra ai chat/i }))
+    await userEvent.click(screen.getByRole('button', { name: /Ask Moksha AI/i }))
     await userEvent.type(screen.getByPlaceholderText(/ask about rituals/i), '500')
     await userEvent.click(screen.getByRole('button', { name: '' }))
 
@@ -127,7 +127,7 @@ describe('ChatWidget', () => {
   test('a failed request shows an error bubble with a working retry button', async () => {
     mockSendChatMessage.mockRejectedValueOnce({ response: { status: 503 } })
     render(<ChatWidget />)
-    await userEvent.click(screen.getByRole('button', { name: /mokshayatra ai chat/i }))
+    await userEvent.click(screen.getByRole('button', { name: /Ask Moksha AI/i }))
     await userEvent.type(screen.getByPlaceholderText(/ask about rituals/i), 'test message')
     await userEvent.click(screen.getByRole('button', { name: '' }))
 
@@ -153,7 +153,7 @@ describe('ChatWidget', () => {
       conversation_state: { mode: 'idle', slots: {} }, recommendation: null,
     })
     render(<ChatWidget />)
-    await userEvent.click(screen.getByRole('button', { name: /mokshayatra ai chat/i }))
+    await userEvent.click(screen.getByRole('button', { name: /Ask Moksha AI/i }))
     await userEvent.type(screen.getByPlaceholderText(/ask about rituals/i), 'hello')
     await userEvent.click(screen.getByRole('button', { name: '' }))
     await waitFor(() => expect(screen.getByText('Some answer')).toBeInTheDocument())

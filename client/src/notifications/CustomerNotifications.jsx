@@ -97,7 +97,7 @@ export function NoticeFilters({ options, value, onChange, label }) {
   </div>
 }
 
-export function NotificationBell() {
+export function NotificationBell({ dismiss = false }) {
   const notifications = useNotifications()
   const container = useRef(null)
   const trigger = useRef(null)
@@ -112,6 +112,7 @@ export function NotificationBell() {
   const revision = notifications?.revision
 
   useEffect(() => { setOpen(false); setStatus('all'); setError('') }, [key])
+  useEffect(() => { if (dismiss) setOpen(false) }, [dismiss])
   useEffect(() => {
     if (!open) return
     function outside(event) { if (!container.current?.contains(event.target)) setOpen(false) }
@@ -148,7 +149,7 @@ export function NotificationBell() {
   }
 
   return <div className="notice-bell" ref={container}>
-    <button type="button" className="site-menu-trigger notice-trigger" ref={trigger} aria-expanded={open} aria-controls={open ? 'recent-notifications' : undefined}
+    <button type="button" className="notice-trigger" ref={trigger} aria-expanded={open} aria-controls={open ? 'recent-notifications' : undefined}
       aria-label={unread ? 'Notifications, ' + unread + ' unread' : 'Notifications'} onClick={() => {
         if (!open && (!ready || notifications.error)) refresh()
         setOpen(!open); setError('')

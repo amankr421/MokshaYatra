@@ -35,8 +35,10 @@ describe('Navbar', () => {
   test('shows "Sign In" when logged out', () => {
     mockUseAuth.mockReturnValue({ currentUser: null, logout: mockLogout })
     renderNavbar()
-    expect(screen.queryByRole('link', { name: 'Sign In' })).not.toBeInTheDocument()
-    expect(openMenu().getByRole('link', { name: 'My Account · Sign In' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Sign In' })).toHaveAttribute('href', '/login')
+    const menu = openMenu()
+    expect(menu.getByRole('link', { name: 'Sign In' })).toHaveAttribute('href', '/login')
+    expect(menu.getByRole('link', { name: 'Create an Account' })).toHaveAttribute('href', '/register')
   })
 
   test('shows the user\'s name and dashboard link when logged in', () => {
@@ -45,12 +47,17 @@ describe('Navbar', () => {
       logout: mockLogout,
     })
     renderNavbar()
-    expect(screen.getByRole('button', { name: 'Open navigation' })).toHaveTextContent('R')
+    expect(screen.getByRole('link', { name: 'My Dashboard' })).toHaveAttribute('href', '/dashboard')
     const menu = openMenu()
     expect(menu.getByText('Ravi Kumar')).toBeInTheDocument()
     expect(menu.queryByRole('link', { name: 'Sign In' })).not.toBeInTheDocument()
-    expect(menu.getByRole('link', { name: 'My Account' })).toHaveAttribute('href', '/dashboard')
-    expect(menu.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
+    expect(menu.getByRole('link', { name: 'My Dashboard' })).toHaveAttribute('href', '/dashboard')
+    expect(menu.getByRole('button', { name: 'Sign Out' })).toBeInTheDocument()
+    for (const [label, href] of [
+      ['My Trips', '/dashboard?view=trips'], ['Payments & Receipts', '/dashboard?view=payments'],
+      ['Requests & Quotations', '/dashboard?view=requests'], ['Notifications', '/dashboard/notifications'],
+      ['Help & Support', '/dashboard?view=support'], ['My Profile', '/dashboard?view=profile'],
+    ]) expect(menu.getByRole('link', { name: label })).toHaveAttribute('href', href)
   })
 
   test('renders all main nav links', () => {
@@ -58,7 +65,7 @@ describe('Navbar', () => {
     renderNavbar()
     const menu = openMenu()
     fireEvent.click(menu.getByText('More from MokshaYatra'))
-    ;['Home', 'About Us', 'Pind Daan packages', 'Pind Daan & Rituals', 'Explore Destinations', 'Travel Packages', 'History', 'Notable visitors', 'Gallery', 'Testimonials', 'FAQs', 'Contact Us'].forEach((label) => {
+    ;['Home', 'About Us', 'Pind Daan packages', 'Pind Daan & Rituals', 'Explore Destinations', 'Travel Packages', 'History', 'Notable visitors', 'Gallery', 'Testimonials', 'Frequently Asked Questions', 'Contact Us', 'Location & directions', 'Privacy Policy', 'Terms & Conditions', 'Cancellation & Refund Policy', 'Photo Licenses'].forEach((label) => {
       expect(menu.getByRole('link', { name: label })).toBeInTheDocument()
     })
   })

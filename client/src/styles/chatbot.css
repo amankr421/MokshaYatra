@@ -4,30 +4,33 @@
    the flourish. Reuses the same CSS variables defined in style.css. */
 
 .chat-fab {
+  --chat-edge: 24px;
   position: fixed;
-  bottom: 24px;
-  right: 24px;
+  bottom: calc(var(--chat-edge) + env(safe-area-inset-bottom));
+  right: calc(var(--chat-edge) + env(safe-area-inset-right));
   z-index: 999;
   display: flex;
   align-items: center;
   gap: 10px;
-  background: linear-gradient(135deg, var(--secondary), #a52a2a);
-  color: #fff;
-  border: none;
+  background: var(--secondary);
+  color: #fff8ec;
+  border: 1px solid #f4ca7a59;
   border-radius: 50px;
-  padding: 16px 20px;
+  min-height: 48px;
+  padding: .68rem 1rem;
   font-family: 'Poppins', sans-serif;
   font-weight: 600;
   font-size: 0.95rem;
   cursor: pointer;
-  box-shadow: 0 8px 24px rgba(139, 0, 0, 0.35);
-  transition: var(--transition);
+  box-shadow: 0 4px 14px #4d160f38;
+  transition: background-color .18s ease;
 }
 
 .chat-fab:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 12px 28px rgba(139, 0, 0, 0.45);
+  background: #74291e;
 }
+
+.chat-fab:focus-visible { outline: 2px solid #f5c976; outline-offset: 3px; }
 
 .chat-fab i {
   font-size: 1.2rem;
@@ -35,7 +38,9 @@
 }
 
 .chat-fab-open {
-  padding: 16px;
+  justify-content: center;
+  width: 48px;
+  padding: 0;
   border-radius: 50%;
 }
 
@@ -49,8 +54,8 @@
 
 .chat-panel {
   position: fixed;
-  bottom: 100px;
-  right: 24px;
+  bottom: calc(88px + env(safe-area-inset-bottom));
+  right: calc(24px + env(safe-area-inset-right));
   z-index: 999;
   width: 380px;
   max-width: calc(100vw - 32px);
@@ -373,8 +378,7 @@
 
 /* Mobile responsive */
 @media (max-width: 480px) {
-  .chat-fab-label { display: none; }
-  .chat-fab { padding: 16px; border-radius: 50%; bottom: 16px; right: 16px; }
+  .chat-fab { --chat-edge: 12px; font-size: .8rem; gap: .45rem; }
   .chat-panel {
     z-index: 1001;
     bottom: 0;
@@ -382,8 +386,12 @@
     left: 0;
     width: 100%;
     max-width: 100%;
-    height: 100vh;
-    max-height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     border-radius: 0;
   }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-fab { transition: none; }
 }

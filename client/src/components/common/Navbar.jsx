@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import SiteImage from './SiteImage'
 import { useTourismCatalog } from '../../tourism/catalog'
@@ -7,13 +7,27 @@ import { DestinationSearch } from '../../tourism/visuals'
 import { NotificationBell } from '../../notifications/CustomerNotifications'
 
 const NAV_LINKS = [
-  ['home', 'Home'], ['ritual', 'Pind Daan & Rituals'], ['/destinations', 'Explore Destinations'],
-  ['/travel-packages', 'Travel Packages'], ['about', 'About Us'], ['contact', 'Contact Us'],
+  ['/#home', 'Home', 'fa-home'], ['/#ritual', 'Pind Daan & Rituals', 'fa-fire'],
+  ['/destinations', 'Explore Destinations', 'fa-map-marker-alt'], ['/travel-packages', 'Travel Packages', 'fa-briefcase'],
+  ['/#about', 'About Us', 'fa-info-circle'], ['/#contact', 'Contact Us', 'fa-phone'],
 ]
 const MORE_LINKS = [
-  ['packages', 'Pind Daan packages'], ['history', 'History'], ['celebrity', 'Notable visitors'],
-  ['gallery', 'Gallery'], ['testimonials', 'Testimonials'], ['faq', 'FAQs'],
+  ['/#packages', 'Pind Daan packages', 'fa-suitcase'], ['/#history', 'History', 'fa-landmark'],
+  ['/#celebrity', 'Notable visitors', 'fa-users'], ['/#gallery', 'Gallery', 'fa-images'],
+  ['/#testimonials', 'Testimonials', 'fa-comment-dots'], ['/#faq', 'Frequently Asked Questions', 'fa-question-circle'],
+  ['/#location', 'Location & directions', 'fa-map'], ['/privacy', 'Privacy Policy', 'fa-shield-alt'],
+  ['/terms', 'Terms & Conditions', 'fa-file-alt'], ['/booking-policy', 'Cancellation & Refund Policy', 'fa-undo'],
+  ['/licenses', 'Photo Licenses', 'fa-camera'],
 ]
+const ACCOUNT_LINKS = [
+  ['/dashboard?view=trips', 'My Trips', 'fa-suitcase'], ['/dashboard?view=payments', 'Payments & Receipts', 'fa-wallet'],
+  ['/dashboard?view=requests', 'Requests & Quotations', 'fa-file-alt'], ['/dashboard/notifications', 'Notifications', 'fa-bell'],
+  ['/dashboard?view=support', 'Help & Support', 'fa-headset'], ['/dashboard?view=profile', 'My Profile', 'fa-user'],
+]
+
+function NavIcon({ name }) {
+  return <i className={'fas ' + name} aria-hidden="true" />
+}
 
 function MenuSearch({ onNavigate }) {
   const { destinations } = useTourismCatalog()
@@ -22,22 +36,23 @@ function MenuSearch({ onNavigate }) {
 
 export default function Navbar() {
   const dialogRef = useRef(null)
+  const triggerRef = useRef(null)
+  const closeRef = useRef(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [active, setActive] = useState('home')
   const { currentUser, logout } = useAuth()
-  const initial = Array.from(currentUser?.firstName?.trim() || currentUser?.lastName?.trim() || '')[0]?.toLocaleUpperCase()
-  const { pathname, hash } = useLocation()
+  const { pathname, key, search } = useLocation()
+  const navigate = useNavigate()
   const onHome = pathname === '/'
-  const onDashboard = pathname === '/dashboard' || pathname.startsWith('/dashboard/')
 
-  useEffect(() => {
-    const dialog = dialogRef.current
-    if (dialog.open) dialog.close()
-  }, [pathname, hash])
+  useLayoutEffect(() => {
+    if (dialogRef.current?.open) dialogRef.current.close()
+  }, [key])
 
   useEffect(() => {
     if (!onHome) return
-    const sections = [...NAV_LINKS, ...MORE_LINKS].map(([id]) => document.getElementById(id)).filter(Boolean)
+    const sectionIds = new Set([...NAV_LINKS, ...MORE_LINKS].filter(([href]) => href.startsWith('/#')).map(([href]) => href.slice(2)))
+    const sections = [...document.querySelectorAll('[id]')].filter(({ id }) => sectionIds.has(id))
     let frame
     function sync() {
       const current = window.scrollY > 0 ? sections.findLast((section) => section.getBoundingClientRect().top <= 180) : null
@@ -59,22 +74,24 @@ export default function Navbar() {
 
   function openMenu() {
     dialogRef.current.showModal()
+    closeRef.current?.focus({ preventScroll: true })
     setMenuOpen(true)
   }
 
   function closeMenu() {
     dialogRef.current.close()
-    setMenuOpen(false)
   }
 
   function closeOnNavigate(event) {
     if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) closeMenu()
   }
 
-  function handleLogout() {
-    closeMenu()
-    logout()
-    window.location.replace('/')
+  function menuLink([href, label, icon]) {
+    const current = href.startsWith('/#') ? (onHome && active === href.slice(2) ? 'location' : undefined)
+      : pathname + search === href || pathname.startsWith(href + '/') ? 'page' : undefined
+    return <Link key={href} className="site-menu-row" to={href} aria-current={current} onClick={closeOnNavigate}>
+      <NavIcon name={icon} /><span>{label}</span><NavIcon name="fa-chevron-right" />
+    </Link>
   }
 
   return (
@@ -85,42 +102,59 @@ export default function Navbar() {
           <span>MokshaYatra</span>
         </Link>
         <div className="site-nav-actions">
-        {currentUser && <NotificationBell />}
-        <button type="button" className={`site-menu-trigger${initial ? ' site-menu-trigger-account' : ''}`}
-          aria-label="Open navigation" aria-haspopup="dialog"
-          aria-expanded={menuOpen} aria-controls="site-menu" onClick={openMenu}>
-          {initial ? <b aria-hidden="true">{initial}</b> : <><span aria-hidden="true" /><span aria-hidden="true" /></>}
-        </button>
+          {currentUser ? <>
+            <Link className="site-nav-control" to="/dashboard" aria-label="My Dashboard">
+              <NavIcon name="fa-th-large" /><span className="site-nav-dashboard">Dashboard</span><span className="site-nav-trips">Trips</span>
+            </Link>
+            <NotificationBell dismiss={menuOpen} />
+          </> : <Link className="site-nav-control" to="/login"><NavIcon name="fa-user" /><span>Sign In</span></Link>}
+          <button ref={triggerRef} type="button" className="site-nav-control" aria-label="Open navigation"
+            aria-haspopup="dialog" aria-expanded={menuOpen} aria-controls="site-menu" onClick={openMenu}>
+            <NavIcon name="fa-bars" /><span>Menu</span>
+          </button>
         </div>
       </header>
       <dialog ref={dialogRef} className="site-menu-drawer" id="site-menu" aria-labelledby="site-menu-heading"
-        onClose={() => setMenuOpen(false)} onClick={(event) => { if (event.target === event.currentTarget) closeMenu() }}>
+        onClose={() => {
+          if (dialogRef.current?.open) return
+          setMenuOpen(false)
+          triggerRef.current?.focus({ preventScroll: true })
+        }}
+        onClick={(event) => { if (event.target === event.currentTarget) closeMenu() }}>
         <div className="site-menu-surface">
           <div className="site-menu-top">
             <h2 id="site-menu-heading">Menu</h2>
-            <button type="button" className="site-menu-close" aria-label="Close navigation" autoFocus onClick={closeMenu}>×</button>
+            <button ref={closeRef} type="button" className="site-menu-close" aria-label="Close navigation" onClick={closeMenu}>×</button>
           </div>
-          {menuOpen && <MenuSearch onNavigate={closeMenu} />}
-          <nav className="site-menu-links" aria-label="Main navigation">
-            {NAV_LINKS.map(([id, label], index) => <Link key={id} to={id.startsWith('/') ? id : '/#' + id}
-              aria-current={onHome && active === id ? 'location' : id.startsWith('/') && pathname.startsWith(id) ? 'page' : undefined}
-              style={{ '--menu-index': index }} onClick={closeOnNavigate}>
-              {label}<span aria-hidden="true">{onHome && active === id ? '↘' : '↗'}</span>
-            </Link>)}
+          {currentUser && <div className="site-menu-customer">
+            <div className="site-menu-profile">
+              <span className="site-menu-profile-icon"><NavIcon name="fa-user" /></span>
+              <div><p>Namaste</p><strong>{[currentUser.firstName, currentUser.lastName].filter(Boolean).join(' ')}</strong><small>MokshaYatra customer</small></div>
+            </div>
+            <Link className="site-menu-primary" to="/dashboard" onClick={closeOnNavigate}><NavIcon name="fa-th-large" />My Dashboard<NavIcon name="fa-arrow-right" /></Link>
+          </div>}
+          <section aria-labelledby="site-menu-search">
+            <h3 id="site-menu-search" className="site-menu-label">Search</h3>
+            {menuOpen && <MenuSearch onNavigate={closeMenu} />}
+          </section>
+          <nav className="site-menu-links" aria-labelledby="site-menu-explore">
+            <h3 id="site-menu-explore" className="site-menu-label">Explore MokshaYatra</h3>
+            {NAV_LINKS.map(menuLink)}
             <details className="site-menu-more">
-              <summary>More from MokshaYatra</summary>
-              {MORE_LINKS.map(([id, label], index) => <Link key={id} to={'/#' + id}
-                style={{ '--menu-index': NAV_LINKS.length + index }} onClick={closeOnNavigate}>{label}</Link>)}
+              <summary><NavIcon name="fa-chevron-right" />More from MokshaYatra</summary>
+              {MORE_LINKS.map(menuLink)}
             </details>
           </nav>
-          <div className="site-menu-account">
-            {currentUser ? <>
-              <p className="site-menu-user">{currentUser.firstName} {currentUser.lastName}</p>
-              <Link to="/dashboard" aria-current={onDashboard ? 'page' : undefined} onClick={closeOnNavigate}>My Account<span aria-hidden="true">↗</span></Link>
-              <Link to="/dashboard/notifications" onClick={closeOnNavigate}>Notifications<span aria-hidden="true">↗</span></Link>
-              <button type="button" onClick={handleLogout}>Sign out<span aria-hidden="true">↗</span></button>
-            </> : <Link to="/login" onClick={closeOnNavigate}>My Account · Sign In<span aria-hidden="true">↗</span></Link>}
-          </div>
+          <nav className="site-menu-account" aria-labelledby="site-menu-account">
+            <h3 id="site-menu-account" className="site-menu-label">{currentUser ? 'My Account' : 'Account'}</h3>
+            {currentUser ? ACCOUNT_LINKS.map(menuLink) : <>
+              <Link className="site-menu-primary" to="/login" onClick={closeOnNavigate}><NavIcon name="fa-sign-in-alt" />Sign In</Link>
+              {menuLink(['/register', 'Create an Account', 'fa-user-plus'])}
+            </>}
+          </nav>
+          {currentUser && <button type="button" className="site-menu-sign-out" onClick={() => { closeMenu(); logout(); navigate('/', { replace: true }) }}>
+            <NavIcon name="fa-sign-out-alt" />Sign Out
+          </button>}
         </div>
       </dialog>
     </>

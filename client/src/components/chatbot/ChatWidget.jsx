@@ -139,20 +139,23 @@ export default function ChatWidget({ liveEnabled = true, localPackageGuide = fal
   return (
     <>
       <button
+        type="button"
         className={`chat-fab ${open ? 'chat-fab-open' : ''}`}
         onClick={() => setOpen((v) => !v)}
-        aria-label="MokshaYatra AI chat"
+        aria-label={open ? 'Close Moksha AI' : 'Ask Moksha AI'}
+        aria-expanded={open}
+        aria-controls={open ? 'moksha-ai-panel' : undefined}
       >
-        {open ? <i className="fas fa-times"></i> : (
+        {open ? <i className="fas fa-times" aria-hidden="true" /> : (
           <>
-            <i className="fas fa-om"></i>
-            <span className="chat-fab-label">MokshaYatra AI</span>
+            <i className="fas fa-om" aria-hidden="true" />
+            <span className="chat-fab-label">Ask Moksha AI</span>
           </>
         )}
       </button>
 
       {open && (
-        <div className="chat-panel">
+        <div className="chat-panel" id="moksha-ai-panel">
           <div className="chat-panel-header">
             <div className="chat-panel-header-title">
               <i className="fas fa-om"></i>
