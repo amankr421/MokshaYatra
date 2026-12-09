@@ -25,7 +25,7 @@
   min-height: 48px;
   border: 1px solid #f9dbaa8c;
   border-radius: 999px;
-  background: var(--brand-maroon);
+  background: var(--tour-wine);
   color: #fff0d8;
   backdrop-filter: blur(12px);
 }
@@ -94,7 +94,7 @@
   padding: 0;
   border: 1px solid #f6cf9563;
   border-radius: 18px;
-  background: var(--brand-maroon);
+  background: var(--tour-wine);
   color: #fff0d8;
   box-shadow: 0 15px 42px #430f0b38;
   overscroll-behavior: contain;
@@ -112,7 +112,7 @@
   align-items: center;
   justify-content: space-between;
   min-height: 3.65rem;
-  background: var(--brand-maroon);
+  background: var(--tour-wine);
 }
 .site-menu-top h2 { margin: 0; color: #edc995; font: 600 1.2rem/1.2 Poppins, sans-serif; }
 .site-menu-close {
@@ -127,12 +127,12 @@
   font: 400 1.55rem/1 Poppins, sans-serif;
   cursor: pointer;
 }
-.site-menu-close:hover { background: #812319; }
+.site-menu-close:hover { background: #7b3228; }
 .site-menu-label { margin: 0 0 .22rem; color: #edc995; font-size: .72rem; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; }
 .site-menu-drawer .tour-search { width: 100%; margin: 0; }
 .site-menu-drawer .tour-search > button { min-height: 44px; }
 .site-menu-drawer .tour-search ul { max-height: min(15rem, 30dvh); overflow: auto; }
-.site-menu-customer { padding: .75rem; border: 1px solid #f0cc9826; border-radius: 12px; background: #812319; }
+.site-menu-customer { padding: .75rem; border: 1px solid #f0cc9826; border-radius: 12px; background: #7b3228; }
 .site-menu-profile { display: flex; align-items: center; gap: .7rem; margin-bottom: .65rem; overflow-wrap: anywhere; }
 .site-menu-profile-icon { display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 50%; background: #74291e; color: #f3d2a1; }
 .site-menu-profile p, .site-menu-profile small { display: block; color: #efd2ac; font-size: .78rem; }
