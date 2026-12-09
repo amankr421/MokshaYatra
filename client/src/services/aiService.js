@@ -12,9 +12,9 @@ import api from './api'
 // instance (and VITE_API_URL) as bookings/auth — no separate AI service
 // URL needed on the client anymore.
 
-export function sendChatMessage(message, history, conversationState) {
+export function sendChatMessage(message, history, conversationState, signal) {
   return api
-    .post('/api/chat', { message, history, conversation_state: conversationState })
+    .post('/api/chat', { message, history, conversation_state: conversationState }, { signal })
     .then((res) => res.data)
 }
 

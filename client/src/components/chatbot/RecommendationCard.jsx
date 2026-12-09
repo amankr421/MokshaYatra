@@ -2,8 +2,8 @@ import React from 'react'
 import { formatINR } from '../../utils/adminHelpers'
 
 const PACKAGE_COLORS = {
-  Silver: '#94a3b8',
-  Gold: '#d4af37',
+  Silver: '#65554a',
+  Gold: '#926323',
   Platinum: '#8b0000',
 }
 
