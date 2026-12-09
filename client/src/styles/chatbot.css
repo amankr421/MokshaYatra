@@ -32,7 +32,7 @@
 
 .chat-fab:not(.chat-fab-open) {
   border: 0;
-  background: #971e13;
+  background: var(--brand-maroon);
   box-shadow: none;
   font-weight: 700;
 }

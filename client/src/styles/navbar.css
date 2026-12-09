@@ -25,7 +25,7 @@
   min-height: 48px;
   border: 1px solid #f9dbaa8c;
   border-radius: 999px;
-  background: #634035f2;
+  background: var(--brand-maroon);
   color: #fff0d8;
   backdrop-filter: blur(12px);
 }
@@ -84,7 +84,6 @@
 .site-nav :focus-visible, .site-menu-drawer :focus-visible { outline: 2px solid #f5c976; outline-offset: 3px; }
 
 .site-menu-drawer {
-  --site-menu-background: #5b392f;
   position: fixed;
   inset: max(.45rem, env(safe-area-inset-top)) max(.45rem, env(safe-area-inset-right)) max(.45rem, env(safe-area-inset-bottom)) auto;
   width: min(calc(100% - 1.2rem), 25rem);
@@ -95,15 +94,15 @@
   padding: 0;
   border: 1px solid #f6cf9563;
   border-radius: 18px;
-  background: var(--site-menu-background);
+  background: var(--brand-maroon);
   color: #fff0d8;
-  box-shadow: 0 15px 42px #3b201b38;
+  box-shadow: 0 15px 42px #430f0b38;
   overscroll-behavior: contain;
   overflow: hidden auto;
   scrollbar-width: thin;
   scrollbar-color: #ac835b transparent;
 }
-.site-menu-drawer::backdrop { background: #3b201b42; }
+.site-menu-drawer::backdrop { background: #430f0b42; }
 .site-menu-surface { display: grid; align-content: start; gap: .8rem; padding: 0 clamp(.85rem, 3vw, 1.2rem) .85rem; }
 .site-menu-top {
   position: sticky;
@@ -113,7 +112,7 @@
   align-items: center;
   justify-content: space-between;
   min-height: 3.65rem;
-  background: var(--site-menu-background);
+  background: var(--brand-maroon);
 }
 .site-menu-top h2 { margin: 0; color: #edc995; font: 600 1.2rem/1.2 Poppins, sans-serif; }
 .site-menu-close {
@@ -128,12 +127,12 @@
   font: 400 1.55rem/1 Poppins, sans-serif;
   cursor: pointer;
 }
-.site-menu-close:hover { background: #795244; }
+.site-menu-close:hover { background: #812319; }
 .site-menu-label { margin: 0 0 .22rem; color: #edc995; font-size: .72rem; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; }
 .site-menu-drawer .tour-search { width: 100%; margin: 0; }
 .site-menu-drawer .tour-search > button { min-height: 44px; }
 .site-menu-drawer .tour-search ul { max-height: min(15rem, 30dvh); overflow: auto; }
-.site-menu-customer { padding: .75rem; border: 1px solid #f0cc9826; border-radius: 12px; background: #6c4538; }
+.site-menu-customer { padding: .75rem; border: 1px solid #f0cc9826; border-radius: 12px; background: #812319; }
 .site-menu-profile { display: flex; align-items: center; gap: .7rem; margin-bottom: .65rem; overflow-wrap: anywhere; }
 .site-menu-profile-icon { display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 50%; background: #74291e; color: #f3d2a1; }
 .site-menu-profile p, .site-menu-profile small { display: block; color: #efd2ac; font-size: .78rem; }
